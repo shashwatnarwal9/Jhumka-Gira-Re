@@ -1,0 +1,22 @@
+%% Lost Mode (UC-06, FR-6.x, FR-7.x, FR-8.1)
+sequenceDiagram
+  actor U as User
+  participant LM as LostModeController
+  participant R as TripRepository
+  participant P as PathStore
+  participant S as PlaceSearch
+  U->>LM: "I lost this" (item)
+  LM->>R: checks, items
+  LM->>LM: lost window (A2), pending count
+  LM->>P: getTripPath(window) (local buffer fallback)
+  LM-->>U: highlight segment + "between 4:10 PM (left Cafe X) and 5:02 PM (left Shop Y)"
+  LM->>R: save LostCase, item -> LOST
+  LM->>LM: stops in window (A3), sample points (A5)
+  LM->>S: findPlacesAlong(samples, 80 m)
+  alt places ok
+    S-->>LM: places (deduped by placeId)
+    LM->>LM: rank (A4), top 5 with "estimate" %
+    LM-->>U: ranked list with Call / WhatsApp
+  else PLACES_UNAVAILABLE
+    LM-->>U: keep map, offer retry
+  end

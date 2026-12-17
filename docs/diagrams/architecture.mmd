@@ -1,0 +1,18 @@
+%% Overall architecture (v1, M0)
+flowchart LR
+  subgraph Device[Android device]
+    App[Flutter app<br/>presentation / application / domain / data]
+    DB[(sqflite<br/>position buffer, record cache,<br/>notification inbox)]
+    App --- DB
+  end
+  App -- Cognito JWT --> AppSync[AWS AppSync GraphQL]
+  App -- SigV4 identity creds --> S3[(S3 photos<br/>fitchecks/&lbrace;identityId&rbrace;/...)]
+  App -- API key --> Maps[Amazon Location Maps<br/>style + tiles]
+  App -- Amplify Auth --> Cognito[Cognito user + identity pool]
+  AppSync --> DDB[(DynamoDB<br/>Trip, Item, Check, LostCase<br/>owner rules)]
+  AppSync --> TagFn[Lambda tag-fitcheck]
+  AppSync --> GeoFn[Lambda geo<br/>pushPositions, getTripPath,<br/>findPlacesAlong, deleteTripData]
+  TagFn --> Bedrock[Amazon Bedrock<br/>Nova Lite Converse]
+  TagFn --> S3
+  GeoFn --> Tracker[Amazon Location Tracker]
+  GeoFn --> Places[Amazon Location Places<br/>SearchNearby]

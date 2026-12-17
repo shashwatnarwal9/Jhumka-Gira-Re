@@ -1,0 +1,42 @@
+name: jhumka_gira_re
+description: "Jhumka Gira Re - find where you lost small items."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+# Versions verified on 2026-12-18 against Flutter 3.32.6 / Dart 3.8.1 (see docs/DECISIONS.md).
+dependencies:
+  amplify_api: ^2.6.5
+  amplify_auth_cognito: ^2.6.5
+  amplify_authenticator: ^2.3.7
+  amplify_flutter: ^2.6.5
+  amplify_storage_s3: ^2.6.5
+  collection: ^1.19.1
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^20.1.0
+  flutter_riverpod: ^3.3.2
+  geolocator: ^14.0.2
+  image_picker: ^1.2.1
+  intl: ^0.20.2
+  # Pinned: 0.23+ needs compileSdk 36 / AGP 8.9.1 (ADR-0008).
+  maplibre_gl: 0.22.0
+  meta: ^1.16.0
+  path: ^1.9.1
+  riverpod: ^3.3.2
+  sqflite: ^2.4.2
+  url_launcher: ^6.3.2
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  mocktail: ^1.0.5
+  very_good_analysis: ^9.0.0
+
+flutter:
+  uses-material-design: true

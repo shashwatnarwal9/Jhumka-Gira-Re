@@ -1,0 +1,14 @@
+{
+  "operation": "any",
+  "result": {
+    "error": {
+      "code": "TAGGING_INVALID_OUTPUT",
+      "message": "Model output did not match the schema after one retry."
+    }
+  },
+  "graphql": {
+    "data": {
+      "tagFitcheck": "{\"error\":{\"code\":\"TAGGING_INVALID_OUTPUT\",\"message\":\"Model output did not match the schema after one retry.\"}}"
+    }
+  }
+}

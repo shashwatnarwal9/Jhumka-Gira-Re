@@ -1,0 +1,21 @@
+%% Stay and leave detection (A6), event-driven on each accepted fix
+flowchart TD
+  F[New fix] --> A{accuracy <= 50 m?}
+  A -- no --> X[ignore fix]
+  A -- yes --> S{stay anchor exists?}
+  S -- no --> N[start stay: anchor = fix, arrivedAt = fix.t]
+  S -- yes --> D[d = distance to stay centre]
+  D --> In{d <= 40 m?}
+  In -- yes --> M[update centre as running mean; reset leave counter]
+  In -- no --> Q{stay qualifies?<br/>first far fix t - arrivedAt >= dwell}
+  Q -- no --> Y{d > 40 m}
+  Q -- yes --> Z{d > leave distance 75 m?}
+  Z -- no --> R[reset leave counter; centre unchanged]
+  Z -- yes --> C[leave counter + 1]
+  Y --> C
+  C --> T{2 consecutive far fixes?}
+  T -- no --> W[wait for next fix]
+  T -- yes --> E{qualifying stay?}
+  E -- yes --> EV[emit DepartureEvent once:<br/>departedAt = first far fix, stayMinutes]
+  E -- no --> NS
+  EV --> NS[new stay starts at the confirming fix]
