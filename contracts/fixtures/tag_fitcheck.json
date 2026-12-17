@@ -1,0 +1,52 @@
+{
+  "operation": "tagFitcheck",
+  "event": {
+    "fieldName": "tagFitcheck",
+    "identity": { "sub": "11111111-aaaa-4bbb-8ccc-000000000001", "username": "user-a" },
+    "arguments": {
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "fitcheckPhotoKey": "fitchecks/ap-south-1:4c1b0d2e-0000-4000-8000-00000000000a/0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60/fitcheck.jpg",
+      "itemPhotoKeys": [
+        "fitchecks/ap-south-1:4c1b0d2e-0000-4000-8000-00000000000a/0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60/item-1.jpg"
+      ]
+    }
+  },
+  "result": {
+    "items": [
+      {
+        "name": "silver jhumka, left ear",
+        "category": "EARRINGS",
+        "description": "silver dome jhumka with small bells",
+        "wornOn": "left ear",
+        "sourcePhotoIndexes": [0],
+        "confidence": 0.92
+      },
+      {
+        "name": "steel analog watch",
+        "category": "WATCH",
+        "description": "round dial, metal strap",
+        "wornOn": "left wrist",
+        "sourcePhotoIndexes": [0, 1],
+        "confidence": 0.88
+      },
+      {
+        "name": "house keys with red tag",
+        "category": "KEYS",
+        "description": "three keys on a ring with a red tag",
+        "wornOn": "",
+        "sourcePhotoIndexes": [1],
+        "confidence": 0.95
+      }
+    ],
+    "skipped": [
+      { "name": "white t-shirt", "category": "CLOTHING" },
+      { "name": "blue jeans", "category": "CLOTHING" }
+    ],
+    "modelId": "apac.amazon.nova-lite-v1:0"
+  },
+  "graphql": {
+    "data": {
+      "tagFitcheck": "{\"items\":[{\"name\":\"silver jhumka, left ear\",\"category\":\"EARRINGS\",\"description\":\"silver dome jhumka with small bells\",\"wornOn\":\"left ear\",\"sourcePhotoIndexes\":[0],\"confidence\":0.92},{\"name\":\"steel analog watch\",\"category\":\"WATCH\",\"description\":\"round dial, metal strap\",\"wornOn\":\"left wrist\",\"sourcePhotoIndexes\":[0,1],\"confidence\":0.88},{\"name\":\"house keys with red tag\",\"category\":\"KEYS\",\"description\":\"three keys on a ring with a red tag\",\"wornOn\":\"\",\"sourcePhotoIndexes\":[1],\"confidence\":0.95}],\"skipped\":[{\"name\":\"white t-shirt\",\"category\":\"CLOTHING\"},{\"name\":\"blue jeans\",\"category\":\"CLOTHING\"}],\"modelId\":\"apac.amazon.nova-lite-v1:0\"}"
+    }
+  }
+}

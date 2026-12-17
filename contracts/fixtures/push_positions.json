@@ -1,0 +1,26 @@
+{
+  "operation": "pushPositions",
+  "event": {
+    "fieldName": "pushPositions",
+    "identity": { "sub": "11111111-aaaa-4bbb-8ccc-000000000001", "username": "user-a" },
+    "arguments": {
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "points": "[{\"lat\":28.63275,\"lng\":77.21945,\"t\":\"2026-12-18T10:40:00.000Z\",\"accuracy\":8},{\"lat\":28.63301,\"lng\":77.21980,\"t\":\"2026-12-18T10:40:30.000Z\",\"accuracy\":12}]",
+      "deviceId": "someone-elses-device",
+      "userId": "someone-else"
+    }
+  },
+  "eventObjectForm": {
+    "fieldName": "pushPositions",
+    "identity": { "sub": "11111111-aaaa-4bbb-8ccc-000000000001", "username": "user-a" },
+    "arguments": {
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "points": [
+        { "lat": 28.63275, "lng": 77.21945, "t": "2026-12-18T10:40:00.000Z", "accuracy": 8 },
+        { "lat": 28.63301, "lng": 77.2198, "t": "2026-12-18T10:40:30.000Z", "accuracy": 12 }
+      ]
+    }
+  },
+  "result": { "accepted": 2, "rejected": [] },
+  "graphql": { "data": { "pushPositions": "{\"accepted\":2,\"rejected\":[]}" } }
+}

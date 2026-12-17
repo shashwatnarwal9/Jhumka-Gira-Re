@@ -1,0 +1,39 @@
+{
+  "operation": "findPlacesAlong",
+  "event": {
+    "fieldName": "findPlacesAlong",
+    "identity": { "sub": "11111111-aaaa-4bbb-8ccc-000000000001", "username": "user-a" },
+    "arguments": {
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "samplePoints": "[{\"lat\":28.63275,\"lng\":77.21945},{\"lat\":28.63301,\"lng\":77.2198}]",
+      "radiusM": 80
+    }
+  },
+  "result": {
+    "places": [
+      {
+        "placeId": "place-cafe-x",
+        "title": "Cafe X",
+        "address": "Block A, Connaught Place, New Delhi",
+        "lat": 28.6329,
+        "lng": 77.2196,
+        "phone": "+91 11 2345 6789",
+        "categories": ["Coffee Shop"]
+      },
+      {
+        "placeId": "place-shop-y",
+        "title": "Shop Y",
+        "address": "Block B, Connaught Place, New Delhi",
+        "lat": 28.6331,
+        "lng": 77.2201,
+        "phone": null,
+        "categories": ["Clothing Store"]
+      }
+    ]
+  },
+  "graphql": {
+    "data": {
+      "findPlacesAlong": "{\"places\":[{\"placeId\":\"place-cafe-x\",\"title\":\"Cafe X\",\"address\":\"Block A, Connaught Place, New Delhi\",\"lat\":28.6329,\"lng\":77.2196,\"phone\":\"+91 11 2345 6789\",\"categories\":[\"Coffee Shop\"]},{\"placeId\":\"place-shop-y\",\"title\":\"Shop Y\",\"address\":\"Block B, Connaught Place, New Delhi\",\"lat\":28.6331,\"lng\":77.2201,\"phone\":null,\"categories\":[\"Clothing Store\"]}]}"
+    }
+  }
+}
