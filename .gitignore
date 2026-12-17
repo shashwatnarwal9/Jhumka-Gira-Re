@@ -1,0 +1,9 @@
+# amplify
+node_modules
+.amplify
+amplify_outputs*
+amplifyconfiguration*
+
+# secrets and local-only files
+.env*
+coverage/

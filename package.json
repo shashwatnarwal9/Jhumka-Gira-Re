@@ -1,0 +1,54 @@
+{
+  "name": "jhumka-gira-re",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jhumka Gira Re - Amplify Gen 2 backend (TypeScript) for the Flutter app in app/",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p amplify",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run synth",
+    "sandbox": "ampx sandbox --once --outputs-format dart --outputs-out-dir app/lib",
+    "synth": "node scripts/synth.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shashwatnarwal9/Jhumka-Gira-Re.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shashwatnarwal9/Jhumka-Gira-Re/issues"
+  },
+  "homepage": "https://github.com/shashwatnarwal9/Jhumka-Gira-Re#readme",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1193.0",
+    "@aws-sdk/client-geo-places": "^3.1193.0",
+    "@aws-sdk/client-location": "^3.1193.0",
+    "@aws-sdk/client-s3": "^3.1193.0"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend": "^1.25.1",
+    "@aws-amplify/backend-cli": "^1.10.1",
+    "@eslint/js": "^10.0.1",
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "aws-cdk-lib": "^2.268.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
