@@ -4,9 +4,10 @@
 
 ## Current state
 
-- **Current milestone:** M0 Foundation (branch `m0-foundation`)
-- **Next:** finish M0 scaffolding, docs skeleton, checks, merge, tag `m0-done`, then M1.
-- **Blockers:** none hard; see "Environment" for the fallbacks in use.
+- **Current milestone:** M1 Auth and trips (branch `m1-auth-trips`)
+- **Next:** M1 plan, Trip/Item/Check/LostCase schema, Trip state machine (TDD), TripController,
+  Authenticator, local record store + sync, sign-out clearing.
+- **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
 
@@ -24,7 +25,7 @@
 
 | M | Status | Tag |
 |---|---|---|
-| M0 Foundation | In progress | |
+| M0 Foundation | Done | `m0-done` |
 | M1 Auth and trips | Planned | |
 | M2 Live tracking | Planned | |
 | M3 Fitcheck and tagging | Planned | |
@@ -36,4 +37,16 @@
 
 ## Milestone entries
 
-(appended at the end of each milestone)
+### M0 Foundation (2026-12-18)
+- **Built:** Flutter Android scaffold (minSdk 26, very_good_analysis, layer folders, core
+  `Result`/`AppError`/`Clock`/`AppConfig`/`Log`/`ValueEquality`), Amplify Gen 2 backend (email auth),
+  TS toolchain (strict tsc, ESLint, Prettier, Vitest), offline `npm run synth`, CI workflow,
+  push-deny settings, contract fixtures, architecture test, coverage gate tool,
+  docs skeleton (SRS seeded from PROMPT §4, ARCHITECTURE, API, ERROR_CODES, CONFIG, TEST_PLAN,
+  TEST_REPORT, TRACEABILITY, DECISIONS, HANDOFF, ADR 0001-0008, 13 Mermaid diagrams).
+- **Requirements:** NFR-8 (TC-21 passing), NFR-12 (matrix skeleton).
+- **Tests:** Flutter 6 passed (architecture 5, smoke 1); Vitest 6 passed (fixtures). Analyze: 0 issues.
+  `flutter build apk --debug` OK. `npm run check` OK.
+- **Not verified:** sandbox deploy (account not CDK-bootstrapped; HANDOFF §2), CI on GitHub (needs a
+  push), any device run (no emulator yet).
+- **Decisions:** DECISIONS.md M0 #1-16; ADR-0008 (toolchain pinning).
