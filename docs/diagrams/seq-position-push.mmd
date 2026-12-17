@@ -1,0 +1,30 @@
+%% Position pipeline (FR-3.3, FR-3.4, NFR-1, NFR-4, NFR-5)
+sequenceDiagram
+  participant GPS as LocationSource
+  participant TC as TrackingController
+  participant Map as Trip map
+  participant Buf as PositionBuffer (sqflite)
+  participant API as AppSync pushPositions
+  participant Fn as geo Lambda
+  participant Trk as Location Tracker
+  GPS->>TC: fix (lat, lng, t, accuracy)
+  alt accuracy > 50 m
+    TC-->>TC: discard (FR-3.3)
+  else accepted
+    TC->>Map: draw segment immediately (NFR-1)
+    TC->>Buf: append
+  end
+  loop every 15 s or 20 points
+    TC->>Buf: read oldest batch
+    TC->>API: pushPositions(tripId, points AWSJSON)
+    API->>Fn: event.identity.sub, arguments
+    Fn->>Fn: DeviceId = sub + "_" + tripId (ignore client IDs)
+    Fn->>Trk: BatchUpdateDevicePosition (chunks of API limit)
+    Trk-->>Fn: per-update errors
+    Fn-->>API: {accepted, rejected[{index, code}]}
+    alt success
+      TC->>Buf: delete sent rows
+    else failure / offline
+      TC-->>TC: keep rows, exponential backoff
+    end
+  end

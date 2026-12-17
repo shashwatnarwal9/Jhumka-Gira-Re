@@ -1,0 +1,120 @@
+%% Class diagram, domain + application layers (v1, design stage; redrawn from code in M8)
+classDiagram
+  direction LR
+  class Trip {
+    +String id
+    +String? title
+    +TripStatus status
+    +DateTime startedAt
+    +DateTime? endedAt
+    +double distanceM
+    +start(currentActive) Result~Trip~
+    +transitionTo(status, at) Trip
+  }
+  class Item {
+    +String id
+    +String name
+    +ItemCategory category
+    +List~String~ sourcePhotoKeys
+    +ItemStatus status
+    +transitionTo(status) Item
+  }
+  class Check {
+    +String id
+    +CheckType type
+    +CheckStatus status
+    +DateTime? arrivedAt
+    +DateTime? departedAt
+    +List~String~ presentItemIds
+    +List~String~ missingItemIds
+    +answer(present, missing, at, via) Check
+  }
+  class LostCase {
+    +String itemId
+    +DateTime windowStart
+    +DateTime windowEnd
+    +List~PlaceCandidate~ candidates
+    +resolve(outcome, at) LostCase
+  }
+  class PathPoint {
+    +double lat
+    +double lng
+    +DateTime t
+    +double accuracy
+  }
+  class PlaceCandidate
+  class ItemCategory {
+    <<enumeration>>
+    isAllowed
+  }
+  Trip "1" o-- "*" Item
+  Trip "1" o-- "*" Check
+  Trip "1" o-- "*" LostCase
+  LostCase --> PlaceCandidate
+  Item --> ItemCategory
+
+  class DepartureDetector {
+    +onFix(PathPoint) DepartureEvent?
+  }
+  class LostWindowCalc {
+    <<A2 lost_window.dart>>
+  }
+  class StopDetector {
+    <<A3 stop_detector.dart>>
+  }
+  class LossScorer {
+    <<A4 loss_scorer.dart>>
+  }
+  class PlaceSampler {
+    <<A5 place_sampler.dart>>
+  }
+  class InventoryBuilder {
+    <<A1 inventory_builder.dart>>
+  }
+
+  class TripRepository {
+    <<interface>>
+  }
+  class PathStore {
+    <<interface>>
+  }
+  class LocationSource {
+    <<interface>>
+  }
+  class PlaceSearch {
+    <<interface>>
+  }
+  class TaggingService {
+    <<interface>>
+  }
+  class PhotoStore {
+    <<interface>>
+  }
+  class Notifier {
+    <<interface>>
+  }
+
+  class TripController
+  class TrackingController
+  class FitcheckController
+  class DepartureCheckController
+  class LostModeController
+
+  TripController --> TripRepository
+  TrackingController --> LocationSource
+  TrackingController --> PathStore
+  TrackingController --> DepartureDetector
+  TrackingController --> DepartureCheckController
+  FitcheckController --> PhotoStore
+  FitcheckController --> TaggingService
+  FitcheckController --> InventoryBuilder
+  FitcheckController --> TripController
+  DepartureCheckController --> Notifier
+  DepartureCheckController --> PlaceSearch
+  DepartureCheckController --> TripRepository
+  LostModeController --> LostWindowCalc
+  LostModeController --> StopDetector
+  LostModeController --> PlaceSampler
+  LostModeController --> LossScorer
+  LostModeController --> PlaceSearch
+  LostModeController --> PathStore

@@ -1,0 +1,127 @@
+# Architecture
+
+Design of Jhumka Gira Re. Diagrams live in `docs/diagrams/*.mmd` (Mermaid); the index is at the end.
+Decisions are in `docs/adr/` and `docs/DECISIONS.md`.
+
+## 1. Overall architecture (three tiers)
+
+Flutter app → AppSync GraphQL (Cognito user-pool auth) → DynamoDB models plus Lambda custom operations
+→ Bedrock, Amazon Location (Tracker, Places), S3. Map tiles load straight from Amazon Location Maps
+with a restricted API key.
+
+```mermaid
+flowchart LR
+  App[Flutter app] -- JWT --> AppSync[AppSync GraphQL]
+  App -- identity creds --> S3[(S3 photos)]
+  App -- API key --> Maps[Location Maps]
+  AppSync --> DDB[(DynamoDB, owner rules)]
+  AppSync --> Tag[Lambda tag-fitcheck] --> Bedrock[Bedrock Nova Lite]
+  Tag --> S3
+  AppSync --> Geo[Lambda geo] --> Tracker[Location Tracker]
+  Geo --> Places[Location Places]
+```
+
+## 2. Flutter layering (one-way dependencies)
+
+```mermaid
+flowchart LR
+  presentation --> application --> domain
+  data --> domain
+  bootstrap[bootstrap.dart<br/>composition root] -.-> data & application & presentation
+```
+
+| Layer | Contents | May import |
+|---|---|---|
+| `core/` | `Result`, `AppError`/`ErrorCode`, `Clock`, `AppConfig`, `Log`, `ValueEquality` | Dart SDK (no `dart:io`/`dart:ui`), `collection`, `meta` |
+| `domain/` | entities, algorithms A1-A6, ports (interfaces) | `core/` and pure Dart packages |
+| `application/` | Riverpod controllers / use cases, port providers | `domain/`, `core/`, `package:riverpod` (no Flutter) |
+| `data/` | port implementations: Amplify API/S3/Auth, geolocator, replay, sqflite, notifications, fakes | `domain/`, `core/`, platform packages |
+| `presentation/` | screens, widgets | `application/`, `domain/`, `core/`, Flutter UI packages; **never `data/`** |
+
+`app/test/architecture_test.dart` (TC-21) fails the build on any forbidden import.
+
+Ports defined in `domain/ports/`: `TripRepository` (records), `PathStore` (push/read path),
+`PositionBuffer`, `LocationSource`, `PlaceSearch`, `TaggingService`, `PhotoStore`, `Notifier`,
+`AuthGateway`. `bootstrap.dart` chooses Amplify adapters when `amplify_outputs.dart` is configured,
+otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource` vs
+`ReplayLocationSource` from `LOCATION_SOURCE`.
+
+## 3. Backend design (Amplify Gen 2)
+
+- `amplify/auth/resource.ts`: Cognito, email + password.
+- `amplify/data/resource.ts`: models Trip, Item, Check, LostCase with `allow.owner()`; custom operations
+  `tagFitcheck`, `pushPositions`, `getTripPath`, `findPlacesAlong`, `deleteTripData` returning `a.json()`,
+  authenticated users only.
+- `amplify/storage/resource.ts`: `fitchecks/{entity_id}/*` read/write/delete for the owning identity only.
+- `amplify/functions/tag-fitcheck`, `amplify/functions/geo`: `handler.ts` (thin: parse, validate, map
+  errors) + `logic.ts` (pure, AWS clients injected, Vitest + aws-sdk-client-mock).
+- `amplify/backend.ts`: Location Tracker (`CfnTracker`, DistanceBased filtering) and least-privilege IAM:
+  tracker ARN actions, `geo-places:SearchNearby`, Bedrock `InvokeModel` on the Nova Lite inference profile
+  and its foundation models, S3 read of `fitchecks/*` and read/write of `tagging-ledger/*`. Environment
+  variables `BEDROCK_MODEL_ID`, `TRACKER_NAME`, `PHOTO_BUCKET`, `PLACES_RADIUS_M`, `MAX_ITEMS`, `LOG_LEVEL`.
+  Granting S3 here (not via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency
+  between the data and function stacks.
+- Errors are returned as data `{ error: { code, message } }`; no stack traces leave a Lambda.
+
+## 4. Data model
+
+See `diagrams/er.mmd`. Records: **Trip**, **Item**, **Check**, **LostCase** (fields in `docs/SRS.md`
+§3.7 and `docs/API.md`). Path points live in the Tracker, keyed by `DeviceId = <sub>_<tripId>`.
+
+## 5. State machines (enforced in `domain/entities`)
+
+- Trip: (none) → ACTIVE → ENDED; delete only from ENDED (`diagrams/state-trip.mmd`).
+- Item: WITH_ME ⇄ MISSING, MISSING → LOST, WITH_ME → LOST, LOST → FOUND (`diagrams/state-item.mmd`).
+- Check: PENDING → ANSWERED; re-answering keeps the previous answer in history
+  (`diagrams/state-check.mmd`). Illegal transitions throw `ILLEGAL_STATE_TRANSITION`.
+
+## 6. Algorithms (pure Dart, `domain/algorithms/`)
+
+| ID | File | Summary |
+|---|---|---|
+| A1 | `inventory_builder.dart` (+ Lambda `logic.ts`) | One Converse call with all photos; Lambda filters to allowed categories (BR-10), drops bad photo indexes, caps 25; app merges near-duplicates (same category, similar name), applies user edits. |
+| A2 | `lost_window.dart` | Evidence = START_FITCHECK + ANSWERED departures, by time (departedAt). L = last with item present; M = first later with item missing. Window = [L, M] or [L, trip end / now]. PENDING ignored. |
+| A3 | `stop_detector.dart` | Cluster consecutive points within R = 50 m; a cluster is a stop when (first point after) − (first point in) ≥ 3 min. |
+| A4 | `loss_scorer.dart` | score(c) = Σ dtᵢ · exp(−d(pᵢ, c)/λ), dtᵢ = tᵢ₊₁ − tᵢ capped at 30 min, λ = 40 m; drop candidates > 150 m from every window point; probability = score / Σ score; top 5, "estimate". |
+| A5 | `place_sampler.dart` | Resample the window polyline every 100 m, add stop centres, cap 10 samples; search radius 80 m; dedupe by placeId (server). |
+| A6 | `departure_detector.dart` | Event-driven stay/leave detection: 40 m stay radius (running-mean centre), qualify at dwell ≥ 10 min, leave = 2 consecutive accurate fixes > 75 m away; one event per stay. Activity diagram: `diagrams/activity-stay-leave.mmd`. |
+
+## 7. Position pipeline, offline and sync
+
+geolocator stream (high accuracy, distanceFilter 10 m, foreground notification) → drop accuracy > 50 m →
+draw immediately (NFR-1) → append to the sqflite buffer → flush every 15 s or 20 points via
+`pushPositions` → delete rows only after success → exponential backoff on failure (NFR-4, NFR-5). The
+Lambda chunks to the `BatchUpdateDevicePosition` limit and returns per-point errors. `getTripPath`
+de-duplicates by sample time, so a re-sent batch never shows twice.
+
+Trip records are offline-first: writes go to a local sqflite record cache marked dirty, then sync to
+AppSync (create on first sync, update afterwards). Reads come from the cache. The "All good" notification
+action runs in a background isolate and only writes to a sqflite inbox; the main isolate applies it
+(UC-05). Sign-out clears all local tables (FR-1.2).
+
+## 8. Security and privacy
+
+- Records: AppSync owner rules. Photos: identity-scoped S3 prefix plus `owner-sub` metadata checked by the
+  Lambda. Path: DeviceId derived from `event.identity.sub`. Lambdas never accept user or device IDs from
+  the client (NFR-7, BR-5).
+- Least-privilege IAM scoped to the tracker ARN, the Bedrock inference profile and
+  `geo-places:SearchNearby`.
+- Tracking only while a trip is ACTIVE, with the foreground-service notification and an in-app
+  "Tracking on" pill; Stop is one tap (NFR-6, BR-1).
+- The map API key is restricted to map actions; no secrets in git.
+
+## 9. Diagram index
+
+| File | Diagram |
+|---|---|
+| `architecture.mmd` | Overall architecture |
+| `use-case.mmd` | Use cases UC-01..UC-11 |
+| `er.mmd` | ER / data model |
+| `class.mmd` | Class diagram (domain + application) |
+| `state-trip.mmd`, `state-item.mmd`, `state-check.mmd` | State machines |
+| `seq-position-push.mmd` | Sequence: position push |
+| `seq-fitcheck-tagging.mmd` | Sequence: start fitcheck tagging with category filter |
+| `seq-departure-check.mmd` | Sequence: departure check incl. "All good" |
+| `seq-lost-mode.mmd` | Sequence: Lost Mode |
+| `activity-stay-leave.mmd` | Activity: stay and leave detection (A6) |
+| `deployment.mmd` | Deployment: Amplify sandbox and Android device |

@@ -1,0 +1,263 @@
+# Software Requirements Specification: Jhumka Gira Re
+
+IEEE 830 structure. Seeded from `PROMPT.md` §4 in M0. The **Status** columns are updated at the end of
+every milestone from real test runs (see `docs/TEST_REPORT.md`); `docs/TRACEABILITY.md` maps each
+requirement to code and test cases.
+
+Status values: **Planned**, **Implemented** (code plus a passing test), **Partial**, **Revised** (built
+differently from this SRS, footnoted), **Not implemented**.
+
+## 1. Introduction
+
+### 1.1 Purpose
+This document specifies the requirements of Jhumka Gira Re, an Android app with an AWS backend that
+helps people work out where on a trip they lost a small item. It is the reference for design
+(`docs/ARCHITECTURE.md`), testing (`docs/TEST_PLAN.md`) and the final report.
+
+### 1.2 Scope
+At the start of a trip the user takes one fitcheck photo and optional item photos. AI tags only small,
+easy-to-lose items (jewellery, watches, glasses, wallets, keys, bags...) as the trip inventory. The app
+records the path. Each time the user stays somewhere for 10 minutes or more and then leaves, it asks
+"Still have everything?" (a departure check). When an item is missing, Lost Mode highlights the part of
+the path between the last check where the item was present and the check where it was missing, and
+lists the places along that segment, ranked by likelihood, with one-tap call and WhatsApp.
+
+**In scope (Must):** F1-F7. **Should:** F8. **Out of scope:** more than one fitcheck per trip, tagging
+clothing or footwear, tracking devices with their own finder (AirPods, smartwatches, the phone), iOS, web,
+live trip sharing, a community lost-and-found board, voice search, Hindi UI, payments, admin panel,
+Bluetooth tag hardware.
+
+### 1.3 Definitions, acronyms, abbreviations
+
+| Term | Meaning |
+|---|---|
+| Trip | A recorded outing, ACTIVE then ENDED. |
+| Fitcheck | The one start-of-trip photo session: one full fitcheck photo plus up to 5 item photos. |
+| Inventory | The confirmed list of items for a trip (from the fitcheck, edited by the user). |
+| Stay | Remaining within 40 m of one spot (A6). |
+| Departure check | A check raised when the user leaves a stay of 10 min or more; PENDING until answered. |
+| Evidence | The start fitcheck plus every ANSWERED departure check (BR-6). |
+| Lost window | Time interval in which an item was lost: last present evidence to first missing evidence (A2). |
+| Lost Mode | Screen that shows the lost window, the highlighted path segment and ranked places. |
+| AWSJSON | AppSync scalar carrying JSON, serialized as a string on the wire. |
+| FR / NFR / BR / UC / TC | Functional requirement / non-functional requirement / business rule / use case / test case. |
+
+### 1.4 References
+- `PROMPT.md` (product brief and build rules).
+- IEEE Std 830-1998, Recommended Practice for Software Requirements Specifications.
+- `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ERROR_CODES.md`, `docs/CONFIG.md`, `docs/adr/`.
+
+### 1.5 Overview
+Section 2 describes the product context, users and constraints. Section 3 lists the specific
+requirements: external interfaces, functional requirements, non-functional requirements, business rules,
+roles and permissions, and use cases.
+
+## 2. Overall description
+
+### 2.1 Product perspective
+A new, self-contained system: a Flutter Android client (layered: presentation, application, domain,
+data) talking to an AWS Amplify Gen 2 backend (Cognito, AppSync GraphQL with DynamoDB models, Lambda
+custom operations, S3, Amazon Location Tracker and Places, Amazon Bedrock). Map tiles come straight
+from Amazon Location Maps with a restricted API key.
+
+### 2.2 Product functions
+F1 Authentication, F2 Trip lifecycle, F3 Live tracking, F4 Start fitcheck and inventory, F5 Departure
+checks, F6 Lost Mode, F7 Places and contact, F8 Loss probability (Should).
+
+### 2.3 User characteristics
+Everyday smartphone users moving through markets, cafés and events, often in India. No technical skill
+is assumed. Interactions must be short (NFR-9): starting a trip, answering a check and "I lost this"
+each take three taps or fewer.
+
+### 2.4 Constraints
+Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can fake small movements during a stay; small items may not be visible in the full-body fitcheck (mitigation: item photos and manual add during confirmation); the AI may misclassify an item's category (mitigation: server-side filter plus user confirmation); users may ignore notifications, which leaves checks PENDING; Android battery optimisation can delay background work, so the foreground service must stay alive; places data in Indian bazaars may lack phone numbers; dependence on Amazon Location, Bedrock model availability in the chosen region, and Cognito; a personal AWS account or hackathon credits.
+
+### 2.5 Assumptions and dependencies
+- The user carries the phone for the whole trip and keeps location services on.
+- Amazon Location Places has entries (ideally with phone numbers) for the places visited.
+- Bedrock Amazon Nova Lite is reachable in the deployment region (ap-south-1 uses the
+  `apac.amazon.nova-lite-v1:0` inference profile).
+- A personal AWS account or hackathon credits covers the free-tier-sized usage (NFR-11).
+
+## 3. Specific requirements
+
+### 3.1 External interface requirements
+- **User interfaces:** Material 3 Android screens: sign-in (Amplify Authenticator), home with trip
+  history, permission rationale, fitcheck capture, inventory confirmation (with a collapsed "Skipped"
+  list), trip map with "Tracking on" pill and Stop, departure checklist, Lost Mode, settings.
+- **Hardware interfaces:** GPS/fused location, camera, notification shade.
+- **Software interfaces:** AppSync GraphQL (model CRUD and 5 custom operations, `docs/API.md`), S3 via
+  Amplify Storage, Cognito via Amplify Auth, Amazon Location Maps style URL.
+- **Communication interfaces:** HTTPS only; GraphQL over HTTPS with Cognito user-pool JWTs.
+
+### 3.2 Functional requirements
+
+| ID | Requirement | Pri. | Milestone | Status |
+|---|---|---|---|---|
+| **F1 Authentication** | | | | |
+| FR-1.1 | Sign up and sign in with email and password through Cognito (Authenticator UI) | H | M1 | Planned |
+| FR-1.2 | Session persists across app restarts; sign-out clears locally cached trip data | H | M1 | Planned |
+| **F2 Trip lifecycle** | | | | |
+| FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Planned |
+| FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Planned |
+| FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Planned |
+| FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Planned |
+| FR-2.5 | Delete a trip and all its data: records, photos, tracker history (BR-8) | M | M8 | Planned |
+| **F3 Live tracking** | | | | |
+| FR-3.1 | Ask for location and notification permissions with a rationale screen; handle denied and permanently denied | H | M2 | Planned |
+| FR-3.2 | Track in an Android foreground service with a persistent notification while ACTIVE | H | M2 | Planned |
+| FR-3.3 | Draw the path live and follow the user; discard fixes with accuracy worse than 50 m | H | M2 | Planned |
+| FR-3.4 | Buffer points locally and upload them in batches to the Tracker; no loss when offline | H | M2 | Planned |
+| FR-3.5 | Replay mode: feed a recorded trace instead of GPS, for demos and tests | H | M2 | Planned |
+| **F4 Start fitcheck and inventory** | | | | |
+| FR-4.1 | At trip start, take **one** fitcheck photo (camera, required) and optionally up to 5 item photos (camera or gallery); compress them and upload them to a private, identity-scoped S3 path | H | M3 | Planned |
+| FR-4.2 | AI tags the losable items across all the photos in one request, merges an item that appears in several photos into one entry, and records which photos each item came from (A1) | H | M3 | Planned |
+| FR-4.3 | Only allowed categories are tagged (BR-10): clothing, footwear, the phone and self-tracked devices are skipped. The confirm screen shows a collapsed "Skipped" list so the user can see what was left out | H | M3 | Planned |
+| FR-4.4 | The user confirms, renames, adds or removes items before the trip starts (BR-4); manual entry if AI fails or finds nothing | H | M3 | Planned |
+| FR-4.5 | Exactly one fitcheck session per trip (BR-3); a second attempt returns FITCHECK_ALREADY_TAKEN | H | M3 | Planned |
+| FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Planned |
+| **F5 Departure checks** | | | | |
+| FR-5.1 | Detect a stay: the user remains within 40 m of one spot for 10 min or more (A6) | H | M4 | Planned |
+| FR-5.2 | When the user leaves that stay (A6), raise exactly one local notification within 60 s: "You just left <place> after N min. Still have everything?" | H | M4 | Planned |
+| FR-5.3 | The notification has an "All good" action that records every item as present without opening the app | H | M4 | Planned |
+| FR-5.4 | Tapping the notification opens a checklist of the inventory; the user marks missing items and saves | H | M4 | Planned |
+| FR-5.5 | Checks the user hasn't answered stay PENDING and can be answered later from the trip screen; PENDING checks are ignored by Lost Mode | H | M4 | Planned |
+| FR-5.6 | Marking an item missing offers to open Lost Mode for it immediately | M | M4 | Planned |
+| FR-5.7 | Each stay is shown on the path as a pin with place name, duration and check result; the trip start pin shows the fitcheck photo | M | M4 | Planned |
+| FR-5.8 | Settings: stay threshold (default 10 min) and leave distance (default 75 m) | L | M4 | Planned |
+| **F6 Lost Mode** | | | | |
+| FR-6.1 | Marking an item lost computes the lost window (A2) | H | M5 | Planned |
+| FR-6.2 | Highlight the window's path segment and show "between 4:10 PM (left Café X, all good) and 5:02 PM (left Shop Y, missing)" | H | M5 | Planned |
+| FR-6.3 | Save a LostCase; the user can resolve it as FOUND or NOT_FOUND | M | M5 | Planned |
+| **F7 Places and contact** | | | | |
+| FR-7.1 | List places along the window segment (A5) with name, address and distance from the path | H | M6 | Planned |
+| FR-7.2 | Call button (`tel:`) when a phone number is available | H | M6 | Planned |
+| FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Planned |
+| **F8 Loss probability (Should)** | | | | |
+| FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Planned |
+
+### 3.3 Non-functional requirements
+
+| ID | Category | Requirement | Milestone | Status |
+|---|---|---|---|---|
+| NFR-1 | Performance | A new GPS fix appears on the map within 2 s (drawn locally, not after upload) | M2 | Planned |
+| NFR-2 | Performance | Fitcheck tagging returns within 10 s (p95) on 4G for an image of 400 KB or less. A departure notification appears within 60 s of leaving a stay, even with the screen locked | M3, M4 | Planned |
+| NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Planned |
+| NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Planned |
+| NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Planned |
+| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Planned |
+| NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Planned |
+| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Planned |
+| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Planned |
+| NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Planned |
+| NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Planned |
+| NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M8 | Planned |
+
+### 3.4 Business rules
+
+- **BR-1** Location is recorded only while a trip is ACTIVE and the foreground notification is showing.
+- **BR-2** A user has at most one ACTIVE trip.
+- **BR-3** Each trip has exactly one fitcheck session, at the start: one fitcheck photo plus up to 5 item photos. The confirmed result is the trip's inventory, and every later check refers to these same items. This is the only AI call per trip.
+- **BR-4** AI output is only a suggestion. Nothing is saved until the user confirms it.
+- **BR-5** A user can read and write only their own trips, photos, positions, checks and lost cases.
+- **BR-6** Evidence for an item = the start fitcheck plus every **answered** departure check. Lost window = from the last evidence point where the item was confirmed present to the first later one where it was marked missing. If there is no later missing mark, the window ends at trip end (or now, if still ACTIVE). PENDING checks are not evidence.
+- **BR-7** The app never contacts a place automatically. Calls and messages need a user tap.
+- **BR-8** Deleting a trip deletes its records, its S3 photo and its tracker position history.
+- **BR-9** A departure check is raised only for a stay of 10 min or more, at most once per stay, and only after the leave is confirmed (A6).
+- **BR-10** Only small, losable items are tracked. **Allowed categories:** EARRINGS, RING, NECKLACE, BANGLE_BRACELET, NOSE_PIN, WATCH (non-smart), EYEWEAR, HAIR_ACCESSORY, WALLET_PURSE, KEYS, BAG, CAP_HAT, SCARF_DUPATTA, UMBRELLA, BOTTLE, POWER_BANK, ID_CARD, OTHER_SMALL_ITEM. **Excluded:** CLOTHING (t-shirts, shirts, tops, kurtas, pants, jeans, skirts, dresses, jackets, sweaters), FOOTWEAR, PHONE, SELF_TRACKED_DEVICE (AirPods and other earbuds, smartwatches, anything with a finder tag). The rule is enforced twice: in the AI prompt and by a server-side filter in the Lambda. The user can still add any item by hand.
+
+### 3.5 Roles and permission matrix
+
+Roles: **Visitor** (signed out), **Owner** (signed-in user, on their own data), **Other user** (signed in, someone else's data), **System actors** (Location service, Stay detector).
+
+| Operation | Visitor | Owner | Other user |
+|---|---|---|---|
+| Sign up, sign in | C | - | - |
+| Start, end, list, delete trip | - | C R U D own | - |
+| Upload or read fitcheck and item photos | - | C R own | - |
+| Push positions, read path | - | C R own | - |
+| Tag fitcheck (AI), once per trip | - | C own | - |
+| Answer departure check | - | U own | - |
+| Create or resolve lost case, read places | - | C R U own | - |
+
+Document how each cell is enforced: AppSync owner rules, identity-scoped S3 paths, and the tracker DeviceId derived from `sub`.
+
+**Enforcement of each cell:**
+
+| Operation | Mechanism |
+|---|---|
+| Sign up, sign in | Cognito user pool (email + password) via Amplify Authenticator. |
+| Trip / Item / Check / LostCase CRUD | AppSync `@auth` owner rule (`allow.owner()`) on every model: the owner field is set from the caller's token and filtered on every read, so another user's records are invisible and immutable. |
+| Photos | S3 path `fitchecks/{entity_id}/*` granted to the Cognito identity only (`allow.entity('identity')`); objects carry `owner-sub` metadata, which the tagging Lambda checks against `event.identity.sub` before reading. |
+| Positions and path | Lambda derives the tracker DeviceId from `event.identity.sub` plus the trip ID; client-supplied user or device IDs are ignored, so a user can only write or read their own device history. |
+| Tag fitcheck (once per trip) | Custom mutation allowed for authenticated users only; the Lambda records a per-`sub` ledger object and returns FITCHECK_ALREADY_TAKEN on a second call. |
+| Answer check, lost case, places | Owner rule on Check and LostCase; `findPlacesAlong` is authenticated-only and returns public place data. |
+
+### 3.6 Use cases
+
+| ID | Use case | Actor | Precondition | Outcome |
+|---|---|---|---|---|
+| UC-01 | Sign in | Visitor | - | Session |
+| UC-02 | Start trip with fitcheck | User | Signed in, no ACTIVE trip | Inventory confirmed, ACTIVE trip, tracking on |
+| UC-03 | Record position | Location service | Trip ACTIVE | Point drawn, buffered, uploaded |
+| UC-04 | Raise departure check | Stay detector | Trip ACTIVE; stayed 10 min or more, then left | One PENDING check and one notification |
+| UC-05 | Answer departure check | User | Check PENDING | Check ANSWERED with present and missing items |
+| UC-06 | Mark item lost | User | Item in the trip inventory | LostCase, window highlighted |
+| UC-07 | Review ranked places | User | LostCase open | Ranked list |
+| UC-08 | Contact place | User | Place has a phone number | Dialer or WhatsApp opened |
+| UC-09 | Resolve lost case | User | LostCase open | FOUND or NOT_FOUND |
+| UC-10 | End trip | User | Trip ACTIVE | ENDED, buffer flushed |
+| UC-11 | Delete trip | User | Trip ENDED | All data removed |
+
+#### UC-04 Raise departure check (detailed)
+- **Primary actor:** Stay detector (system). **Supporting:** Places service, notification system.
+- **Preconditions:** a trip is ACTIVE; tracking is on.
+- **Trigger:** a confirmed leave (A6): two consecutive fixes with accuracy ≤ 50 m more than the leave
+  distance (default 75 m) from the stay centre, for a stay of at least the dwell time (default 10 min).
+- **Main scenario:**
+  1. The detector emits a departure event (centre, arrivedAt, departedAt, stay minutes).
+  2. The app creates one PENDING departure check with those values.
+  3. The app names the place with `findPlacesAlong` (nearest place within 50 m).
+  4. The app shows one notification: "You just left <place> after <N> min. Still have everything?"
+     with actions **All good** and **Check items**.
+- **Extensions:**
+  - 3a. Offline or Places fails: the place name falls back to "the place you stayed N min".
+  - 4a. Notification permission denied: the check is still created and shown in-app as PENDING with a
+    banner (NOTIFICATION_PERMISSION_DENIED); no notification is posted.
+  - 1a. Stay shorter than the dwell time, or a single far fix (GPS jitter): no check (BR-9).
+- **Postconditions:** exactly one PENDING check for that stay; at most one notification.
+
+#### UC-05 Answer departure check (detailed)
+- **Primary actor:** User. **Preconditions:** a PENDING check exists.
+- **Main scenario (checklist):**
+  1. The user taps the notification (or a pending check on the trip screen).
+  2. The app opens the checklist with every trackable inventory item, all pre-marked present.
+  3. The user marks missing items and taps Save.
+  4. The check becomes ANSWERED (answeredVia APP) with present and missing item IDs; missing items
+     become MISSING.
+  5. If any item is missing, the app offers Lost Mode for it (FR-5.6).
+- **Alternative (All good action):** 1'. The user taps **All good** on the notification. The app records
+  the check as ANSWERED with every item present (answeredVia NOTIFICATION_ACTION) without opening
+  the app; the notification is dismissed.
+- **Extensions:**
+  - 1a. The user ignores the notification: the check stays PENDING and can be answered later from the
+    trip screen; Lost Mode ignores it (FR-5.5).
+  - 1b. Notification permission denied: the PENDING check is answered from the in-app list.
+  - 3a. The user answers an already-answered check again: the newer answer wins, the older one is kept
+    in the check's history.
+  - 4a. Offline: the answer is stored locally and synced later.
+- **Postconditions:** the check is ANSWERED; item statuses reflect the answer.
+
+#### UC-06 Mark item lost (detailed)
+- *Primary actor:* User. *Preconditions:* the item is in the trip's confirmed inventory.
+- *Main scenario:* 1. The user taps "I lost this" on an item (or accepts the Lost Mode offer after marking it missing in a departure check). 2. The app loads the start fitcheck, the answered departure checks and the path (server history, local buffer as fallback). 3. It computes the window (A2). 4. It highlights the segment and shows the time range with the place names of both checks. 5. It saves a LostCase and sets the item to LOST. 6. It requests places along the segment (A5) and ranks them (A4).
+- *Extensions:* 2a. Path unavailable offline: use the local buffer and show a "partial path" banner. 2b. PENDING checks exist inside the trip: show "Answer 2 pending checks to narrow this down" and recompute after the user answers. 3a. No later missing mark: the window ends now, with a "last confirmed at <place>" note. 6a. Places service fails: PLACES_UNAVAILABLE, keep the map and offer retry.
+- *Postconditions:* exactly one open LostCase for the item; the item status is LOST.
+
+
+### 3.7 Data requirements
+Trip, Check, Item and LostCase records (`docs/ARCHITECTURE.md` ER diagram) in DynamoDB through
+AppSync, owner-scoped. Path points live in the Amazon Location Tracker (30-day history retention), not
+DynamoDB. Photos live in S3 under the identity-scoped prefix. A local sqflite database holds the
+position buffer, a cache of the user's trip records and the notification-answer inbox; it is cleared on
+sign-out (FR-1.2).

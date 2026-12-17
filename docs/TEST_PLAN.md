@@ -1,0 +1,69 @@
+# Test plan
+
+## Principles
+1. **Weight tests toward failures.** At least half of the cases assert that something is refused or
+   degrades safely: denied permissions, offline, bad AI output, illegal transitions, another user's data,
+   empty or degenerate inputs.
+2. **Prove each rule where it lives.** Algorithms in pure unit tests, ownership in Lambda and
+   integration tests, UI rules in widget tests.
+3. **Deterministic.** Fake `Clock`, fake `LocationSource` with synthetic traces, fixture JSON. No test
+   calls real AWS except the optional integration suite.
+
+## Levels
+
+| Level | Tool | Covers | Location |
+|---|---|---|---|
+| Domain unit | `flutter test` (pure Dart code) | A1-A6, geo math, state machines; ≥ 90 % line coverage | `app/test/domain/` |
+| Application | `ProviderContainer` + fakes/mocktail | trip lifecycle, buffer flush and backoff, fitcheck confirm flow, departure check flow with a fake notifier | `app/test/application/` |
+| Widget | `flutter_test` | tracking pill and Stop, confirm sheet, Lost Mode list, Call and WhatsApp URIs | `app/test/presentation/` |
+| Lambda unit | Vitest + aws-sdk-client-mock | chunking, pagination, sub-derived DeviceId, AI output validation and retry, places dedupe | `amplify/functions/*/logic.test.ts` |
+| Contract | shared `contracts/fixtures` | Dart parsing and TS output agree, incl. AWSJSON-as-string | `app/test/data/contract_test.dart`, `amplify/functions/*/contract.test.ts` |
+| Integration (optional) | `integration_test` on emulator + sandbox | end-to-end replay trip; owner isolation with two users | `app/integration_test/` |
+| Static | analyze, format, tsc, eslint, architecture test | style, types, layering | CI + `npm run check` |
+| Field (manual) | checklist below | real walk, locked screen, airplane mode, battery | `docs/TEST_REPORT.md` |
+
+## Test cases (minimum set)
+
+| TC | Scenario | Req. | Level | Milestone |
+|---|---|---|---|---|
+| TC-01 | Start a second trip while one is ACTIVE → TRIP_ALREADY_ACTIVE | FR-2.2, BR-2 | domain + application | M1 |
+| TC-02 | Location permission denied → no tracking, rationale shown | FR-3.1 | application + widget | M2 |
+| TC-03 | A fix with 80 m accuracy is discarded | FR-3.3 | domain/application | M2 |
+| TC-04 | Offline for 40 points, reconnect → all uploaded once, buffer empty | FR-3.4, NFR-5 | application | M2 |
+| TC-05 | `pushPositions` with 23 points → batched within the API limit, all accepted | FR-3.4 | Lambda | M2 |
+| TC-06 | A client-supplied device or user ID is ignored; DeviceId comes from `identity.sub` | NFR-7, BR-5 | Lambda | M2 |
+| TC-07 | Model returns JSON wrapped in prose → parsed correctly | FR-4.2 | Lambda | M3 |
+| TC-08 | Model returns an invalid schema twice → TAGGING_INVALID_OUTPUT, manual entry offered | FR-4.4 | Lambda + application | M3 |
+| TC-09 | Second fitcheck on the same trip → FITCHECK_ALREADY_TAKEN; a 6th item photo → TOO_MANY_PHOTOS | FR-4.1, FR-4.5, BR-3 | domain + Lambda | M3 |
+| TC-10 | Lost window: present at start, "All good" leaving Café X, missing leaving Shop Y → window from Café X departure to Shop Y departure | FR-6.1, BR-6 | domain | M5 |
+| TC-11 | No later missing mark → window ends now | FR-6.1 | domain | M5 |
+| TC-12 | PENDING checks are ignored; answering one recomputes the window | FR-5.5, BR-6 | domain + application | M5 |
+| TC-13 | Synthetic trace with stops of 12 and 25 min → two stops detected | A3 | domain | M5 |
+| TC-14 | Scoring ranks the 25-min café above a shop only walked past | FR-8.1 | domain | M7 |
+| TC-15 | Duplicate places from overlapping samples are deduped | FR-7.1 | Lambda | M6 |
+| TC-16 | WhatsApp link strips non-digits and URL-encodes the message; no phone → button hidden | FR-7.2, FR-7.3 | domain + widget | M6 |
+| TC-17 | Stay rules: 9-min stay → no check; 12-min stay then leave → exactly one check and one notification; 40 m jitter → no leave; one fix beyond 75 m → no leave, two consecutive → leave | FR-5.1, FR-5.2, BR-9 | domain + application | M4 |
+| TC-18 | Illegal transitions (ENDED → ACTIVE, FOUND → MISSING) throw | §5.6 | domain | M1, M5 |
+| TC-19 | Delete trip removes photos, records and tracker history (mocked) | FR-2.5, BR-8 | Lambda + application | M8 |
+| TC-20 | User B cannot read user A's trip (integration) | BR-5 | integration | M8 |
+| TC-21 | Architecture test fails on a forbidden import | NFR-8 | static | M0 |
+| TC-22 | Model output with t-shirt, jeans, sneakers, phone, AirPods, silver jhumka and keys → only the jhumka and keys kept; the rest in `skipped` | FR-4.3, BR-10 | Lambda | M3 |
+| TC-23 | The same watch appears in the fitcheck and in an item photo → one item with two source photos | FR-4.2 | domain + Lambda | M3 |
+| TC-24 | The "All good" notification action records an ANSWERED check with every item present, without opening the app | FR-5.3 | application | M4 |
+| TC-25 | Notification permission denied → the check is still created and shown in-app as PENDING | FR-5.5 | application | M4 |
+| TC-26 | Marking an item missing in the checklist sets it to MISSING and offers Lost Mode | FR-5.4, FR-5.6 | application + widget | M4 |
+
+Test names carry the TC ID (e.g. `test('TC-03 discards a fix with 80 m accuracy', ...)`).
+
+## Field test checklist (manual, real device)
+- [ ] Real walk of 30+ min with two stays of 10+ min: two departure notifications, correct place names.
+- [ ] Screen locked for 10+ min during a stay, then leave: notification arrives within 60 s (NFR-2).
+- [ ] Airplane mode for 5 min while walking, then reconnect: no gaps or duplicates in the path (NFR-5).
+- [ ] Battery % at start and after 60 min of tracking (NFR-4).
+- [ ] "All good" from the lock screen records the answer without opening the app (FR-5.3).
+- [ ] Deny notification permission: checks appear in-app (FR-5.5).
+- [ ] Force-stop during a trip, reopen: tracking resumes, buffered points upload.
+
+## Environment
+Flutter 3.32.6 / Dart 3.8.1, Node 22+ (local 24.11.1), Windows 11 dev machine, Android emulator
+(API 35/36 x86_64 image) when available. Commands: `README.md` → Commands.

@@ -1,0 +1,58 @@
+%% ER diagram (v1, M0). Path points live in the Location Tracker, not DynamoDB.
+erDiagram
+  TRIP ||--o{ ITEM : has
+  TRIP ||--o{ CHECK : has
+  TRIP ||--o{ LOST_CASE : has
+  ITEM ||--o{ LOST_CASE : "is subject of"
+  TRIP {
+    id id PK
+    string title
+    enum status "ACTIVE|ENDED"
+    datetime startedAt
+    datetime endedAt
+    float distanceM
+    string fitcheckPhotoKey
+    string[] itemPhotoKeys
+    string owner "sub::username"
+  }
+  ITEM {
+    id id PK
+    id tripId FK
+    string name
+    enum category "BR-10 allowlist"
+    string description
+    string wornOn
+    string[] sourcePhotoKeys
+    boolean addedManually
+    enum status "WITH_ME|MISSING|LOST|FOUND"
+  }
+  CHECK {
+    id id PK
+    id tripId FK
+    enum type "START_FITCHECK|DEPARTURE"
+    enum status "PENDING|ANSWERED"
+    float lat
+    float lng
+    string placeName
+    datetime arrivedAt
+    datetime departedAt
+    int stayMinutes
+    string[] presentItemIds
+    string[] missingItemIds
+    datetime answeredAt
+    enum answeredVia "NOTIFICATION_ACTION|APP"
+    json previousAnswers
+  }
+  LOST_CASE {
+    id id PK
+    id tripId FK
+    id itemId FK
+    datetime windowStart
+    datetime windowEnd
+    id lastPresentCheckId
+    id firstMissingCheckId "nullable"
+    json candidates
+    datetime createdAt
+    datetime resolvedAt
+    enum outcome "FOUND|NOT_FOUND"
+  }

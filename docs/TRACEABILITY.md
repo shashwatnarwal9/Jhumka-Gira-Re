@@ -1,0 +1,59 @@
+# Traceability matrix
+
+FR → code (paths relative to `app/lib/` unless they start with `amplify/`) → test cases → status.
+Status is only **Implemented** when the listed tests pass in a real run recorded in
+`docs/TEST_REPORT.md`. Updated at the end of every milestone.
+
+| FR | Milestone | Code | Test cases | Status |
+|---|---|---|---|---|
+| FR-1.1 | M1 | presentation/app.dart (Authenticator), data/amplify_auth_gateway.dart, amplify/auth/resource.ts | TBD (new TC) | Planned |
+| FR-1.2 | M1 | application/session_controller.dart, data/local_store.dart | TBD (new TC) | Planned |
+| FR-2.1 | M1 | domain/entities/trip.dart, application/trip_controller.dart, application/fitcheck_controller.dart | TBD (new TC) | Planned |
+| FR-2.2 | M1 | domain/entities/trip.dart, application/trip_controller.dart | TC-01 | Planned |
+| FR-2.3 | M1 | domain/entities/trip.dart, application/trip_controller.dart, application/tracking_controller.dart | TC-18 | Planned |
+| FR-2.4 | M8 | application/trip_controller.dart, presentation/screens/home_screen.dart | TBD (new TC) | Planned |
+| FR-2.5 | M8 | application/trip_controller.dart, amplify/functions/geo (deleteTripData) | TC-19 | Planned |
+| FR-3.1 | M2 | data/geolocator_location_source.dart, presentation/screens/permission_screen.dart | TC-02 | Planned |
+| FR-3.2 | M2 | data/geolocator_location_source.dart | TBD (new TC) | Planned |
+| FR-3.3 | M2 | application/tracking_controller.dart, presentation/widgets/trip_map.dart | TC-03 | Planned |
+| FR-3.4 | M2 | data/position_buffer.dart, application/tracking_controller.dart, amplify/functions/geo/logic.ts | TC-04, TC-05 | Planned |
+| FR-3.5 | M2 | data/replay_location_source.dart, assets/demo_traces/bazaar_walk.json | TBD (new TC) | Planned |
+| FR-4.1 | M3 | application/fitcheck_controller.dart, data/amplify_photo_store.dart | TC-09 | Planned |
+| FR-4.2 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/algorithms/inventory_builder.dart | TC-07, TC-23 | Planned |
+| FR-4.3 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/entities/item_category.dart, presentation/screens/confirm_inventory_screen.dart | TC-22 | Planned |
+| FR-4.4 | M3 | application/fitcheck_controller.dart, presentation/screens/confirm_inventory_screen.dart | TC-08 | Planned |
+| FR-4.5 | M3 | application/fitcheck_controller.dart, amplify/functions/tag-fitcheck/logic.ts | TC-09 | Planned |
+| FR-4.6 | M3 | presentation/widgets/item_thumbnail.dart | TBD (new TC) | Planned |
+| FR-5.1 | M4 | domain/algorithms/departure_detector.dart | TC-17 | Planned |
+| FR-5.2 | M4 | application/departure_check_controller.dart, data/local_notifier.dart | TC-17 | Planned |
+| FR-5.3 | M4 | data/local_notifier.dart, application/departure_check_controller.dart | TC-24 | Planned |
+| FR-5.4 | M4 | presentation/screens/checklist_screen.dart, application/departure_check_controller.dart | TC-26 | Planned |
+| FR-5.5 | M4 | domain/algorithms/lost_window.dart, presentation/screens/trip_screen.dart | TC-12, TC-25 | Planned |
+| FR-5.6 | M4 | presentation/screens/checklist_screen.dart | TC-26 | Planned |
+| FR-5.7 | M4 | presentation/widgets/trip_map.dart | TBD (new TC) | Planned |
+| FR-5.8 | M4 | presentation/screens/settings_screen.dart | TBD (new TC) | Planned |
+| FR-6.1 | M5 | domain/algorithms/lost_window.dart, application/lost_mode_controller.dart | TC-10, TC-11, TC-18 | Planned |
+| FR-6.2 | M5 | presentation/screens/lost_mode_screen.dart | TBD (new TC) | Planned |
+| FR-6.3 | M5 | domain/entities/lost_case.dart, application/lost_mode_controller.dart | TBD (new TC) | Planned |
+| FR-7.1 | M6 | domain/algorithms/place_sampler.dart, amplify/functions/geo/logic.ts | TC-13, TC-15 | Planned |
+| FR-7.2 | M6 | presentation/widgets/place_tile.dart | TC-16 | Planned |
+| FR-7.3 | M6 | domain/algorithms/contact_links.dart, presentation/widgets/place_tile.dart | TC-16 | Planned |
+| FR-8.1 | M7 | domain/algorithms/loss_scorer.dart | TC-14 | Planned |
+
+## Non-functional requirements and rules
+
+| Req. | Evidence (planned) | Status |
+|---|---|---|
+| NFR-1 | Path drawn from the local stream before upload (tracking_controller test) | Planned |
+| NFR-2 | Tagging latency and notification delay measured in M8 | Planned |
+| NFR-3 | Lost Mode timing measured in M8 | Planned |
+| NFR-4 | distanceFilter 10 m, batch every 15 s / 20 points (tests), battery field test | Planned |
+| NFR-5 | TC-04, getTripPath de-duplication test | Planned |
+| NFR-6 | Tracking pill + Stop widget test; foreground notification config | Planned |
+| NFR-7 | TC-06, photo owner check test, IAM in backend.ts (synth) | Planned |
+| NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % | Planned |
+| NFR-9 | Tap counts in DEMO_SCRIPT (M8) | Planned |
+| NFR-10 | minSdk 26; emulator run | Planned |
+| NFR-11 | Photo compression (1600 px, q75); one AI call per trip (TC-09) | Planned |
+| NFR-12 | This matrix | Planned |
+| BR-1..BR-10 | See test cases referenced in docs/TEST_PLAN.md | Planned |
