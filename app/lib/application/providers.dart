@@ -1,0 +1,24 @@
+import 'package:jhumka_gira_re/core/clock.dart';
+import 'package:jhumka_gira_re/domain/ports/auth_gateway.dart';
+import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+/// Port providers. Adapters are bound in `bootstrap.dart` (composition root)
+/// and replaced by fakes in tests.
+Never _unbound(String name) =>
+    throw UnimplementedError('$name is bound in bootstrap.dart or a test');
+
+final clockProvider = Provider<Clock>((ref) => const SystemClock());
+
+final idGeneratorProvider = Provider<String Function()>(
+  (ref) => const Uuid().v4,
+);
+
+final tripRepositoryProvider = Provider<TripRepository>(
+  (ref) => _unbound('tripRepositoryProvider'),
+);
+
+final authGatewayProvider = Provider<AuthGateway>(
+  (ref) => _unbound('authGatewayProvider'),
+);

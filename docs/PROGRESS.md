@@ -4,9 +4,10 @@
 
 ## Current state
 
-- **Current milestone:** M1 Auth and trips (branch `m1-auth-trips`)
-- **Next:** M1 plan, Trip/Item/Check/LostCase schema, Trip state machine (TDD), TripController,
-  Authenticator, local record store + sync, sign-out clearing.
+- **Current milestone:** M2 Live tracking (branch `m2-live-tracking`)
+- **Next:** PathPoint, LocationSource port, geolocator + replay sources, sqflite position buffer,
+  TrackingController (filter, draw, buffer, flush/backoff), geo Lambda pushPositions/getTripPath,
+  tracker in backend.ts, map screen with tracking pill + Stop, permission rationale.
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -26,7 +27,7 @@
 | M | Status | Tag |
 |---|---|---|
 | M0 Foundation | Done | `m0-done` |
-| M1 Auth and trips | Planned | |
+| M1 Auth and trips | Done | `m1-done` |
 | M2 Live tracking | Planned | |
 | M3 Fitcheck and tagging | Planned | |
 | M4 Departure checks | Planned | |
@@ -50,3 +51,15 @@
 - **Not verified:** sandbox deploy (account not CDK-bootstrapped; HANDOFF §2), CI on GitHub (needs a
   push), any device run (no emulator yet).
 - **Decisions:** DECISIONS.md M0 #1-16; ADR-0008 (toolchain pinning).
+
+### M1 Auth and trips (2026-12-18)
+- **Built:** owner-scoped Trip/Item/Check/LostCase models (owner field locked), Trip entity + state
+  machine, `core/json.dart` + `core/enum_wire.dart`, offline-first `RecordTripRepository` with
+  idempotent sync (ADR-0009), sqflite + in-memory local stores, Amplify GraphQL adapter, auth gateways,
+  TripController, SessionController (sign-out clears cache, refuses to drop unsynced data), home/trip
+  screens, Authenticator wiring, bootstrap composition root (Amplify vs fake mode).
+- **Requirements:** FR-2.2 Implemented; FR-1.1, FR-1.2, FR-2.1, FR-2.3 Partial (see SRS footnotes).
+- **Tests:** Flutter 34 passed (TC-01, TC-18 Trip part, TC-27, TC-28 new); domain coverage 100 %;
+  Vitest 6 passed; synth OK.
+- **Not verified:** real Cognito sign-in and session persistence; sqflite store on a device.
+- **Decisions:** ADR-0009; FR-1.2 kept Partial until a deployed sign-in is possible.

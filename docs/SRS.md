@@ -95,12 +95,12 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | ID | Requirement | Pri. | Milestone | Status |
 |---|---|---|---|---|
 | **F1 Authentication** | | | | |
-| FR-1.1 | Sign up and sign in with email and password through Cognito (Authenticator UI) | H | M1 | Planned |
-| FR-1.2 | Session persists across app restarts; sign-out clears locally cached trip data | H | M1 | Planned |
+| FR-1.1 | Sign up and sign in with email and password through Cognito (Authenticator UI) | H | M1 | Partial¹ |
+| FR-1.2 | Session persists across app restarts; sign-out clears locally cached trip data | H | M1 | Partial⁴ |
 | **F2 Trip lifecycle** | | | | |
-| FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Planned |
-| FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Planned |
-| FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Planned |
+| FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Partial² |
+| FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Implemented |
+| FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Partial³ |
 | FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Planned |
 | FR-2.5 | Delete a trip and all its data: records, photos, tracker history (BR-8) | M | M8 | Planned |
 | **F3 Live tracking** | | | | |
@@ -135,6 +135,14 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Planned |
 | **F8 Loss probability (Should)** | | | | |
 | FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Planned |
+
+Status notes (updated per milestone):
+1. FR-1.1: Authenticator wiring and Cognito email auth are in place and synthesize; a real sign-in needs
+   the deployed sandbox (HANDOFF §2). In fake mode there is no sign-in.
+2. FR-2.1: start creates an ACTIVE trip; the fitcheck step before it arrives in M3, tracking in M2.
+3. FR-2.3: end sets ENDED; stopping tracking and flushing the buffer arrive in M2.
+4. FR-1.2: sign-out clearing is implemented and tested; session persistence across restarts is Amplify
+   Auth's token storage and is only verifiable against a deployed backend.
 
 ### 3.3 Non-functional requirements
 
