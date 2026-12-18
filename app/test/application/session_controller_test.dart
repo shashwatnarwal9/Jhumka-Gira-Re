@@ -3,7 +3,9 @@ import 'package:jhumka_gira_re/application/session_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 
 import '../helpers/fakes.dart';
 
@@ -40,4 +42,29 @@ void main() {
     expect(forced.isOk, isTrue);
     expect(await repo.trips(), isEmpty);
   });
+
+  test(
+    'sign-out with unsent positions offline is refused, then clears them',
+    () async {
+      final buffer = MemoryPositionBuffer();
+      final store = FakePathStore()..offline = true;
+      final c = testContainer(
+        clock: FakeClock(t0),
+        buffer: buffer,
+        pathStore: store,
+      );
+      await buffer.append(
+        'trip-x',
+        PathPoint(lat: 1, lng: 2, t: t0, accuracy: 5),
+      );
+      final session = c.read(sessionControllerProvider);
+      expect(
+        (await session.signOut()).errorOrNull?.code,
+        ErrorCode.networkOffline,
+      );
+      expect(await buffer.pendingCount(), 1);
+      expect((await session.signOut(discardUnsynced: true)).isOk, isTrue);
+      expect(await buffer.path('trip-x'), isEmpty);
+    },
+  );
 }

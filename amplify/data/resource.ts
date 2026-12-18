@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { ALLOWED_CATEGORIES } from '../shared/categories';
+import { geo } from '../functions/geo/resource';
 
 /** Owners may read their `owner` field but never reassign it (no planting records in another account). */
 const ownerField = () =>
@@ -86,6 +87,21 @@ const schema = a.schema({
       owner: ownerField(),
     })
     .authorization((allow) => [allow.owner()]),
+
+  // Path points (ADR-0003). The Lambda derives the tracker DeviceId from identity.sub + tripId.
+  pushPositions: a
+    .mutation()
+    .arguments({ tripId: a.id().required(), points: a.json().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(geo)),
+
+  getTripPath: a
+    .query()
+    .arguments({ tripId: a.id().required(), from: a.datetime(), to: a.datetime() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(geo)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

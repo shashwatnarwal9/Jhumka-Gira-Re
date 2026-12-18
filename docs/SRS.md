@@ -100,15 +100,15 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | **F2 Trip lifecycle** | | | | |
 | FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Partial² |
 | FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Implemented |
-| FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Partial³ |
+| FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Implemented |
 | FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Planned |
 | FR-2.5 | Delete a trip and all its data: records, photos, tracker history (BR-8) | M | M8 | Planned |
 | **F3 Live tracking** | | | | |
-| FR-3.1 | Ask for location and notification permissions with a rationale screen; handle denied and permanently denied | H | M2 | Planned |
-| FR-3.2 | Track in an Android foreground service with a persistent notification while ACTIVE | H | M2 | Planned |
-| FR-3.3 | Draw the path live and follow the user; discard fixes with accuracy worse than 50 m | H | M2 | Planned |
-| FR-3.4 | Buffer points locally and upload them in batches to the Tracker; no loss when offline | H | M2 | Planned |
-| FR-3.5 | Replay mode: feed a recorded trace instead of GPS, for demos and tests | H | M2 | Planned |
+| FR-3.1 | Ask for location and notification permissions with a rationale screen; handle denied and permanently denied | H | M2 | Implemented |
+| FR-3.2 | Track in an Android foreground service with a persistent notification while ACTIVE | H | M2 | Implemented |
+| FR-3.3 | Draw the path live and follow the user; discard fixes with accuracy worse than 50 m | H | M2 | Implemented |
+| FR-3.4 | Buffer points locally and upload them in batches to the Tracker; no loss when offline | H | M2 | Implemented |
+| FR-3.5 | Replay mode: feed a recorded trace instead of GPS, for demos and tests | H | M2 | Implemented |
 | **F4 Start fitcheck and inventory** | | | | |
 | FR-4.1 | At trip start, take **one** fitcheck photo (camera, required) and optionally up to 5 item photos (camera or gallery); compress them and upload them to a private, identity-scoped S3 path | H | M3 | Planned |
 | FR-4.2 | AI tags the losable items across all the photos in one request, merges an item that appears in several photos into one entry, and records which photos each item came from (A1) | H | M3 | Planned |
@@ -140,21 +140,32 @@ Status notes (updated per milestone):
 1. FR-1.1: Authenticator wiring and Cognito email auth are in place and synthesize; a real sign-in needs
    the deployed sandbox (HANDOFF §2). In fake mode there is no sign-in.
 2. FR-2.1: start creates an ACTIVE trip; the fitcheck step before it arrives in M3, tracking in M2.
-3. FR-2.3: end sets ENDED; stopping tracking and flushing the buffer arrive in M2.
 4. FR-1.2: sign-out clearing is implemented and tested; session persistence across restarts is Amplify
    Auth's token storage and is only verifiable against a deployed backend.
+5. NFR-4: distance filter 10 m, 15 s / 20-point batches and event-driven detection are implemented and
+   tested; the 60-minute battery measurement is a field test (not executed).
+6. NFR-5: offline buffering and duplicate-free re-upload are tested (TC-04, getTripPath de-duplication);
+   survival across an app kill on a device was not exercised.
+7. NFR-6: pill + one-tap Stop + foreground-service notice verified (TC-30); "Delete removes everything"
+   arrives in M8.
+8. NFR-7: owner rules, locked `owner` field, sub-derived DeviceId (TC-06) and least-privilege tracker IAM
+   are in place; photo ownership (M3) and deletion (M8) follow.
+
+**Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
+be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
+offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emulator.
 
 ### 3.3 Non-functional requirements
 
 | ID | Category | Requirement | Milestone | Status |
 |---|---|---|---|---|
-| NFR-1 | Performance | A new GPS fix appears on the map within 2 s (drawn locally, not after upload) | M2 | Planned |
+| NFR-1 | Performance | A new GPS fix appears on the map within 2 s (drawn locally, not after upload) | M2 | Implemented |
 | NFR-2 | Performance | Fitcheck tagging returns within 10 s (p95) on 4G for an image of 400 KB or less. A departure notification appears within 60 s of leaving a stay, even with the screen locked | M3, M4 | Planned |
 | NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Planned |
-| NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Planned |
-| NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Planned |
-| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Planned |
-| NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Planned |
+| NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
+| NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |
+| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Partial⁷ |
+| NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Partial⁸ |
 | NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Planned |
 | NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Planned |
 | NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Planned |
@@ -164,6 +175,9 @@ Status notes (updated per milestone):
 ### 3.4 Business rules
 
 - **BR-1** Location is recorded only while a trip is ACTIVE and the foreground notification is showing.
+  *(Revised: on Android 13+ the notice is only visible when the user allows notifications; the app asks
+  for it before tracking and, if refused, still tracks with the in-app pill, the status-bar location icon
+  and the system Task Manager entry, and tells the user the notice is hidden. See DECISIONS #29-30.)*
 - **BR-2** A user has at most one ACTIVE trip.
 - **BR-3** Each trip has exactly one fitcheck session, at the start: one fitcheck photo plus up to 5 item photos. The confirmed result is the trip's inventory, and every later check refers to these same items. This is the only AI call per trip.
 - **BR-4** AI output is only a suggestion. Nothing is saved until the user confirms it.

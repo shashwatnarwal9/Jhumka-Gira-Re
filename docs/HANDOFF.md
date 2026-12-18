@@ -39,7 +39,17 @@ Then run the app with `--dart-define-from-file=../.env.local` (see `docs/CONFIG.
 `flutter doctor` reports some Android licenses not accepted. Run `flutter doctor --android-licenses`
 and review them yourself. (The debug build works without it today.)
 
-## 5. Google Play target SDK
+## 5. Emulator created for testing
+
+A dedicated AVD `jgr_api35` (Android 15) lives in `D:\android-avd\jgr_api35.avd`. Your existing AVDs
+were not touched. Remove it when done: `avdmanager delete avd -n jgr_api35`.
+
+## 6. Field test on a physical phone
+
+Run the checklist in `docs/TEST_PLAN.md` (real walk, locked screen, airplane mode, battery over 60 min)
+and confirm the tracking notice appears in the notification shade (the emulator did not draw it).
+
+## 7. Google Play target SDK
 
 Google Play requires targetSdk 36 for new uploads since 2026-08-31. The app targets 35 (Flutter 3.32.6
 default, fine for sideloading the hackathon APK). For Play: upgrade Flutter, install `platforms;android-36`,

@@ -4,10 +4,11 @@
 
 ## Current state
 
-- **Current milestone:** M2 Live tracking (branch `m2-live-tracking`)
-- **Next:** PathPoint, LocationSource port, geolocator + replay sources, sqflite position buffer,
-  TrackingController (filter, draw, buffer, flush/backoff), geo Lambda pushPositions/getTripPath,
-  tracker in backend.ts, map screen with tracking pill + Stop, permission rationale.
+- **Current milestone:** M3 Start fitcheck, item photos and tagging (branch `m3-fitcheck-tagging`)
+- **Next:** M3 plan; item category + Item entity; A1 inventory builder (TDD); tag-fitcheck Lambda
+  (Bedrock Converse, JSON extraction, category filter, retry, ledger, owner-sub check) via a workflow
+  agent + reviewer; storage resource; photo store; fitcheck controller + screens.
+- **Emulator:** `jgr_api35` (start: `emulator -avd jgr_api35 -no-window`).
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -19,7 +20,7 @@
 | `aws sts get-caller-identity` | Works (IAM user, default region `ap-south-1`). | Sandbox deploy is attempted in `ap-south-1`. |
 | Bedrock Nova Lite in ap-south-1 | `amazon.nova-lite-v1:0` is INFERENCE_PROFILE-only here; profile `apac.amazon.nova-lite-v1:0` is ACTIVE. | `BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0`. |
 | `.env.local` | **Missing** (no `MAP_API_KEY`). | Map falls back to a key-less style; real Amazon Location style URL is built when the key is present. Logged in HANDOFF. |
-| Android devices | None connected; no AVD exists. System images android-35/36 x86_64 installed; WHPX acceleration usable. | An AVD may be created on D: for emulator runs; otherwise device tests are "Not executed". |
+| Android devices | None connected. Three existing AVDs under `D:\.androidvd` (first check missed them: `emulator -list-avds` needs `ANDROID_AVD_HOME`). WHPX acceleration usable. | Dedicated AVD `jgr_api35` (API 35) created on `D:ndroid-avd` in M2 for emulator runs. |
 | Disk | C: 37 GB free, D: 175 GB, E: 49 GB. | Emulator image goes on D:. |
 
 ## Milestones
@@ -28,7 +29,7 @@
 |---|---|---|
 | M0 Foundation | Done | `m0-done` |
 | M1 Auth and trips | Done | `m1-done` |
-| M2 Live tracking | Planned | |
+| M2 Live tracking | Done | `m2-done` |
 | M3 Fitcheck and tagging | Planned | |
 | M4 Departure checks | Planned | |
 | M5 Lost Mode | Planned | |
@@ -63,3 +64,18 @@
   Vitest 6 passed; synth OK.
 - **Not verified:** real Cognito sign-in and session persistence; sqflite store on a device.
 - **Decisions:** ADR-0009; FR-1.2 kept Partial until a deployed sign-in is possible.
+
+### M2 Live tracking (2026-12-18)
+- **Built:** geo Lambda (pushPositions/getTripPath) + Location Tracker + IAM (workflow agent, then an
+  adversarial reviewer: 1 major + 4 minor defects found and fixed); PathPoint + geo math; geolocator
+  (foreground service) and replay sources; generated demo trace; sqflite/memory position buffers;
+  Amplify path store + defensive AWSJSON codec; TrackingController (FR-3.3 filter, NFR-1 draw-first,
+  20-point/15 s batching, exponential backoff, forced flush on Stop, startup flush, malformed-batch drop);
+  trip screen with MapLibre path, pill, Stop, rationale, notifications-off warning; DeviceNotifier port.
+- **Requirements:** FR-2.3, FR-3.1..3.5, NFR-1 Implemented; NFR-4, NFR-5, NFR-6, NFR-7 Partial;
+  BR-1 Revised (notification visibility depends on the user's permission on Android 13+).
+- **Tests:** Flutter 84 passed (domain coverage 100 %); Vitest 77 passed; synth OK; emulator (Android 15):
+  TC-29 replay trip and TC-30 GPS trip passed; screenshot docs/screenshots/m2-replay-trip-map.png.
+- **Not verified:** real AWS round trip; field test (battery, locked screen, airplane mode, app kill);
+  notice rendering in the shade (posted and active per dumpsys, not drawn on the emulator).
+- **Decisions:** DECISIONS #17-32.
