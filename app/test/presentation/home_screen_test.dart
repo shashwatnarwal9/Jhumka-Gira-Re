@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
-import 'package:jhumka_gira_re/data/local_store.dart';
-import 'package:jhumka_gira_re/data/position_buffer.dart';
-import 'package:jhumka_gira_re/data/record_trip_repository.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
 import 'package:jhumka_gira_re/presentation/widgets/photo_picker.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
@@ -16,21 +12,14 @@ void main() {
   Widget app() => ProviderScope(
     retry: (_, _) => null,
     overrides: [
-      clockProvider.overrideWithValue(FakeClock(DateTime.utc(2026, 12, 18))),
-      idGeneratorProvider.overrideWithValue(sequentialIds()),
-      tripRepositoryProvider.overrideWithValue(
-        RecordTripRepository(MemoryLocalStore()),
+      ...fakeAppOverrides(
+        clock: FakeClock(DateTime.utc(2026, 12, 18)),
+        idPrefix: 'id',
+        tagging: const FakeTaggingService(),
       ),
-      authGatewayProvider.overrideWithValue(const LocalOnlyAuthGateway()),
-      locationSourceProvider.overrideWithValue(FakeLocationSource()),
-      positionBufferProvider.overrideWithValue(MemoryPositionBuffer()),
-      pathStoreProvider.overrideWithValue(FakePathStore()),
-      notifierProvider.overrideWithValue(FakeNotifier()),
-      taggingServiceProvider.overrideWithValue(const FakeTaggingService()),
-      photoStoreProvider.overrideWithValue(FakePhotoStore()),
       photoPickerProvider.overrideWithValue((_) async => '/p/photo.jpg'),
       tripMapBuilderProvider.overrideWithValue(
-        (path) => Text('map ${path.length}'),
+        (path, pins, _) => Text('map ${path.length}'),
       ),
     ],
     child: const JhumkaApp(),
@@ -56,6 +45,16 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(find.text('Past trips'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('FR-5.8 settings open from the home screen', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Departure check settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask after a stay of at least 10 min'), findsOneWidget);
+    expect(find.text('Count as left once 75 m away'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }
