@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:jhumka_gira_re/application/session_controller.dart';
+import 'package:jhumka_gira_re/application/trip_controller.dart';
+import 'package:jhumka_gira_re/core/result.dart';
+import 'package:jhumka_gira_re/domain/entities/trip.dart';
+import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
+import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trips = ref.watch(tripControllerProvider);
+    final active = trips.value?.active;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Jhumka Gira Re'),
+        actions: [
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => _signOut(context, ref),
+          ),
+        ],
+      ),
+      body: trips.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Could not load trips: $e')),
+        data: (state) => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (state.active case final trip?)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.directions_walk),
+                  title: Text(trip.title ?? 'Current trip'),
+                  subtitle: Text('Started ${_time(trip.startedAt)}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openTrip(context),
+                ),
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  'Start a trip before you head out. We will ask '
+                  '"Still have everything?" when you leave a place.',
+                ),
+              ),
+            if (state.history.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 24, bottom: 8),
+                child: Text(
+                  'Past trips',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            for (final trip in state.history) _PastTripTile(trip: trip),
+          ],
+        ),
+      ),
+      floatingActionButton: trips.hasValue && active == null
+          ? FloatingActionButton.extended(
+              onPressed: () => _startTrip(context, ref),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Start trip'),
+            )
+          : null,
+    );
+  }
+
+  Future<void> _startTrip(BuildContext context, WidgetRef ref) async {
+    final result = await ref.read(tripControllerProvider.notifier).startTrip();
+    if (!context.mounted) return;
+    switch (result) {
+      case Ok():
+        _openTrip(context);
+      case Err(:final error):
+        showError(context, error);
+    }
+  }
+
+  void _openTrip(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const TripScreen()));
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final session = ref.read(sessionControllerProvider);
+    var result = await session.signOut();
+    if (result is Err<void> && context.mounted) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Unsynced changes'),
+          content: const Text(
+            'Some trip data has not reached the server yet. Signing out now '
+            'deletes it from this phone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Stay signed in'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sign out anyway'),
+            ),
+          ],
+        ),
+      );
+      if (discard ?? false) {
+        result = await session.signOut(discardUnsynced: true);
+      }
+    }
+  }
+}
+
+class _PastTripTile extends StatelessWidget {
+  const _PastTripTile({required this.trip});
+
+  final Trip trip;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = trip.endedAt?.difference(trip.startedAt).inMinutes ?? 0;
+    return ListTile(
+      leading: const Icon(Icons.history),
+      title: Text(trip.title ?? DateFormat.yMMMd().format(trip.startedAt)),
+      subtitle: Text('${_time(trip.startedAt)} · $minutes min'),
+    );
+  }
+}
+
+String _time(DateTime utc) => DateFormat('d MMM, h:mm a').format(utc.toLocal());
