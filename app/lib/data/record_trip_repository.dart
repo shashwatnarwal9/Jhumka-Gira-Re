@@ -7,6 +7,7 @@ import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
+import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
 
@@ -82,6 +83,22 @@ class RecordTripRepository implements TripRepository {
       RecordType.check,
       check.toJson(),
       tripId: check.tripId,
+    );
+    unawaited(sync());
+  }
+
+  @override
+  Future<List<LostCase>> lostCases(String tripId) async => [
+    for (final json in await _local.list(RecordType.lostCase, tripId: tripId))
+      LostCase.fromJson(json),
+  ]..sort((a, b) => a.openedAt.compareTo(b.openedAt));
+
+  @override
+  Future<void> saveLostCase(LostCase lostCase) async {
+    await _local.putLocal(
+      RecordType.lostCase,
+      lostCase.toJson(),
+      tripId: lostCase.tripId,
     );
     unawaited(sync());
   }

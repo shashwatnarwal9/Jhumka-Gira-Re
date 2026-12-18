@@ -1,6 +1,7 @@
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
+import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 
 /// Persistence of the signed-in user's trip records. Offline-first: reads and
@@ -23,6 +24,11 @@ abstract interface class TripRepository {
   Future<List<Check>> checks(String tripId);
 
   Future<void> saveCheck(Check check);
+
+  /// Lost cases of a trip, oldest first.
+  Future<List<LostCase>> lostCases(String tripId);
+
+  Future<void> saveLostCase(LostCase lostCase);
 
   /// Pushes local changes. `Err(NETWORK_OFFLINE)` keeps them queued.
   Future<Result<void>> sync();
