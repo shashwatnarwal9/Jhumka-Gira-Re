@@ -25,6 +25,7 @@ const tracker = new CfnTracker(locationStack, 'PathTracker', {
 });
 
 backend.geo.addEnvironment('TRACKER_NAME', tracker.trackerName);
+backend.geo.addEnvironment('PLACES_RADIUS_M', '80');
 backend.geo.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: [
@@ -34,6 +35,16 @@ backend.geo.resources.lambda.addToRolePolicy(
       // shared, so IAM cannot scope a delete to one user.
     ],
     resources: [tracker.attrArn],
+  }),
+);
+
+// Places v2 (F7, naming a stay): SearchNearby on the default provider only.
+backend.geo.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['geo-places:SearchNearby'],
+    resources: [
+      `arn:aws:geo-places:${Stack.of(backend.geo.resources.lambda).region}::provider/default`,
+    ],
   }),
 );
 

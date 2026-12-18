@@ -5,6 +5,7 @@ import 'package:jhumka_gira_re/core/json.dart';
 import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
+import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
 
 /// AppSync error types that mean "try again later": a timeout, throttling or
@@ -109,3 +110,8 @@ TaggingResult parseTaggingResult(Json json) {
     modelId: json.strOrNull('modelId') ?? '',
   );
 }
+
+List<Place> parsePlaces(Json json) => [
+  for (final p in json['places'] as List<Object?>? ?? const [])
+    Place.fromJson(p! as Json),
+];

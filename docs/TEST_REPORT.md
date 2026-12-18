@@ -80,6 +80,25 @@ Observations:
 - The tag-fitcheck adversarial review (1 major, 7 minor findings) and its fixes are summarised in
   DECISIONS #41-42.
 
+### M4 (2026-12-18)
+
+| Command (in) | Result |
+|---|---|
+| `flutter analyze` (app) | No issues found |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean |
+| `flutter test --coverage` (app) | 196 passed, 0 failed, counted per file from `flutter test --reporter json`: domain 84 (departure_detector 20, check 10, item 12, departure_settings 4, trip 11, inventory_builder 12, geo_math 9, item_category 3, path_point 3), application 60 (tracking 19, departure_check_controller 17, fitcheck 13, trip 8, session 3), data 27, presentation 20 (trip_screen 6, checklist 5, confirm 5, home 2, thumbnail 2), architecture 5 |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 99.1 % (456/460) |
+| `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 245 passed (tag-fitcheck logic 132, geo logic 66, places 28, geo contract 7, tag-fitcheck contract 7, fixtures 6), synth OK |
+| `aws geo-places search-nearby --region ap-south-1 --query-position 77.2167 200 ...` (deliberately invalid) | `ValidationException: 'QueryPosition[1]' must be between -90 and 90`: Places v2 is served in ap-south-1 and the credentials reach it; no search performed |
+| `flutter test integration_test/departure_check_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with the watcher script granting permissions and tapping "All good" through uiautomator | 1 passed (2 min 9 s): check raised after ~104 s and named "Cafe X"; notification posted ("You just left Cafe X after 1 min. Still have everything?", screenshot `docs/screenshots/m4-departure-notification.png`); the watcher tapped the real "All good" action; the app recorded the check ANSWERED via NOTIFICATION_ACTION with every item present (`ALL_GOOD_PATH notification tap`) |
+
+Observations:
+- The first TC-36 run failed: the stay was named "Juice Bar". Reproduced on the host by replaying the demo
+  trace (TC-37): one jitter fix followed by a long silence dragged the dwell-weighted mean ~50 m. Fixed with
+  a dwell-weighted medoid (DECISIONS #48); the second device run named Cafe X.
+- That run's `uiautomator` dump failed because Git Bash rewrote `/sdcard/...` into a Windows path
+  (`MSYS_NO_PATHCONV=1` fixes it); the second run tapped the action.
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -107,6 +126,13 @@ Observations:
 | TC-33 | confirm_inventory_screen_test | Skipped collapsed; remove/add; Try again after a transient failure; no retry once spent | FR-4.3, FR-4.4, BR-4 | as described | all 5 widget cases pass | Pass |
 | TC-34 | item_thumbnail_test | Thumbnail of an item's source photo; manual item placeholder | FR-4.6 | photo / placeholder | file image of the source photo; placeholder icon | Pass |
 | TC-35 | api_codec_test | AppSync error types | FR-3.4, NFR-5 | outages retryable, malformed requests not | 7 transient types → NETWORK_OFFLINE; Unauthorized → FORBIDDEN; validation/unknown → VALIDATION_ERROR | Pass |
+| TC-17 | departure_detector_test, departure_check_controller_test | 9-min stay; 12-min stay then leave; 40 m jitter; one vs two fixes beyond 75 m; band fix breaking a run; inaccurate and stale fixes; two stays; walking only; restart | FR-5.1, FR-5.2, BR-9 | no check / exactly one check; jitter never leaves | all 13 detector cases and the controller cases pass (one check per stay, none for 9 min or walking) | Pass |
+| TC-18 (Item, Check) | item_test, check_test | Every Item transition outside the diagram; re-answering START_FITCHECK; present and missing overlap | §5.6 | ILLEGAL_STATE_TRANSITION / VALIDATION_ERROR | all illegal pairs throw (incl. FOUND → MISSING); legal ones pass | Pass |
+| TC-24 | departure_check_controller_test, TC-36 | "All good" recorded in the background | FR-5.3 | ANSWERED, all present, via NOTIFICATION_ACTION, without opening the app | host: applied from the inbox; emulator: real action tapped, check ANSWERED via NOTIFICATION_ACTION | Pass |
+| TC-25 | departure_check_controller_test, trip_screen_test | Notification permission denied | FR-5.5 | check created, PENDING, shown in the app | no notification; PENDING check named; banner with Answer opens the checklist | Pass |
+| TC-26 | departure_check_controller_test, checklist_screen_test | Mark an item missing | FR-5.4, FR-5.6 | item MISSING; Lost Mode offered | MISSING saved; dialog "silver jhumka is missing"; Find it opens Lost Mode | Pass |
+| TC-36 | departure_check_test (emulator) | Replayed demo trip, DWELL_MINUTES=1 | FR-5.1-5.3 | named PENDING check + notification; All good answers it | see the M4 run above | Pass |
+| TC-37 | departure_detector_test | Demo trace through A6 at speeds 1 and 10 | FR-5.1, FR-5.2 | stays named Cafe X and Shop Y | both speeds: [Cafe X, Shop Y] (was [Juice Bar, Shop Y] before the medoid fix) | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed

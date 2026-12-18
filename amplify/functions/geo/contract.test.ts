@@ -5,8 +5,10 @@ import {
   GetDevicePositionHistoryCommand,
   LocationClient,
 } from '@aws-sdk/client-location';
+import { GeoPlacesClient, SearchNearbyCommand } from '@aws-sdk/client-geo-places';
 import { mockClient } from 'aws-sdk-client-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import placesFixture from '../../../contracts/fixtures/find_places_along.json';
 import getFixture from '../../../contracts/fixtures/get_trip_path.json';
 import pushFixture from '../../../contracts/fixtures/push_positions.json';
 import { handler } from './handler';
@@ -20,6 +22,7 @@ vi.useFakeTimers({ toFake: ['Date'] });
 vi.setSystemTime(new Date('2026-12-18T12:00:00.000Z'));
 
 const location = mockClient(LocationClient);
+const placesMock = mockClient(GeoPlacesClient);
 const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 const DEVICE = `${pushFixture.event.identity.sub}_${pushFixture.event.arguments.tripId}`;
 
@@ -33,6 +36,7 @@ const loggedLine = () => {
 
 beforeEach(() => {
   location.reset();
+  placesMock.reset();
   log.mockClear();
 });
 
@@ -66,6 +70,24 @@ describe('geo handler with the contract fixtures', () => {
 
     expect(await handler(getFixture.event)).toEqual(getFixture.result);
     expect(loggedLine()).toMatchObject({ op: 'getTripPath', points: 2 });
+  });
+
+  it('find_places_along.json (AWSJSON sample points) returns fixture.result', async () => {
+    placesMock.on(SearchNearbyCommand).resolves({
+      ResultItems: placesFixture.result.places.map((p) => ({
+        PlaceId: p.placeId,
+        PlaceType: 'PointOfInterest',
+        Title: p.title,
+        Address: { Label: p.address },
+        Position: [p.lng, p.lat],
+        Categories: p.categories.map((name) => ({ Id: name, Name: name })),
+        Contacts: p.phone === null ? undefined : { Phones: [{ Value: p.phone }] },
+      })),
+    });
+
+    expect(await handler(placesFixture.event)).toEqual(placesFixture.result);
+    expect(placesMock.commandCalls(SearchNearbyCommand)).toHaveLength(2);
+    expect(loggedLine()).toMatchObject({ op: 'findPlacesAlong', places: 2 });
   });
 
   it('refuses an event without identity with AUTH_REQUIRED and zero AWS calls', async () => {

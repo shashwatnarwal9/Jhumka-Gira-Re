@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:jhumka_gira_re/application/departure_check_controller.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
@@ -96,6 +97,7 @@ class TripController extends AsyncNotifier<TripState> {
     final active = await repo.activeTrip();
     if (active == null) return Err.of(ErrorCode.tripNotActive);
     await ref.read(trackingControllerProvider.notifier).stop();
+    ref.read(departureCheckControllerProvider.notifier).detach();
     final path = await ref.read(positionBufferProvider).path(active.id);
     final ended = active
         .end(ref.read(clockProvider).now())
@@ -110,6 +112,12 @@ class TripController extends AsyncNotifier<TripState> {
 final FutureProviderFamily<List<Item>, String> tripItemsProvider =
     FutureProvider.autoDispose.family<List<Item>, String>(
       (ref, tripId) => ref.watch(tripRepositoryProvider).items(tripId),
+    );
+
+/// Checks of a trip, oldest evidence first (checklist, history).
+final FutureProviderFamily<List<Check>, String> tripChecksProvider =
+    FutureProvider.autoDispose.family<List<Check>, String>(
+      (ref, tripId) => ref.watch(tripRepositoryProvider).checks(tripId),
     );
 
 final tripControllerProvider = AsyncNotifierProvider<TripController, TripState>(

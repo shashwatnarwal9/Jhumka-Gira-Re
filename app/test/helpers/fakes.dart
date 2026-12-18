@@ -9,13 +9,17 @@ import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/data/settings_store.dart';
 import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
+import 'package:jhumka_gira_re/domain/entities/departure_settings.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
 import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
+import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
+import 'package:jhumka_gira_re/domain/ports/settings_store.dart';
 import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
@@ -114,11 +118,54 @@ class FakeNotifier implements DeviceNotifier {
 
   bool allowed;
   int permissionRequests = 0;
+  final shown = <({String tripId, String checkId, String body})>[];
+  final cancelled = <String>[];
+
+  /// "All good" taps waiting to be applied (as the background isolate
+  /// records them).
+  final quickAnswers = <QuickAnswer>[];
+  final _opened = StreamController<CheckRef>.broadcast();
+  CheckRef? launch;
+  var _nextQuickId = 0;
+
+  void tapAllGood(String tripId, String checkId, DateTime at) => quickAnswers
+      .add((id: ++_nextQuickId, tripId: tripId, checkId: checkId, at: at));
+
+  void tapNotification(String tripId, String checkId) =>
+      _opened.add((tripId: tripId, checkId: checkId));
 
   @override
   Future<bool> requestPermission() async {
     permissionRequests++;
     return allowed;
+  }
+
+  @override
+  Future<void> showDepartureCheck({
+    required String tripId,
+    required String checkId,
+    required String body,
+  }) async => shown.add((tripId: tripId, checkId: checkId, body: body));
+
+  @override
+  Future<void> cancelDepartureCheck(String checkId) async =>
+      cancelled.add(checkId);
+
+  @override
+  Future<List<QuickAnswer>> pendingQuickAnswers() async => [...quickAnswers];
+
+  @override
+  Future<void> removeQuickAnswers(List<int> ids) async =>
+      quickAnswers.removeWhere((a) => ids.contains(a.id));
+
+  @override
+  Stream<CheckRef> get openedChecks => _opened.stream;
+
+  @override
+  Future<CheckRef?> takeLaunchCheck() async {
+    final ref = launch;
+    launch = null;
+    return ref;
   }
 }
 
@@ -201,6 +248,38 @@ class ScriptedTaggingService implements TaggingService {
   }
 }
 
+/// Overrides wiring the app in fake mode, with deterministic time and ids.
+List<Override> fakeAppOverrides({
+  required FakeClock clock,
+  RecordTripRepository? repository,
+  LocationSource? location,
+  PositionBuffer? buffer,
+  PathStore? pathStore,
+  DeviceNotifier? notifier,
+  TaggingService? tagging,
+  PhotoStore? photos,
+  PlaceSearch? places,
+  SettingsStore? settings,
+  String idPrefix = 'trip',
+}) => [
+  clockProvider.overrideWithValue(clock),
+  idGeneratorProvider.overrideWithValue(sequentialIds(idPrefix)),
+  tripRepositoryProvider.overrideWithValue(
+    repository ?? RecordTripRepository(MemoryLocalStore()),
+  ),
+  authGatewayProvider.overrideWithValue(const LocalOnlyAuthGateway()),
+  locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
+  positionBufferProvider.overrideWithValue(buffer ?? MemoryPositionBuffer()),
+  pathStoreProvider.overrideWithValue(pathStore ?? FakePathStore()),
+  notifierProvider.overrideWithValue(notifier ?? FakeNotifier()),
+  taggingServiceProvider.overrideWithValue(tagging ?? ScriptedTaggingService()),
+  photoStoreProvider.overrideWithValue(photos ?? FakePhotoStore()),
+  placeSearchProvider.overrideWithValue(places ?? const FakePlaceSearch()),
+  settingsStoreProvider.overrideWithValue(
+    settings ?? MemorySettingsStore(const DepartureSettings()),
+  ),
+];
+
 /// A container wired like the app in fake mode, with deterministic time/ids.
 ProviderContainer testContainer({
   required FakeClock clock,
@@ -211,24 +290,24 @@ ProviderContainer testContainer({
   DeviceNotifier? notifier,
   TaggingService? tagging,
   PhotoStore? photos,
+  PlaceSearch? places,
+  SettingsStore? settings,
   List<Override> extra = const [],
 }) => ProviderContainer.test(
   retry: (_, _) => null,
   overrides: [
-    clockProvider.overrideWithValue(clock),
-    idGeneratorProvider.overrideWithValue(sequentialIds('trip')),
-    tripRepositoryProvider.overrideWithValue(
-      repository ?? RecordTripRepository(MemoryLocalStore()),
+    ...fakeAppOverrides(
+      clock: clock,
+      repository: repository,
+      location: location,
+      buffer: buffer,
+      pathStore: pathStore,
+      notifier: notifier,
+      tagging: tagging,
+      photos: photos,
+      places: places,
+      settings: settings,
     ),
-    authGatewayProvider.overrideWithValue(const LocalOnlyAuthGateway()),
-    locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
-    positionBufferProvider.overrideWithValue(buffer ?? MemoryPositionBuffer()),
-    pathStoreProvider.overrideWithValue(pathStore ?? FakePathStore()),
-    notifierProvider.overrideWithValue(notifier ?? FakeNotifier()),
-    taggingServiceProvider.overrideWithValue(
-      tagging ?? ScriptedTaggingService(),
-    ),
-    photoStoreProvider.overrideWithValue(photos ?? FakePhotoStore()),
     ...extra,
   ],
 );

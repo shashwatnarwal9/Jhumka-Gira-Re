@@ -6,6 +6,7 @@ import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/screens/fitcheck_screen.dart';
+import 'package:jhumka_gira_re/presentation/screens/settings_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -19,6 +20,13 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Jhumka Gira Re'),
         actions: [
+          IconButton(
+            tooltip: 'Departure check settings',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),

@@ -14,6 +14,7 @@ import 'package:jhumka_gira_re/core/logger.dart';
 import 'package:jhumka_gira_re/data/amplify_auth_gateway.dart';
 import 'package:jhumka_gira_re/data/amplify_path_store.dart';
 import 'package:jhumka_gira_re/data/amplify_photo_store.dart';
+import 'package:jhumka_gira_re/data/amplify_place_search.dart';
 import 'package:jhumka_gira_re/data/amplify_records.dart';
 import 'package:jhumka_gira_re/data/amplify_tagging_service.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
@@ -22,6 +23,7 @@ import 'package:jhumka_gira_re/data/local_notifier.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
 import 'package:jhumka_gira_re/data/replay_location_source.dart';
+import 'package:jhumka_gira_re/data/settings_store.dart';
 import 'package:jhumka_gira_re/data/sqflite_local_store.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
 
@@ -47,7 +49,7 @@ Future<void> bootstrap({List<Override> overrides = const []}) async {
   });
 
   final local = await SqfliteLocalStore.open();
-  final notifier = await LocalNotifier.init();
+  final notifier = await LocalNotifier.init(local.db);
   runApp(
     ProviderScope(
       overrides: [
@@ -63,6 +65,12 @@ Future<void> bootstrap({List<Override> overrides = const []}) async {
               : const LocalOnlyAuthGateway(),
         ),
         notifierProvider.overrideWithValue(notifier),
+        placeSearchProvider.overrideWithValue(
+          useAmplify ? const AmplifyPlaceSearch() : const FakePlaceSearch(),
+        ),
+        settingsStoreProvider.overrideWithValue(
+          SqfliteSettingsStore(local.db),
+        ),
         taggingServiceProvider.overrideWithValue(
           useAmplify
               ? const AmplifyTaggingService()

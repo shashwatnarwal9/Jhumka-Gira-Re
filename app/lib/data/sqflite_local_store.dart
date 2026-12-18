@@ -30,6 +30,19 @@ class SqfliteLocalStore implements LocalStore {
           rev INTEGER NOT NULL,
           PRIMARY KEY (type, id)
         )''');
+        // "All good" taps written by the notification background isolate.
+        await db.execute('''
+        CREATE TABLE IF NOT EXISTS quick_answers (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          trip_id TEXT NOT NULL,
+          check_id TEXT NOT NULL,
+          at INTEGER NOT NULL
+        )''');
+        await db.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+          key TEXT PRIMARY KEY,
+          json TEXT NOT NULL
+        )''');
       },
     );
     return SqfliteLocalStore(db);

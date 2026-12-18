@@ -93,6 +93,9 @@ class TrackingController extends Notifier<TrackingState> {
   void addFixListener(void Function(PathPoint) listener) =>
       _fixListeners.add(listener);
 
+  void removeFixListener(void Function(PathPoint) listener) =>
+      _fixListeners.remove(listener);
+
   /// Starts tracking [trip] (BR-1: ACTIVE trips only). Without [prompt] a
   /// missing permission is only reported, so the UI can show its rationale
   /// first (FR-3.1); with [prompt] the system dialog is shown.

@@ -2,6 +2,18 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M4 Departure checks
+- Backend: `findPlacesAlong` in the geo Lambda (Places v2 SearchNearby with contacts, stored-use terms,
+  parallel searches, dedupe, error mapping) and its IAM.
+- App: A6 departure detector (medoid centre, band hysteresis, outside-run replay, stale-fix guard);
+  departure checks with answer history; Item state machine; DepartureCheckController (raise, name with a
+  timeout, notify, answer, "All good" inbox, restore after restart); departure notifications with All
+  good / Check items (background isolate); checklist with the Lost Mode offer; stay pins, pending banner,
+  stay chips and "here for N min" on the trip screen; settings screen.
+- Fixes from tests, the emulator and self-review: stays after walking were lost; one jitter fix named the
+  wrong place; detection died after sign-out; stale fixes; naming could stall the notification.
+- Tests: TC-17, TC-18 (Item, Check), TC-24, TC-25, TC-26, TC-36 (emulator), TC-37.
+
 ## M3 Start fitcheck, item photos and tagging
 - Backend: photo storage (identity-scoped), tag-fitcheck Lambda (one Converse call with all photos,
   JSON extraction with one stricter retry, BR-10 server filter, owner-sub photo check, once-per-trip

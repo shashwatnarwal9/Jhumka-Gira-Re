@@ -85,6 +85,28 @@ class Check with ValueEquality {
     answeredVia: AnsweredVia.app,
   );
 
+  /// A6: raised when the user left a stay; PENDING until answered (BR-9).
+  factory Check.departure({
+    required String id,
+    required String tripId,
+    required double lat,
+    required double lng,
+    required DateTime arrivedAt,
+    required DateTime departedAt,
+    String? placeName,
+  }) => Check(
+    id: id,
+    tripId: tripId,
+    type: CheckType.departure,
+    status: CheckStatus.pending,
+    lat: lat,
+    lng: lng,
+    placeName: placeName,
+    arrivedAt: arrivedAt,
+    departedAt: departedAt,
+    stayMinutes: departedAt.difference(arrivedAt).inMinutes,
+  );
+
   factory Check.fromJson(Json json) => Check(
     id: json.str('id'),
     tripId: json.str('tripId'),
@@ -123,6 +145,78 @@ class Check with ValueEquality {
   final DateTime? answeredAt;
   final AnsweredVia? answeredVia;
   final List<CheckAnswer> previousAnswers;
+
+  /// PENDING → ANSWERED. Answering again replaces the answer and keeps the
+  /// older one in [previousAnswers] (the newer answer wins, 5.6). The start
+  /// fitcheck is the trip's fixed first evidence and cannot be re-answered.
+  Check answer({
+    required List<String> presentItemIds,
+    required List<String> missingItemIds,
+    required DateTime at,
+    required AnsweredVia via,
+  }) {
+    if (type == CheckType.startFitcheck) {
+      throw const AppError(
+        ErrorCode.illegalStateTransition,
+        'START_FITCHECK is answered once, at trip start',
+      );
+    }
+    if (presentItemIds
+        .toSet()
+        .intersection(missingItemIds.toSet())
+        .isNotEmpty) {
+      throw const AppError(
+        ErrorCode.validationError,
+        'an item is either present or missing',
+      );
+    }
+    return Check(
+      id: id,
+      tripId: tripId,
+      type: type,
+      status: CheckStatus.answered,
+      lat: lat,
+      lng: lng,
+      placeName: placeName,
+      arrivedAt: arrivedAt,
+      departedAt: departedAt,
+      stayMinutes: stayMinutes,
+      presentItemIds: presentItemIds,
+      missingItemIds: missingItemIds,
+      answeredAt: at,
+      answeredVia: via,
+      previousAnswers: [
+        ...previousAnswers,
+        if (status == CheckStatus.answered)
+          CheckAnswer(
+            presentItemIds: this.presentItemIds,
+            missingItemIds: this.missingItemIds,
+            answeredAt: answeredAt!,
+            answeredVia: answeredVia!,
+          ),
+      ],
+    );
+  }
+
+  bool get isPending => status == CheckStatus.pending;
+
+  Check copyWith({String? placeName}) => Check(
+    id: id,
+    tripId: tripId,
+    type: type,
+    status: status,
+    lat: lat,
+    lng: lng,
+    placeName: placeName ?? this.placeName,
+    arrivedAt: arrivedAt,
+    departedAt: departedAt,
+    stayMinutes: stayMinutes,
+    presentItemIds: presentItemIds,
+    missingItemIds: missingItemIds,
+    answeredAt: answeredAt,
+    answeredVia: answeredVia,
+    previousAnswers: previousAnswers,
+  );
 
   /// When this check witnessed the items: the fitcheck's time, or the
   /// departure from the stay (A2 sorts evidence by it).

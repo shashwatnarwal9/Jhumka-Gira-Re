@@ -44,6 +44,16 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
   the on-device path).
 - Re-sent points that were already stored are removed by `getTripPath` (de-duplication by sample time).
 
+### findPlacesAlong semantics (geo Lambda, `places.ts`)
+- 1 to 10 sample points (`{lat, lng}`, AWSJSON string or array), `radiusM` 1-500 (default
+  `PLACES_RADIUS_M` = 80; naming a stay uses 50). One `SearchNearby` per point, in parallel, with
+  `AdditionalFeatures: ['Contact']` and `IntendedUse: 'Storage'` (place names are stored in checks and
+  lost cases, which the Places terms require for stored results; billed at the higher rate).
+- Results merged in sample order, deduped by `placeId` (TC-15), capped at 100; a place without a phone
+  number has `phone: null`.
+- Errors: throttling → RATE_LIMITED, access denied → FORBIDDEN, bad input → VALIDATION_ERROR, anything
+  else → PLACES_UNAVAILABLE (the app keeps the map and offers retry, or names the stay by its length).
+
 ### Lambda event shape
 Amplify's `a.handler.function()` resolver passes `{ typeName, fieldName, arguments, identity, source,
 request, prev }` (no `info`); the geo handler routes on `fieldName`.
