@@ -45,6 +45,39 @@ class Item with ValueEquality {
   final bool addedManually;
   final ItemStatus status;
 
+  /// Item state machine (5.6, docs/diagrams/state-item.mmd): WITH_ME ⇄
+  /// MISSING, MISSING or WITH_ME → LOST (Lost Mode), LOST → FOUND. Anything
+  /// else throws ILLEGAL_STATE_TRANSITION.
+  Item transitionTo(ItemStatus next) {
+    if (!(_transitions[status]?.contains(next) ?? false)) {
+      throw AppError(
+        ErrorCode.illegalStateTransition,
+        'Item ${status.wire} -> ${next.wire}',
+      );
+    }
+    return Item(
+      id: id,
+      tripId: tripId,
+      name: name,
+      category: category,
+      description: description,
+      wornOn: wornOn,
+      sourcePhotoKeys: sourcePhotoKeys,
+      addedManually: addedManually,
+      status: next,
+    );
+  }
+
+  /// Still on the checklist of departure checks.
+  bool get isTracked =>
+      status == ItemStatus.withMe || status == ItemStatus.missing;
+
+  static const Map<ItemStatus, Set<ItemStatus>> _transitions = {
+    ItemStatus.withMe: {ItemStatus.missing, ItemStatus.lost},
+    ItemStatus.missing: {ItemStatus.withMe, ItemStatus.lost},
+    ItemStatus.lost: {ItemStatus.found},
+  };
+
   Json toJson() => {
     'id': id,
     'tripId': tripId,
