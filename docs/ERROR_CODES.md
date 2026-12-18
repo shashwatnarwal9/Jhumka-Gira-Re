@@ -15,7 +15,7 @@ defined once in `app/lib/core/errors.dart`.
 | TRIP_ALREADY_ACTIVE | domain | You already have an active trip. End it first. | Open the active trip. |
 | TRIP_NOT_ACTIVE | domain | This trip is not active. | Refresh; the trip was ended elsewhere. |
 | ILLEGAL_STATE_TRANSITION | domain | That action isn't possible right now. | Programming error guard; refresh state. |
-| FITCHECK_ALREADY_TAKEN | domain, Lambda | This trip already has its fitcheck. | Continue with the existing inventory. |
+| FITCHECK_ALREADY_TAKEN | domain, Lambda | This trip already has its fitcheck. | The trip's one AI call is used: add items by hand (a repeat with the same photos instead returns the stored result). |
 | TOO_MANY_PHOTOS | domain, Lambda | Too many item photos for one fitcheck. | Remove photos down to the limit (5). |
 | UPLOAD_FAILED | data (S3) | Photo upload failed. Check your connection and retry. | Retry; or enter items by hand. |
 | TAGGING_FAILED | Lambda, app | Couldn't tag your photos. Add your items by hand. | Manual entry on the confirm screen. |
@@ -25,4 +25,4 @@ defined once in `app/lib/core/errors.dart`.
 | NO_PATH_IN_WINDOW | application (Lost Mode) | No path was recorded in that time window. | Show the window times only; suggest answering pending checks. |
 | PLACES_UNAVAILABLE | Lambda, app | Couldn't load nearby places. Try again. | Keep the map; Retry button. |
 | NETWORK_OFFLINE | data, Lambda | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. Lambdas also use it for transient service errors (retryable). |
-| RATE_LIMITED | Lambda (Bedrock/Location throttling) | Too many requests. Try again in a minute. | Back off and retry. |
+| RATE_LIMITED | Lambda (Bedrock/Location throttling, daily tagging cap) | Too many requests. Try again in a minute. | Back off and retry; the tagging slot is released, so "Try again" works. |

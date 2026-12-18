@@ -60,6 +60,26 @@ Observations:
 - The geo Lambda's adversarial review (workflow) found 1 major + 4 minor defects, all fixed before these
   runs (DECISIONS #26).
 
+### M3 (2026-12-18)
+
+| Command (in) | Result |
+|---|---|
+| `flutter analyze` (app) | No issues found |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean |
+| `flutter test --coverage` (app) | 133 passed, 0 failed (new: item_category, item, check, inventory_builder, fitcheck_controller, api_codec, confirm_inventory_screen, item_thumbnail tests) |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 100.0 % (268/268) |
+| `npm run check` (root, run from `/E/...`: Vitest fails to start from a lowercase `e:` path) | exit 0: tsc, eslint, prettier, Vitest 216 passed (tag-fitcheck logic 132, tag-fitcheck contract 7, geo logic 66, geo contract 5, fixtures 6), synth OK |
+| Synthesized IAM, tag-fitcheck role | `s3:GetObject` on `fitchecks/*`; `s3:GetObject/PutObject/DeleteObject` on `tagging-ledger/*`; `s3:ListBucket` with `s3:prefix` `tagging-ledger/*`; `bedrock:InvokeModel` on the APAC Nova Lite profile, and on the foundation model only with `bedrock:InferenceProfileArn` = that profile |
+| `flutter test integration_test/replay_trip_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=30` (permissions granted on install) | 1 passed (51 s): full start flow on the device (Start trip → fitcheck with a stand-in photo → Tag my items with the fake tagger → confirm → tracking) |
+| `flutter test integration_test/gps_trip_test.dart -d emulator-5554` (before the final Dart changes) | 1 passed (26 s) |
+
+Observations:
+- The first replay re-run failed: on a fresh install Android 13+ shows the POST_NOTIFICATIONS dialog when
+  tracking starts, and the test also checked the pill before tracking had started. Fixed in the test
+  (wait for the pill; grant on install); the app behaviour is correct (Android asks the user).
+- The tag-fitcheck adversarial review (1 major, 7 minor findings) and its fixes are summarised in
+  DECISIONS #41-42.
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -79,6 +99,14 @@ Observations:
 | TC-30 | gps_trip_test (emulator) | GPS trip with injected fixes | FR-3.2, NFR-6 | FGS type location; fixes reach the path | FGS isForeground types=0x8; ≥ 3 points; notice active in NotificationManager | Pass |
 | TC-31 | trip_controller_test | End trip | FR-2.3 | tracking stops, flush, distance stored | stream cancelled, tracking off, distance 22.2 m for 3 fixes | Pass |
 | TC-32 | trip_controller_test, tracking_controller_test | Leftover points at startup; whole-call VALIDATION_ERROR | FR-3.4, NFR-5 | uploaded at startup; batch dropped from queue, kept locally | 1 point uploaded on build; pending 0, local path 20, later uploads continue | Pass |
+| TC-07 | tag-fitcheck logic.test.ts | Model answer wrapped in prose / a code fence; one unusable item among 11; long names | FR-4.2 | parsed; bad items dropped individually | prose and fenced JSON parsed; 11 of 12 kept from one call; names cut to 80 chars | Pass |
+| TC-08 | tag-fitcheck logic.test.ts, fitcheck_controller_test | Invalid schema twice; cut off at max_tokens | FR-4.4 | TAGGING_INVALID_OUTPUT after one stricter retry; manual entry offered | exactly 2 Converse calls, second carries the stricter / "cut off" instruction; app switches to manual entry and can still start the trip | Pass |
+| TC-09 | tag-fitcheck logic.test.ts, fitcheck_controller_test | Second fitcheck; 6th item photo; concurrent calls; daily cap | FR-4.1, FR-4.5, BR-3 | FITCHECK_ALREADY_TAKEN; TOO_MANY_PHOTOS; one billed call | client and server refuse the second call; 6th photo refused with zero AWS calls; 3 concurrent calls → 1 Converse call; cap → RATE_LIMITED with zero calls | Pass |
+| TC-22 | tag-fitcheck logic.test.ts | Model returns t-shirt, jeans, sneakers, phone, AirPods, jhumka, keys | FR-4.3, BR-10 | only jhumka and keys kept | jhumka + keys in items; the other five in skipped with their categories | Pass |
+| TC-23 | tag-fitcheck logic.test.ts, inventory_builder_test | The same watch in two photos | FR-4.2 | one item, two source photos | Lambda keeps the merged entry with [0, 1]; app merges two near-identical watch names into one item with [0, 1] | Pass |
+| TC-33 | confirm_inventory_screen_test | Skipped collapsed; remove/add; Try again after a transient failure; no retry once spent | FR-4.3, FR-4.4, BR-4 | as described | all 5 widget cases pass | Pass |
+| TC-34 | item_thumbnail_test | Thumbnail of an item's source photo; manual item placeholder | FR-4.6 | photo / placeholder | file image of the source photo; placeholder icon | Pass |
+| TC-35 | api_codec_test | AppSync error types | FR-3.4, NFR-5 | outages retryable, malformed requests not | 7 transient types → NETWORK_OFFLINE; Unauthorized → FORBIDDEN; validation/unknown → VALIDATION_ERROR | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed
@@ -90,5 +118,6 @@ Observations:
 | Device / emulator runs (M0, M1) | No emulator was set up before M2. |
 | Field test (real walk, locked screen, airplane mode, battery) | Needs a physical phone outdoors; see TEST_PLAN checklist. |
 | Real AWS round trip of pushPositions/getTripPath | Sandbox not deployed (HANDOFF §2). |
+| Real Bedrock tagging, real S3 upload and presigned photo URLs, NFR-2 tagging latency | Sandbox not deployed; Nova Lite request acceptance (temperature 0) to be confirmed on the first call (HANDOFF §3). |
 | Real Cognito sign-in / session persistence (FR-1.1, FR-1.2) | Needs the deployed sandbox (HANDOFF §2). |
 | sqflite store on device (`SqfliteLocalStore`) | Host tests use the in-memory store; sqflite needs a device. |

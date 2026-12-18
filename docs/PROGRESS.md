@@ -4,11 +4,11 @@
 
 ## Current state
 
-- **Current milestone:** M3 Start fitcheck, item photos and tagging (branch `m3-fitcheck-tagging`)
-- **Next:** M3 plan; item category + Item entity; A1 inventory builder (TDD); tag-fitcheck Lambda
-  (Bedrock Converse, JSON extraction, category filter, retry, ledger, owner-sub check) via a workflow
-  agent + reviewer; storage resource; photo store; fitcheck controller + screens.
-- **Emulator:** `jgr_api35` (start: `emulator -avd jgr_api35 -no-window`).
+- **Current milestone:** M4 Departure checks (branch `m4-departure-checks`)
+- **Next:** M4 plan; A6 departure detector (TDD); Check answer + Item state machine; DepartureCheckController
+  (raise, name, notify, answer, inbox from the background "All good" isolate); notifications with
+  actions; checklist screen; stay pins and checks list on the trip screen; settings (FR-5.8);
+  findPlacesAlong Lambda (needed to name a stay; A5 sampling stays in M6).
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -30,7 +30,7 @@
 | M0 Foundation | Done | `m0-done` |
 | M1 Auth and trips | Done | `m1-done` |
 | M2 Live tracking | Done | `m2-done` |
-| M3 Fitcheck and tagging | Planned | |
+| M3 Fitcheck and tagging | Done | `m3-done` |
 | M4 Departure checks | Planned | |
 | M5 Lost Mode | Planned | |
 | M6 Places and contact | Planned | |
@@ -79,3 +79,18 @@
 - **Not verified:** real AWS round trip; field test (battery, locked screen, airplane mode, app kill);
   notice rendering in the shade (posted and active per dumpsys, not drawn on the emulator).
 - **Decisions:** DECISIONS #17-32.
+
+### M3 Start fitcheck, item photos and tagging (2026-12-18)
+- **Built:** storage resource; tag-fitcheck Lambda (workflow agent, adversarial review: 1 major + 7 minor
+  findings, fixed: reserve-before-call ledger, replay, daily cap, error mapping, lenient parsing, no
+  existence oracle, conditioned Bedrock grant); Item/ItemCategory/Check entities; A1 inventory builder;
+  photo store + tagging adapters and fakes; FitcheckController; fitcheck and confirm screens (collapsed
+  Skipped list, Try again); item thumbnails; trip start with items + START_FITCHECK check;
+  `graphQLErrorCode` fix (timeouts no longer drop position batches).
+- **Requirements:** FR-2.1, FR-4.1..4.5 Implemented; FR-4.6, NFR-9, NFR-11 Partial; NFR-7 still Partial.
+- **Tests:** Flutter 133 passed (domain 100 %); Vitest 216 passed; synth OK; emulator TC-29 (full start
+  flow) and TC-30 passed.
+- **Not verified:** real Bedrock/S3 (no sandbox); NFR-2 latency; tagging quality on real photos.
+- **Decisions:** DECISIONS #33-45, ADR-0010.
+- **Process note:** the account's 5-hour usage limit stopped two workflows (the session ended once);
+  work resumed from this log and the working tree, as designed.

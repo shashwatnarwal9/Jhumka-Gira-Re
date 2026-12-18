@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:amplify_flutter/amplify_flutter.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/json.dart';
+import 'package:jhumka_gira_re/data/api_codec.dart';
 
 /// Runs one GraphQL operation through Amplify (Cognito user-pool auth) and
 /// returns the decoded `data` object. Failures become [AppError]s.
@@ -23,9 +24,7 @@ Future<Json> runGraphQL(
     if (response.hasErrors) {
       final first = response.errors.first;
       throw AppError(
-        first.errorType == 'Unauthorized'
-            ? ErrorCode.forbidden
-            : ErrorCode.validationError,
+        graphQLErrorCode(first.errorType),
         '${first.errorType}: ${first.message}',
       );
     }

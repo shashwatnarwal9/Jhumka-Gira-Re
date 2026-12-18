@@ -1,15 +1,19 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Names } from 'aws-cdk-lib';
+import { Names, Stack } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnTracker } from 'aws-cdk-lib/aws-location';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { geo } from './functions/geo/resource';
+import { tagFitcheck } from './functions/tag-fitcheck/resource';
+import { storage } from './storage/resource';
 
 const backend = defineBackend({
   auth,
   data,
+  storage,
   geo,
+  tagFitcheck,
 });
 
 // Path points (ADR-0003). DistanceBased: updates within 30 m of the last stored one are dropped.
@@ -30,5 +34,55 @@ backend.geo.resources.lambda.addToRolePolicy(
       // shared, so IAM cannot scope a delete to one user.
     ],
     resources: [tracker.attrArn],
+  }),
+);
+
+// Fitcheck tagging (BR-3, BR-10). In ap-south-1 Nova Lite is served only through the APAC
+// cross-region inference profile, which may route to the foundation model in any APAC region.
+const MODEL_PROFILE = 'apac.amazon.nova-lite-v1:0';
+const bucket = backend.storage.resources.bucket;
+const tagger = backend.tagFitcheck.resources.lambda;
+const { region, account } = Stack.of(tagger);
+backend.tagFitcheck.addEnvironment('PHOTO_BUCKET', bucket.bucketName);
+backend.tagFitcheck.addEnvironment('BEDROCK_MODEL_ID', MODEL_PROFILE);
+backend.tagFitcheck.addEnvironment('MAX_ITEMS', '25');
+backend.tagFitcheck.addEnvironment('MAX_TAGGINGS_PER_DAY', '20');
+// Every user's photos: ownership is checked per object (owner-sub metadata) in logic.ts.
+tagger.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['s3:GetObject'],
+    resources: [bucket.arnForObjects('fitchecks/*')],
+  }),
+);
+// Once-per-trip ledger (ADR-0010): listed for the trip and the daily cap, reserved with
+// If-None-Match, read back to recover a lost response, deleted when Bedrock fails before answering.
+// No client can reach it.
+tagger.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
+    resources: [bucket.arnForObjects('tagging-ledger/*')],
+  }),
+);
+tagger.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['s3:ListBucket'],
+    resources: [bucket.bucketArn],
+    conditions: { StringLike: { 's3:prefix': 'tagging-ledger/*' } },
+  }),
+);
+const modelProfileArn = `arn:aws:bedrock:${region}:${account}:inference-profile/${MODEL_PROFILE}`;
+tagger.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['bedrock:InvokeModel'], // Converse is authorised as InvokeModel
+    resources: [modelProfileArn],
+  }),
+);
+// The model itself only through that profile: bedrock:InferenceProfileArn is set when the profile
+// forwards the call to the foundation model.
+tagger.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['bedrock:InvokeModel'],
+    resources: ['arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0'],
+    conditions: { StringLike: { 'bedrock:InferenceProfileArn': modelProfileArn } },
   }),
 );

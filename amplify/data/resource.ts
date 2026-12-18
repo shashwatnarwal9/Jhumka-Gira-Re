@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { ALLOWED_CATEGORIES } from '../shared/categories';
 import { geo } from '../functions/geo/resource';
+import { tagFitcheck } from '../functions/tag-fitcheck/resource';
 
 /** Owners may read their `owner` field but never reassign it (no planting records in another account). */
 const ownerField = () =>
@@ -102,6 +103,18 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(geo)),
+
+  // A1 / BR-3: one AI tagging per trip over photos in the caller's own S3 folder.
+  tagFitcheck: a
+    .mutation()
+    .arguments({
+      tripId: a.id().required(),
+      fitcheckPhotoKey: a.string().required(),
+      itemPhotoKeys: a.string().array(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(tagFitcheck)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

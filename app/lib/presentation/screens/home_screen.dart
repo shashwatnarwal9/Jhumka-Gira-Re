@@ -5,8 +5,8 @@ import 'package:jhumka_gira_re/application/session_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
+import 'package:jhumka_gira_re/presentation/screens/fitcheck_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
-import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -72,16 +72,11 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _startTrip(BuildContext context, WidgetRef ref) async {
-    final result = await ref.read(tripControllerProvider.notifier).startTrip();
-    if (!context.mounted) return;
-    switch (result) {
-      case Ok():
-        _openTrip(context);
-      case Err(:final error):
-        showError(context, error);
-    }
-  }
+  /// FR-2.1: a trip starts with its fitcheck (F4).
+  Future<void> _startTrip(BuildContext context, WidgetRef ref) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const FitcheckScreen()),
+      );
 
   void _openTrip(BuildContext context) => Navigator.of(
     context,

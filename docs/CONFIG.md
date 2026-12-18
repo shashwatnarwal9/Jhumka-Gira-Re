@@ -38,6 +38,7 @@ flutter run --dart-define-from-file=../.env.local --dart-define=LOCATION_SOURCE=
 | `BEDROCK_MODEL_ID` | tag-fitcheck | `apac.amazon.nova-lite-v1:0` (ap-south-1 inference profile) |
 | `PHOTO_BUCKET` | tag-fitcheck, geo | Storage bucket name |
 | `MAX_ITEMS` | tag-fitcheck | `25` |
+| `MAX_TAGGINGS_PER_DAY` | tag-fitcheck | `20` (per user, rolling 24 h; cost guard, NFR-11) |
 | `TRACKER_NAME` | geo | Name of the CDK-created tracker |
 | `PLACES_RADIUS_M` | geo | `80` (A5) |
 | `LOG_LEVEL` | both | `info` |

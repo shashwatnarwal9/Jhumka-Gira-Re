@@ -3,6 +3,9 @@ import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
+import 'package:jhumka_gira_re/domain/entities/item.dart';
+import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 
 import '../helpers/fakes.dart';
@@ -107,4 +110,39 @@ void main() {
     expect((await localOnly.sync()).isOk, isTrue);
     expect(await localOnly.hasUnsyncedChanges(), isFalse);
   });
+
+  test(
+    'items and checks are stored per trip, checks in evidence order',
+    () async {
+      const items = [
+        Item(id: 'i1', tripId: 'a', name: 'keys', category: ItemCategory.keys),
+        Item(id: 'i2', tripId: 'a', name: 'ring', category: ItemCategory.ring),
+        Item(id: 'x', tripId: 'b', name: 'bag', category: ItemCategory.bag),
+      ];
+      await repo.saveItems(items);
+      await repo.saveCheck(
+        Check.startFitcheck(
+          id: 'c2',
+          tripId: 'a',
+          itemIds: const ['i1'],
+          at: t0.add(const Duration(hours: 1)),
+        ),
+      );
+      await repo.saveCheck(
+        Check.startFitcheck(
+          id: 'c1',
+          tripId: 'a',
+          itemIds: const ['i1'],
+          at: t0,
+        ),
+      );
+      expect((await repo.items('a')).map((i) => i.id), ['i1', 'i2']);
+      expect((await repo.checks('a')).map((c) => c.id), ['c1', 'c2']);
+      await repo.sync();
+      expect(
+        remote.records.keys.where((k) => k.$1 == RecordType.item),
+        hasLength(3),
+      );
+    },
+  );
 }
