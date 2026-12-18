@@ -1,0 +1,96 @@
+import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { ALLOWED_CATEGORIES } from '../shared/categories';
+
+/** Owners may read their `owner` field but never reassign it (no planting records in another account). */
+const ownerField = () =>
+  a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]);
+
+/**
+ * Records are owner-scoped (BR-5): `allow.owner()` stores `<sub>::<username>` in `owner` and filters
+ * every read and write by the caller's token. Path points are not here (Location Tracker, ADR-0003).
+ */
+const schema = a.schema({
+  TripStatus: a.enum(['ACTIVE', 'ENDED']),
+  ItemStatus: a.enum(['WITH_ME', 'MISSING', 'LOST', 'FOUND']),
+  ItemCategory: a.enum([...ALLOWED_CATEGORIES]),
+  CheckType: a.enum(['START_FITCHECK', 'DEPARTURE']),
+  CheckStatus: a.enum(['PENDING', 'ANSWERED']),
+  AnsweredVia: a.enum(['NOTIFICATION_ACTION', 'APP']),
+  LostOutcome: a.enum(['FOUND', 'NOT_FOUND']),
+
+  Trip: a
+    .model({
+      title: a.string(),
+      status: a.ref('TripStatus').required(),
+      startedAt: a.datetime().required(),
+      endedAt: a.datetime(),
+      distanceM: a.float(),
+      fitcheckPhotoKey: a.string(),
+      itemPhotoKeys: a.string().array(),
+      items: a.hasMany('Item', 'tripId'),
+      checks: a.hasMany('Check', 'tripId'),
+      lostCases: a.hasMany('LostCase', 'tripId'),
+      owner: ownerField(),
+    })
+    .authorization((allow) => [allow.owner()]),
+
+  Item: a
+    .model({
+      tripId: a.id().required(),
+      trip: a.belongsTo('Trip', 'tripId'),
+      name: a.string().required(),
+      category: a.ref('ItemCategory').required(),
+      description: a.string(),
+      wornOn: a.string(),
+      sourcePhotoKeys: a.string().array(),
+      addedManually: a.boolean(),
+      status: a.ref('ItemStatus').required(),
+      owner: ownerField(),
+    })
+    .authorization((allow) => [allow.owner()]),
+
+  Check: a
+    .model({
+      tripId: a.id().required(),
+      trip: a.belongsTo('Trip', 'tripId'),
+      type: a.ref('CheckType').required(),
+      status: a.ref('CheckStatus').required(),
+      lat: a.float(),
+      lng: a.float(),
+      placeName: a.string(),
+      arrivedAt: a.datetime(),
+      departedAt: a.datetime(),
+      stayMinutes: a.integer(),
+      presentItemIds: a.string().array(),
+      missingItemIds: a.string().array(),
+      answeredAt: a.datetime(),
+      answeredVia: a.ref('AnsweredVia'),
+      previousAnswers: a.json(),
+      owner: ownerField(),
+    })
+    .authorization((allow) => [allow.owner()]),
+
+  LostCase: a
+    .model({
+      tripId: a.id().required(),
+      trip: a.belongsTo('Trip', 'tripId'),
+      itemId: a.id().required(),
+      windowStart: a.datetime().required(),
+      windowEnd: a.datetime().required(),
+      lastPresentCheckId: a.id(),
+      firstMissingCheckId: a.id(),
+      candidates: a.json(),
+      openedAt: a.datetime(),
+      resolvedAt: a.datetime(),
+      outcome: a.ref('LostOutcome'),
+      owner: ownerField(),
+    })
+    .authorization((allow) => [allow.owner()]),
+});
+
+export type Schema = ClientSchema<typeof schema>;
+
+export const data = defineData({
+  schema,
+  authorizationModes: { defaultAuthorizationMode: 'userPool' },
+});
