@@ -4,7 +4,9 @@ import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
 import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
+import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
+import 'package:jhumka_gira_re/domain/ports/settings_store.dart';
 import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
 import 'package:riverpod/misc.dart' show FutureProviderFamily;
@@ -60,4 +62,12 @@ photoUrlProvider = // ignore: unnecessary_nullable_for_final_variable_declaratio
 FutureProvider.autoDispose.family<Uri?, String>(
   (ref, key) async =>
       (await ref.read(photoStoreProvider).viewUrl(key)).valueOrNull,
+);
+
+final placeSearchProvider = Provider<PlaceSearch>(
+  (ref) => _unbound('placeSearchProvider'),
+);
+
+final settingsStoreProvider = Provider<SettingsStore>(
+  (ref) => _unbound('settingsStoreProvider'),
 );

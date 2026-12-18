@@ -1,3 +1,4 @@
+import 'package:jhumka_gira_re/application/departure_check_controller.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
@@ -28,7 +29,8 @@ class SessionController {
     await _ref.read(authGatewayProvider).signOut();
     _ref
       ..invalidate(tripControllerProvider)
-      ..invalidate(trackingControllerProvider);
+      ..invalidate(trackingControllerProvider)
+      ..invalidate(departureCheckControllerProvider);
     return const Ok(null);
   }
 }
