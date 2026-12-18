@@ -1,4 +1,7 @@
+import 'package:jhumka_gira_re/core/enum_wire.dart';
 import 'package:meta/meta.dart';
+
+export 'package:jhumka_gira_re/core/enum_wire.dart';
 
 /// Error codes shared by the app and the Lambdas (docs/ERROR_CODES.md).
 enum ErrorCode {
@@ -36,10 +39,7 @@ enum ErrorCode {
   /// Message shown to the user; recovery steps live in docs/ERROR_CODES.md.
   final String userMessage;
 
-  /// Wire form shared with the Lambdas, e.g. `TRIP_ALREADY_ACTIVE`.
-  String get wire =>
-      name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
-
+  /// Parses a Lambda error code; null when unknown.
   static ErrorCode? fromWire(String? wire) {
     for (final code in values) {
       if (code.wire == wire) return code;
