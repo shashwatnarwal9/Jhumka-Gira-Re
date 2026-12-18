@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
+import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
 import '../helpers/fakes.dart';
 
@@ -19,11 +21,18 @@ void main() {
         RecordTripRepository(MemoryLocalStore()),
       ),
       authGatewayProvider.overrideWithValue(const LocalOnlyAuthGateway()),
+      locationSourceProvider.overrideWithValue(FakeLocationSource()),
+      positionBufferProvider.overrideWithValue(MemoryPositionBuffer()),
+      pathStoreProvider.overrideWithValue(FakePathStore()),
+      notifierProvider.overrideWithValue(FakeNotifier()),
+      tripMapBuilderProvider.overrideWithValue(
+        (path) => Text('map ${path.length}'),
+      ),
     ],
     child: const JhumkaApp(),
   );
 
-  testWidgets('start a trip, see it, end it, find it in history', (
+  testWidgets('start a trip, see it tracking, stop it, find it in history', (
     tester,
   ) async {
     await tester.pumpWidget(app());
@@ -32,11 +41,12 @@ void main() {
 
     await tester.tap(find.text('Start trip'));
     await tester.pumpAndSettle();
-    expect(find.text('End trip'), findsOneWidget);
+    expect(find.text('Tracking on'), findsOneWidget);
 
-    await tester.tap(find.text('End trip'));
+    await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(find.text('Past trips'), findsOneWidget);
     expect(find.text('Start trip'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
