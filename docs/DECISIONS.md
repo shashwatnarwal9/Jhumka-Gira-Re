@@ -155,3 +155,47 @@ Format: **decision** - options considered - reason.
 45. **Accepted residual risk:** a Lambda killed mid-call leaves its ledger entry `pending`, so that trip
     falls back to manual entry; and new trip ids still allow more taggings within the daily cap. Both are
     documented in ADR-0010 with their upgrade paths.
+
+## M4 (2026-12-18)
+
+46. **A6 definitions** (PROMPT leaves them open): stay radius 40 m; a fix between 40 m and the leave
+    distance is "outside" but breaks a run of far fixes (2 consecutive fixes beyond 75 m confirm a leave);
+    `arrivedAt` = first stay fix within 40 m of the final centre, `departedAt` = first fix of the final
+    outside run (A3's "first point after the cluster"); qualifies when `departedAt - arrivedAt >= dwell`.
+47. **Outside-run replay** (found by the TC-17 tests): stays form and break every ~120 m while walking; a
+    stop made just after leaving a walking stay happened inside that stay's unconfirmed outside run and
+    was lost. The next stay now starts at the first fix of the outside run and the run is replayed into it.
+48. **Dwell-weighted medoid centre** (found on the emulator, TC-36 first run: the cafe stay was named
+    "Juice Bar"): a still phone with a 10 m filter only reports when GPS drifts, so a single drifted fix
+    followed by a long silence captured that dwell and dragged a weighted mean ~50 m. The medoid is a real
+    observed position and robust to one biased fix. Regression test TC-37 replays the shipped demo trace.
+49. **Stale fixes ignored** (self-review): Android may deliver an older cached fix; its negative time
+    difference would subtract dwell weight.
+50. **"All good" = background isolate + `quick_answers` inbox**: flutter_local_notifications 20.1.0 always
+    starts a separate FlutterEngine for `showsUserInterface: false` actions (read in its source), so the
+    handler only records the tap (retrying on a momentary SQLite lock); the app applies it on attach, on
+    resume and every 10 s during a trip. The tap itself is the durable record.
+51. **"All good" does not clear MISSING items**: it marks WITH_ME items present; an item already marked
+    missing stays missing until the user corrects it in the checklist (avoids a habitual tap undoing a
+    loss).
+52. **`findPlacesAlong` built in M4** (needed to name a stay, A6 step 4); `IntendedUse: 'Storage'` because
+    names are stored (Places terms; verified in the SDK documentation). A5 sampling stays in M6. Places v2
+    confirmed available in ap-south-1 with a deliberately invalid request (server-side validation error,
+    no search performed).
+53. **Notification text without the length twice**: "You just left the place you stayed 14 min." rather
+    than PROMPT's template "…the place you stayed 14 min after 14 min".
+54. **Naming capped at 8 s** (self-review): FR-5.2 allows 60 s; a hanging place search must not hold the
+    notification (the serialised work queue would also stall).
+55. **Detection survives an app restart by replaying the trip's recorded path**; events whose
+    `departedAt` matches an existing check are not raised again; fixes arriving during the replay are
+    queued, then applied in order.
+56. **Riverpod 3 reuses Notifier objects on invalidation** (found by a sign-out test): `build()` runs again
+    on the same object, so `onDispose` resets every field (a stale "already registered" flag silently
+    disabled departure checks after sign-out). Sign-out now also resets departure detection.
+57. **Self-review instead of agents for M4**: the Workflow tool was switched off in this session and
+    subagents need an explicit request; the lead traced the risky paths itself (attach/replay/queue,
+    detach, sign-out, the background isolate, tap routing) and fixed five defects (DECISIONS 49, 54, 56 and
+    the attach-failure and tap-before-navigator cases).
+58. **Settings ranges**: dwell 1-60 min (slider 1-30), leave distance 50-300 m (slider 50-200); corrupt
+    stored values fall back to the defaults; changes apply from the next trip; defaults come from
+    `DWELL_MINUTES` / `LEAVE_DISTANCE_M`.

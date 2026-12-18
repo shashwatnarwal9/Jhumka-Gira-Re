@@ -64,7 +64,7 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
   `tagging-ledger/*`, `bedrock:InvokeModel` on the APAC Nova Lite inference profile, and on the
   foundation model only with `bedrock:InferenceProfileArn` equal to that profile. Places and deletion
   grants arrive with their operations (M6, M8). Environment variables `TRACKER_NAME`, `PHOTO_BUCKET`,
-  `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, later `PLACES_RADIUS_M`. Granting S3 here (not
+  `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, `PLACES_RADIUS_M`; geo → `geo-places:SearchNearby` on `provider/default`. Granting S3 here (not
   via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency between the data and
   function stacks.
 - Errors are returned as data `{ error: { code, message } }`; no stack traces leave a Lambda.
@@ -90,7 +90,7 @@ See `diagrams/er.mmd`. Records: **Trip**, **Item**, **Check**, **LostCase** (fie
 | A3 | `stop_detector.dart` | Cluster consecutive points within R = 50 m; a cluster is a stop when (first point after) − (first point in) ≥ 3 min. |
 | A4 | `loss_scorer.dart` | score(c) = Σ dtᵢ · exp(−d(pᵢ, c)/λ), dtᵢ = tᵢ₊₁ − tᵢ capped at 30 min, λ = 40 m; drop candidates > 150 m from every window point; probability = score / Σ score; top 5, "estimate". |
 | A5 | `place_sampler.dart` | Resample the window polyline every 100 m, add stop centres, cap 10 samples; search radius 80 m; dedupe by placeId (server). |
-| A6 | `departure_detector.dart` | Event-driven stay/leave detection: 40 m stay radius (running-mean centre), qualify at dwell ≥ 10 min, leave = 2 consecutive accurate fixes > 75 m away; one event per stay. Activity diagram: `diagrams/activity-stay-leave.mmd`. |
+| A6 | `departure_detector.dart` | Event-driven stay/leave detection: stay = fixes within 40 m of a dwell-weighted **medoid** (each fix weighted by the time until the next one); leave = 2 consecutive accurate fixes beyond the leave distance (75 m), a fix in between breaks the run; arrivedAt = first stay fix within 40 m of the final centre, departedAt = first fix of the final outside run; qualifies at ≥ dwell (10 min); one event per stay; the next stay starts at the outside run, which is replayed into it; stale fixes ignored. Activity diagram: `diagrams/activity-stay-leave.mmd`. |
 
 ## 7. Position pipeline, offline and sync
 

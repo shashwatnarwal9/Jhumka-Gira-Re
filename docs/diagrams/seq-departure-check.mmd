@@ -1,29 +1,36 @@
-%% Departure check incl. "All good" action (FR-5.1 to FR-5.6, BR-9)
+%% Departure check incl. "All good" (FR-5.1 to FR-5.6, BR-9)
 sequenceDiagram
   participant TC as TrackingController
-  participant DD as DepartureDetector (A6)
   participant DC as DepartureCheckController
-  participant PL as PlaceSearch
-  participant N as Notifier
+  participant DD as DepartureDetector (A6)
+  participant R as TripRepository (sqflite)
+  participant PL as PlaceSearch (findPlacesAlong)
+  participant N as LocalNotifier
+  participant BG as Background isolate
   actor U as User
-  TC->>DD: onFix(fix)
-  DD-->>TC: DepartureEvent (stay >= dwell, leave confirmed)
-  TC->>DC: raise(event)
-  DC->>DC: save PENDING check
-  DC->>PL: findPlacesAlong(centre, 50 m)
-  PL-->>DC: nearest place (or fallback name offline)
+  Note over DC: attach(trip): register fix listener (queue fixes),<br/>replay the recorded path to restore the stay, then drain the queue
+  TC->>DC: accepted fix
+  DC->>DD: onFix(fix)
+  DD-->>DC: DepartureEvent (stay >= dwell, leave confirmed)
+  DC->>R: save PENDING check (exists even if the rest fails)
+  DC->>PL: one sample point, 50 m (timeout 8 s)
+  PL-->>DC: nearest place, or fallback "the place you stayed N min"
+  DC->>R: save check with place name
   alt notifications allowed
-    DC->>N: "You just left X after N min. Still have everything?"
-    alt All good action
-      U->>N: tap All good (app stays closed)
-      N->>DC: allGood(checkId) via inbox
-      DC->>DC: ANSWERED, all present, via NOTIFICATION_ACTION
-    else Check items
-      U->>N: tap notification
-      N->>DC: open checklist(checkId)
-      U->>DC: mark missing, save -> ANSWERED via APP, items MISSING
-      DC-->>U: offer Lost Mode (FR-5.6)
+    DC->>N: "You just left Cafe X after 14 min. Still have everything?"
+    alt All good (showsUserInterface false)
+      U->>N: tap All good (app not opened)
+      N->>BG: plugin starts a background FlutterEngine
+      BG->>R: insert quick_answers(tripId, checkId, at) (retried on a lock)
+      DC->>R: applyQuickAnswers (every 10 s in a trip, on resume, on attach)
+      DC->>R: ANSWERED via NOTIFICATION_ACTION, WITH_ME items present
+    else Check items / tap the notification
+      U->>N: tap
+      N-->>U: app opens the checklist (also when it launched the app)
+      U->>DC: answer(missing items)
+      DC->>R: ANSWERED via APP; WITH_ME -> MISSING; corrections MISSING -> WITH_ME
+      DC-->>U: offer Lost Mode for newly missing items (FR-5.6)
     end
   else permission denied
-    DC-->>U: PENDING check shown in app (FR-5.5)
+    DC-->>U: PENDING check shown in the app (FR-5.5)
   end

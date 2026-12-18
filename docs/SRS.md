@@ -117,14 +117,14 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-4.5 | Exactly one fitcheck session per trip (BR-3); a second attempt returns FITCHECK_ALREADY_TAKEN | H | M3 | Implemented |
 | FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Partial⁹ |
 | **F5 Departure checks** | | | | |
-| FR-5.1 | Detect a stay: the user remains within 40 m of one spot for 10 min or more (A6) | H | M4 | Planned |
-| FR-5.2 | When the user leaves that stay (A6), raise exactly one local notification within 60 s: "You just left <place> after N min. Still have everything?" | H | M4 | Planned |
-| FR-5.3 | The notification has an "All good" action that records every item as present without opening the app | H | M4 | Planned |
-| FR-5.4 | Tapping the notification opens a checklist of the inventory; the user marks missing items and saves | H | M4 | Planned |
-| FR-5.5 | Checks the user hasn't answered stay PENDING and can be answered later from the trip screen; PENDING checks are ignored by Lost Mode | H | M4 | Planned |
-| FR-5.6 | Marking an item missing offers to open Lost Mode for it immediately | M | M4 | Planned |
-| FR-5.7 | Each stay is shown on the path as a pin with place name, duration and check result; the trip start pin shows the fitcheck photo | M | M4 | Planned |
-| FR-5.8 | Settings: stay threshold (default 10 min) and leave distance (default 75 m) | L | M4 | Planned |
+| FR-5.1 | Detect a stay: the user remains within 40 m of one spot for 10 min or more (A6) | H | M4 | Implemented |
+| FR-5.2 | When the user leaves that stay (A6), raise exactly one local notification within 60 s: "You just left <place> after N min. Still have everything?" | H | M4 | Implemented |
+| FR-5.3 | The notification has an "All good" action that records every item as present without opening the app | H | M4 | Implemented |
+| FR-5.4 | Tapping the notification opens a checklist of the inventory; the user marks missing items and saves | H | M4 | Implemented |
+| FR-5.5 | Checks the user hasn't answered stay PENDING and can be answered later from the trip screen; PENDING checks are ignored by Lost Mode | H | M4 | Partial¹² |
+| FR-5.6 | Marking an item missing offers to open Lost Mode for it immediately | M | M4 | Implemented |
+| FR-5.7 | Each stay is shown on the path as a pin with place name, duration and check result; the trip start pin shows the fitcheck photo | M | M4 | Implemented |
+| FR-5.8 | Settings: stay threshold (default 10 min) and leave distance (default 75 m) | L | M4 | Implemented |
 | **F6 Lost Mode** | | | | |
 | FR-6.1 | Marking an item lost computes the lost window (A2) | H | M5 | Planned |
 | FR-6.2 | Highlight the window's path segment and show "between 4:10 PM (left Café X, all good) and 5:02 PM (left Shop Y, missing)" | H | M5 | Planned |
@@ -157,6 +157,12 @@ Status notes (updated per milestone):
 11. NFR-11: photos are compressed on capture (1600 px, JPEG quality 75), one AI call per trip and at most
     20 taggings per user per day are enforced server-side; actual AWS cost was not measured.
 
+12. FR-5.5: PENDING checks are kept and answerable from the trip screen (banner, stay chips, pins); that
+    Lost Mode ignores them is A2, built in M5.
+13. NFR-2: the departure notification is posted as soon as the leave is confirmed (2 fixes beyond the leave
+    distance, about 30-40 s after crossing 40 m at walking pace; naming the place is capped at 8 s); the
+    60 s budget with the screen locked and the tagging latency still need field measurement.
+
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
 offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emulator.
@@ -166,7 +172,7 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 | ID | Category | Requirement | Milestone | Status |
 |---|---|---|---|---|
 | NFR-1 | Performance | A new GPS fix appears on the map within 2 s (drawn locally, not after upload) | M2 | Implemented |
-| NFR-2 | Performance | Fitcheck tagging returns within 10 s (p95) on 4G for an image of 400 KB or less. A departure notification appears within 60 s of leaving a stay, even with the screen locked | M3, M4 | Planned |
+| NFR-2 | Performance | Fitcheck tagging returns within 10 s (p95) on 4G for an image of 400 KB or less. A departure notification appears within 60 s of leaving a stay, even with the screen locked | M3, M4 | Partial¹³ |
 | NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Planned |
 | NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
 | NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |

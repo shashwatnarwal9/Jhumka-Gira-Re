@@ -4,11 +4,10 @@
 
 ## Current state
 
-- **Current milestone:** M4 Departure checks (branch `m4-departure-checks`)
-- **Next:** M4 plan; A6 departure detector (TDD); Check answer + Item state machine; DepartureCheckController
-  (raise, name, notify, answer, inbox from the background "All good" isolate); notifications with
-  actions; checklist screen; stay pins and checks list on the trip screen; settings (FR-5.8);
-  findPlacesAlong Lambda (needed to name a stay; A5 sampling stays in M6).
+- **Current milestone:** M5 Lost Mode (branch `m5-lost-mode`)
+- **Next:** M5 plan; A2 lost window and A3 stop detection (TDD); LostCase entity and resolution;
+  LostModeController (window, highlighted segment, local path with server fallback, pending-check hint);
+  Lost Mode screen; "I lost this" from the trip screen and checklist.
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -31,7 +30,7 @@
 | M1 Auth and trips | Done | `m1-done` |
 | M2 Live tracking | Done | `m2-done` |
 | M3 Fitcheck and tagging | Done | `m3-done` |
-| M4 Departure checks | Planned | |
+| M4 Departure checks | Done | `m4-done` |
 | M5 Lost Mode | Planned | |
 | M6 Places and contact | Planned | |
 | M7 Loss probability | Planned | |
@@ -94,3 +93,20 @@
 - **Decisions:** DECISIONS #33-45, ADR-0010.
 - **Process note:** the account's 5-hour usage limit stopped two workflows (the session ended once);
   work resumed from this log and the working tree, as designed.
+
+### M4 Departure checks (2026-12-18)
+- **Built:** findPlacesAlong (geo Lambda + IAM); A6 detector (medoid centre, band hysteresis, outside-run
+  replay, stale-fix guard); Check answer/history and Item state machine; DepartureCheckController (raise,
+  name with timeout, notify, answer, quick-answer inbox, restore by path replay); LocalNotifier with the
+  background "All good" isolate; checklist with Lost Mode offer; trip screen pins, banner, chips, stay
+  timer; settings.
+- **Requirements:** FR-5.1-5.4, FR-5.6-5.8 Implemented; FR-5.5, NFR-2 Partial (A2 part in M5; field
+  latency).
+- **Tests:** Flutter 196 passed (domain 99.1 %); Vitest 245 passed; synth OK; emulator TC-36 passed with a
+  real "All good" tap.
+- **Found and fixed:** stays after walking lost (TC-17), jitter capture naming the wrong place (emulator),
+  departure checks dead after sign-out (Riverpod 3 reuse), stale fixes, naming stalls, attach failure
+  wedging detection, tap before the navigator.
+- **Not verified:** real Places search results (sandbox not deployed), locked-screen timing, OEM battery
+  killers.
+- **Decisions:** DECISIONS #46-58.

@@ -1,21 +1,21 @@
 %% Stay and leave detection (A6), event-driven on each accepted fix
+%% (app/lib/domain/algorithms/departure_detector.dart)
 flowchart TD
-  F[New fix] --> A{accuracy <= 50 m?}
+  F[New fix] --> A{accuracy <= 50 m<br/>and not older than the previous fix?}
   A -- no --> X[ignore fix]
-  A -- yes --> S{stay anchor exists?}
-  S -- no --> N[start stay: anchor = fix, arrivedAt = fix.t]
-  S -- yes --> D[d = distance to stay centre]
+  A -- yes --> S{stay exists?}
+  S -- no --> N[start stay at this fix]
+  S -- yes --> W[credit the time since the previous fix<br/>to it, if it was in the stay]
+  W --> D[d = distance to the stay centre:<br/>dwell-weighted medoid of the stay fixes]
   D --> In{d <= 40 m?}
-  In -- yes --> M[update centre as running mean; reset leave counter]
-  In -- no --> Q{stay qualifies?<br/>first far fix t - arrivedAt >= dwell}
-  Q -- no --> Y{d > 40 m}
-  Q -- yes --> Z{d > leave distance 75 m?}
-  Z -- no --> R[reset leave counter; centre unchanged]
-  Z -- yes --> C[leave counter + 1]
-  Y --> C
+  In -- yes --> M[add fix to the stay;<br/>outside run cleared: that was jitter]
+  In -- no --> R[append fix to the outside run]
+  R --> Far{d > leave distance 75 m?}
+  Far -- no --> Z[far count = 0]
+  Far -- yes --> C[far count + 1]
   C --> T{2 consecutive far fixes?}
-  T -- no --> W[wait for next fix]
-  T -- yes --> E{qualifying stay?}
-  E -- yes --> EV[emit DepartureEvent once:<br/>departedAt = first far fix, stayMinutes]
-  E -- no --> NS
-  EV --> NS[new stay starts at the confirming fix]
+  T -- no --> Wt[wait for next fix]
+  T -- yes --> Q{departedAt - arrivedAt >= dwell?<br/>arrivedAt: first stay fix within 40 m of the centre<br/>departedAt: first fix of the outside run}
+  Q -- yes --> EV[emit DepartureEvent: one per stay]
+  Q -- no --> NS
+  EV --> NS[new stay starts at the first fix of the outside run;<br/>the run is replayed into it, so a stop made<br/>before the leave was confirmed is kept]
