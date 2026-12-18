@@ -2,6 +2,9 @@
 //
 //   flutter test integration_test/replay_trip_test.dart -d <device> \
 //     --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=30
+//
+// Grant notifications first (adb shell pm grant <pkg>
+// android.permission.POST_NOTIFICATIONS), or Android 13+ shows its dialog.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -17,9 +20,10 @@ void main() {
   testWidgets('TC-29 FR-3.5 replay trip is tracked and drawn on the map', (
     tester,
   ) async {
-    await bootstrap();
+    await bootstrap(overrides: devicePhotoOverrides);
     await openTripScreen(tester);
-    expect(find.text('Tracking on'), findsOneWidget);
+    // Tracking starts asynchronously once the trip screen is visible.
+    await pumpUntilFound(tester, find.text('Tracking on'));
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(TripScreen)),

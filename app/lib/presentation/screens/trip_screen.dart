@@ -13,6 +13,7 @@ import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/presentation/screens/permission_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
+import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
 import 'package:jhumka_gira_re/presentation/widgets/tracking_pill.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
@@ -96,6 +97,12 @@ class _TripScreenState extends ConsumerState<TripScreen> {
                       ),
                     ),
                   ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: AppConfig.devOverlay ? 40 : 8,
+                  child: _InventoryStrip(tripId: trip.id),
+                ),
                 if (AppConfig.devOverlay)
                   Positioned(
                     bottom: 8,
@@ -129,6 +136,36 @@ class _TripScreenState extends ConsumerState<TripScreen> {
       case Err(:final error):
         showError(context, error);
     }
+  }
+}
+
+/// The trip's inventory with thumbnails (FR-4.6).
+class _InventoryStrip extends ConsumerWidget {
+  const _InventoryStrip({required this.tripId});
+
+  final String tripId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(tripItemsProvider(tripId)).value ?? const [];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 56,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Chip(
+                avatar: ItemThumbnail(item: item, size: 28),
+                label: Text(item.name),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

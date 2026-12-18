@@ -20,7 +20,7 @@ void main() {
   testWidgets('TC-30 FR-3.2 GPS trip tracks through the foreground service', (
     tester,
   ) async {
-    await bootstrap();
+    await bootstrap(overrides: devicePhotoOverrides);
     await openTripScreen(tester);
     // Permission is granted from outside (adb pm grant) right after install;
     // if the rationale won the race, "Allow location" now succeeds without a

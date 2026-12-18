@@ -1,9 +1,11 @@
 import 'package:amplify_api/amplify_api.dart';
 import 'package:amplify_auth_cognito/amplify_auth_cognito.dart';
 import 'package:amplify_flutter/amplify_flutter.dart';
+import 'package:amplify_storage_s3/amplify_storage_s3.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:jhumka_gira_re/amplify_outputs.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/core/clock.dart';
@@ -11,7 +13,9 @@ import 'package:jhumka_gira_re/core/config.dart';
 import 'package:jhumka_gira_re/core/logger.dart';
 import 'package:jhumka_gira_re/data/amplify_auth_gateway.dart';
 import 'package:jhumka_gira_re/data/amplify_path_store.dart';
+import 'package:jhumka_gira_re/data/amplify_photo_store.dart';
 import 'package:jhumka_gira_re/data/amplify_records.dart';
+import 'package:jhumka_gira_re/data/amplify_tagging_service.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/geolocator_location_source.dart';
 import 'package:jhumka_gira_re/data/local_notifier.dart';
@@ -22,14 +26,19 @@ import 'package:jhumka_gira_re/data/sqflite_local_store.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
 
 /// Composition root: the only place that wires `data/` adapters into the
-/// application layer's providers.
-Future<void> bootstrap() async {
+/// application layer's providers. [overrides] lets integration tests replace
+/// device-only pieces (e.g. the camera picker).
+Future<void> bootstrap({List<Override> overrides = const []}) async {
   WidgetsFlutterBinding.ensureInitialized();
   final useAmplify =
       AppConfig.backend == 'amplify' ||
       (AppConfig.backend == 'auto' && amplifyConfig.isNotEmpty);
   if (useAmplify) {
-    await Amplify.addPlugins([AmplifyAuthCognito(), AmplifyAPI()]);
+    await Amplify.addPlugins([
+      AmplifyAuthCognito(),
+      AmplifyAPI(),
+      AmplifyStorageS3(),
+    ]);
     await Amplify.configure(amplifyConfig);
   }
   Log.info('bootstrap', {
@@ -54,6 +63,14 @@ Future<void> bootstrap() async {
               : const LocalOnlyAuthGateway(),
         ),
         notifierProvider.overrideWithValue(notifier),
+        taggingServiceProvider.overrideWithValue(
+          useAmplify
+              ? const AmplifyTaggingService()
+              : const FakeTaggingService(),
+        ),
+        photoStoreProvider.overrideWithValue(
+          useAmplify ? const AmplifyPhotoStore() : const LocalPhotoStore(),
+        ),
         positionBufferProvider.overrideWithValue(
           SqflitePositionBuffer(local.db),
         ),
@@ -70,6 +87,7 @@ Future<void> bootstrap() async {
                 )
               : const GeolocatorLocationSource(),
         ),
+        ...overrides,
       ],
       child: JhumkaApp(useAuthenticator: useAmplify),
     ),
