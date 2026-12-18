@@ -76,4 +76,29 @@ void main() {
     );
     expect(() => decodeOperationResult(null), throwsA(isA<AppError>()));
   });
+
+  test('tagFitcheck result parses: allowed items, skipped, merged watch', () {
+    final result = parseTaggingResult(
+      decodeOperationResult(graphqlField(fixture('tag_fitcheck'))),
+    );
+    expect(result.items.map((i) => i.category.wire), [
+      'EARRINGS',
+      'WATCH',
+      'KEYS',
+    ]);
+    expect(result.items[1].sourcePhotoIndexes, [0, 1]);
+    expect(result.skipped.map((s) => s.category), ['CLOTHING', 'CLOTHING']);
+    expect(result.modelId, 'apac.amazon.nova-lite-v1:0');
+  });
+
+  test('BR-10 an untracked category from the server lands in skipped', () {
+    final result = parseTaggingResult(
+      decodeOperationResult(
+        '{"items":[{"name":"airpods","category":"SELF_TRACKED_DEVICE",'
+        '"sourcePhotoIndexes":[0]}],"skipped":[],"modelId":"m"}',
+      ),
+    );
+    expect(result.items, isEmpty);
+    expect(result.skipped.single.name, 'airpods');
+  });
 }

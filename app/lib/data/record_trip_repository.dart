@@ -5,6 +5,8 @@ import 'package:jhumka_gira_re/core/json.dart';
 import 'package:jhumka_gira_re/core/logger.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
+import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
 
@@ -47,6 +49,40 @@ class RecordTripRepository implements TripRepository {
   @override
   Future<void> saveTrip(Trip trip) async {
     await _local.putLocal(RecordType.trip, trip.toJson(), tripId: trip.id);
+    unawaited(sync());
+  }
+
+  @override
+  Future<List<Item>> items(String tripId) async => [
+    for (final json in await _local.list(RecordType.item, tripId: tripId))
+      Item.fromJson(json),
+  ];
+
+  @override
+  Future<void> saveItems(List<Item> items) async {
+    for (final item in items) {
+      await _local.putLocal(
+        RecordType.item,
+        item.toJson(),
+        tripId: item.tripId,
+      );
+    }
+    unawaited(sync());
+  }
+
+  @override
+  Future<List<Check>> checks(String tripId) async => [
+    for (final json in await _local.list(RecordType.check, tripId: tripId))
+      Check.fromJson(json),
+  ]..sort((a, b) => a.evidenceTime.compareTo(b.evidenceTime));
+
+  @override
+  Future<void> saveCheck(Check check) async {
+    await _local.putLocal(
+      RecordType.check,
+      check.toJson(),
+      tripId: check.tripId,
+    );
     unawaited(sync());
   }
 

@@ -5,8 +5,11 @@ import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
+import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:meta/meta.dart';
+import 'package:riverpod/misc.dart' show FutureProviderFamily;
 import 'package:riverpod/riverpod.dart';
 
 @immutable
@@ -47,16 +50,22 @@ class TripController extends AsyncNotifier<TripState> {
     );
   }
 
-  /// BR-2: refused with TRIP_ALREADY_ACTIVE while another trip is ACTIVE.
+  /// FR-2.1: starts an ACTIVE trip with its confirmed inventory and the
+  /// START_FITCHECK check (every item present). BR-2: refused with
+  /// TRIP_ALREADY_ACTIVE while another trip is ACTIVE. [id] is the trip id
+  /// the fitcheck photos were uploaded under.
   Future<Result<Trip>> startTrip({
+    String? id,
     String? title,
     String? fitcheckPhotoKey,
     List<String> itemPhotoKeys = const [],
+    List<Item> items = const [],
   }) async {
     final repo = ref.read(tripRepositoryProvider);
+    final now = ref.read(clockProvider).now();
     final result = Trip.start(
-      id: ref.read(idGeneratorProvider)(),
-      at: ref.read(clockProvider).now(),
+      id: id ?? ref.read(idGeneratorProvider)(),
+      at: now,
       currentActive: await repo.activeTrip(),
       title: title,
       fitcheckPhotoKey: fitcheckPhotoKey,
@@ -64,6 +73,17 @@ class TripController extends AsyncNotifier<TripState> {
     );
     if (result case Ok(:final value)) {
       await repo.saveTrip(value);
+      if (items.isNotEmpty) {
+        await repo.saveItems(items);
+        await repo.saveCheck(
+          Check.startFitcheck(
+            id: ref.read(idGeneratorProvider)(),
+            tripId: value.id,
+            itemIds: [for (final item in items) item.id],
+            at: now,
+          ),
+        );
+      }
       state = AsyncData(await _load());
     }
     return result;
@@ -85,6 +105,12 @@ class TripController extends AsyncNotifier<TripState> {
     return Ok(ended);
   }
 }
+
+/// Items of a trip (inventory strip, checklist, Lost Mode).
+final FutureProviderFamily<List<Item>, String> tripItemsProvider =
+    FutureProvider.autoDispose.family<List<Item>, String>(
+      (ref, tripId) => ref.watch(tripRepositoryProvider).items(tripId),
+    );
 
 final tripControllerProvider = AsyncNotifierProvider<TripController, TripState>(
   TripController.new,

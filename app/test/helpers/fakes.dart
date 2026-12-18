@@ -9,11 +9,14 @@ import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
+import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
 import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
+import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 
@@ -154,6 +157,50 @@ class FakePathStore implements PathStore {
   }) async => Ok([...received]);
 }
 
+/// Records uploads; [failOn] makes the upload of that file name fail.
+class FakePhotoStore implements PhotoStore {
+  final uploads = <String>[];
+  String? failOn;
+
+  @override
+  Future<Result<String>> upload({
+    required String localPath,
+    required String tripId,
+    required String fileName,
+  }) async {
+    if (fileName == failOn) return Err.of(ErrorCode.uploadFailed);
+    uploads.add(fileName);
+    return Ok('fitchecks/me/$tripId/$fileName');
+  }
+
+  @override
+  Future<Result<Uri>> viewUrl(String key) async =>
+      Ok(Uri.parse('https://example.invalid/$key'));
+}
+
+/// Returns [next] once per call (default: one item); records the calls.
+class ScriptedTaggingService implements TaggingService {
+  ScriptedTaggingService([Result<TaggingResult>? next])
+    : next =
+          next ??
+          const Ok(
+            TaggingResult(items: [], skipped: [], modelId: 'test'),
+          );
+
+  Result<TaggingResult> next;
+  final calls = <({String fitcheck, List<String> items})>[];
+
+  @override
+  Future<Result<TaggingResult>> tagFitcheck({
+    required String tripId,
+    required String fitcheckPhotoKey,
+    required List<String> itemPhotoKeys,
+  }) async {
+    calls.add((fitcheck: fitcheckPhotoKey, items: itemPhotoKeys));
+    return next;
+  }
+}
+
 /// A container wired like the app in fake mode, with deterministic time/ids.
 ProviderContainer testContainer({
   required FakeClock clock,
@@ -162,6 +209,8 @@ ProviderContainer testContainer({
   PositionBuffer? buffer,
   PathStore? pathStore,
   DeviceNotifier? notifier,
+  TaggingService? tagging,
+  PhotoStore? photos,
   List<Override> extra = const [],
 }) => ProviderContainer.test(
   retry: (_, _) => null,
@@ -176,6 +225,10 @@ ProviderContainer testContainer({
     positionBufferProvider.overrideWithValue(buffer ?? MemoryPositionBuffer()),
     pathStoreProvider.overrideWithValue(pathStore ?? FakePathStore()),
     notifierProvider.overrideWithValue(notifier ?? FakeNotifier()),
+    taggingServiceProvider.overrideWithValue(
+      tagging ?? ScriptedTaggingService(),
+    ),
+    photoStoreProvider.overrideWithValue(photos ?? FakePhotoStore()),
     ...extra,
   ],
 );

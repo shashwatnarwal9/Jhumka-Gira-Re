@@ -81,6 +81,7 @@ class SqfliteLocalStore implements LocalStore {
       columns: ['json'],
       where: tripId == null ? 'type = ?' : 'type = ? AND trip_id = ?',
       whereArgs: [type.name, ?tripId],
+      orderBy: 'rowid',
     );
     return [for (final r in rows) jsonDecode(r['json']! as String) as Json];
   }
