@@ -1,0 +1,85 @@
+// Shared contract fixtures (also read by the Dart tests) run through the real handler + logic with a
+// mocked Location client: the Lambda event shapes in, exactly fixture.result out.
+import {
+  BatchUpdateDevicePositionCommand,
+  GetDevicePositionHistoryCommand,
+  LocationClient,
+} from '@aws-sdk/client-location';
+import { mockClient } from 'aws-sdk-client-mock';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import getFixture from '../../../contracts/fixtures/get_trip_path.json';
+import pushFixture from '../../../contracts/fixtures/push_positions.json';
+import { handler } from './handler';
+
+vi.hoisted(() => {
+  process.env.TRACKER_NAME = 'contract-tracker';
+});
+// The fixture points are from 2026-12-18; points older than the tracker's 30-day history are
+// rejected, so pin "now" for the handler's clock.
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2026-12-18T12:00:00.000Z'));
+
+const location = mockClient(LocationClient);
+const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+const DEVICE = `${pushFixture.event.identity.sub}_${pushFixture.event.arguments.tripId}`;
+
+/** The handler's one structured log line, checked for coordinates. */
+const loggedLine = () => {
+  expect(log).toHaveBeenCalledTimes(1);
+  const line = String(log.mock.calls[0][0]);
+  expect(line).not.toMatch(/28\.63|77\.21/);
+  return JSON.parse(line) as unknown;
+};
+
+beforeEach(() => {
+  location.reset();
+  log.mockClear();
+});
+
+describe('geo handler with the contract fixtures', () => {
+  it.each([
+    ['AWSJSON string points', pushFixture.event],
+    ['object points', pushFixture.eventObjectForm],
+  ])('push_positions.json with %s returns fixture.result', async (_, event) => {
+    location.on(BatchUpdateDevicePositionCommand).resolves({ Errors: [] });
+
+    expect(await handler(event)).toEqual(pushFixture.result);
+    const updates = location
+      .commandCalls(BatchUpdateDevicePositionCommand)
+      .flatMap((call) => call.args[0].input.Updates ?? []);
+    expect(updates.map((u) => u.DeviceId)).toEqual([DEVICE, DEVICE]);
+    expect(loggedLine()).toMatchObject({ op: 'pushPositions', accepted: 2, rejected: 0 });
+  });
+
+  it('get_trip_path.json returns fixture.result', async () => {
+    location.on(GetDevicePositionHistoryCommand).resolves({
+      DevicePositions: getFixture.result.points
+        .map((p) => ({
+          DeviceId: DEVICE,
+          SampleTime: new Date(p.t),
+          ReceivedTime: new Date(p.t),
+          Position: [p.lng, p.lat],
+          Accuracy: { Horizontal: p.accuracy },
+        }))
+        .reverse(),
+    });
+
+    expect(await handler(getFixture.event)).toEqual(getFixture.result);
+    expect(loggedLine()).toMatchObject({ op: 'getTripPath', points: 2 });
+  });
+
+  it('refuses an event without identity with AUTH_REQUIRED and zero AWS calls', async () => {
+    expect(await handler({ ...pushFixture.event, identity: undefined })).toEqual({
+      error: { code: 'AUTH_REQUIRED', message: expect.any(String) },
+    });
+    expect(location.calls()).toHaveLength(0);
+    expect(loggedLine()).toMatchObject({ op: 'pushPositions', code: 'AUTH_REQUIRED' });
+  });
+
+  it('refuses an unknown operation with VALIDATION_ERROR', async () => {
+    expect(await handler({ ...pushFixture.event, fieldName: 'deleteEverything' })).toEqual({
+      error: { code: 'VALIDATION_ERROR', message: expect.any(String) },
+    });
+    expect(location.calls()).toHaveLength(0);
+  });
+});
