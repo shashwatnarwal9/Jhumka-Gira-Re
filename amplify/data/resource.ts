@@ -104,6 +104,18 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(geo)),
 
+  // F7 / A6 step 4: nearby places (public data) for sample points along a path or one stay.
+  findPlacesAlong: a
+    .query()
+    .arguments({
+      tripId: a.id().required(),
+      samplePoints: a.json().required(),
+      radiusM: a.integer(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(geo)),
+
   // A1 / BR-3: one AI tagging per trip over photos in the caller's own S3 folder.
   tagFitcheck: a
     .mutation()
