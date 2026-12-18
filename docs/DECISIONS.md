@@ -105,3 +105,53 @@ Format: **decision** - options considered - reason.
     set-test-provider-location gps` (after `appops set com.android.shell android:mock_location allow`)
     feeds both the GPS and fused providers. Integration tests grant runtime permissions with `pm grant`.
 32. **Domain port renamed `DeviceNotifier`.** - `Notifier` clashes with Riverpod's `Notifier` class.
+
+## M3 (2026-12-18)
+
+33. **The trip id is generated when the fitcheck starts; photos are uploaded under it; nothing is saved
+    until "Start trip" (BR-4).** - The tagging Lambda and the S3 keys need the id before the trip exists.
+34. **One tagging attempt per fitcheck on the client.** - Permanent failures (invalid output, tagging
+    failed, already taken) consume it and switch to manual entry (FR-4.4); transient ones (offline,
+    throttled) do not, so the user can retry. The server ledger (ADR-0010) is the real guard.
+35. **Third BR-10 line in the client codec.** - `parseTaggingResult` moves any category the app does not
+    track into "Skipped", after the prompt and the Lambda filter.
+36. **Item thumbnails show the whole source photo.** - Nova returns no bounding boxes; cropping would
+    need a second model call (BR-3 allows one).
+37. **The fitcheck screen opens the camera immediately.** - "Start trip" → shutter → "Tag my items" →
+    "Start trip": three in-app taps (NFR-9).
+38. **A1 name similarity: token Jaccard ≥ 0.6, and "left"/"right" pieces never merge.** - Jhumkas come
+    in pairs and one can be lost; the model already merges cross-photo duplicates, the app only catches
+    near-identical names.
+39. **`bootstrap(overrides:)` for integration tests.** - The camera app cannot be driven from a test; the
+    picker is replaced by one that writes a 1x1 PNG.
+40. **Equality tests use runtime instances.** - `const` instances are canonicalized, so `==`
+    short-circuits on `identical` and never compares props (found via the coverage gate).
+41. **tag-fitcheck hardened after an adversarial review (ADR-0010 revised).** The review found no
+    cross-user path but one major defect: BR-3 was enforced as "one result per trip", so concurrent calls
+    and repeated invalid answers each made billed Bedrock calls. Fixed: reserve the ledger slot with a
+    conditional write before calling Bedrock; the slot is spent once the model answers and released only
+    when Bedrock fails before answering; a `done` entry replays its result for the same photo keys; a
+    per-user cap of 20 taggings per 24 h bounds the minting of new trip ids. Minor fixes: transient
+    Bedrock errors → NETWORK_OFFLINE (retry, slot released) instead of a permanent fallback; ledger
+    AccessDenied/NoSuchBucket → FORBIDDEN instead of a retry loop; `maxTokens` 4096 with compact JSON and
+    a "cut off" retry; items validated one by one (bad ones dropped, names cut to 80, percentages scaled);
+    missing and not-owned photos answer identically; the foundation-model grant only through the profile.
+    The fix was applied by a workflow agent whose final report and verifier were lost to the account's
+    usage limit; the lead verified it by reading the code, running the suites (Vitest 216 passed) and
+    dumping the synthesized IAM statements.
+42. **Implementation choices kept from the tag-fitcheck agent:** the ledger is checked with
+    `ListObjectsV2` (a prefix-conditioned `s3:ListBucket` reliably turns a missing key into "absent", a
+    HEAD might answer 403); the Lambda timeout is 25 s, inside AppSync's 30 s resolver limit, so the Lambda
+    finishes or dies before the client gives up; the per-photo limit is 3,750,000 bytes (safe under either
+    reading of "3.75 MB"); a photo GET answering AccessDenied counts as "not available" (no ListBucket on
+    `fitchecks/`).
+43. **AppSync error types are classified in one place (`graphQLErrorCode`).** Found while tracing M3
+    error paths: every error type except `Unauthorized` was VALIDATION_ERROR, so a Lambda timeout or
+    throttle on `pushPositions` would have dropped a position batch from the upload queue. Timeouts,
+    throttling and internal failures are now NETWORK_OFFLINE (retried with backoff); only unknown or
+    validation types are VALIDATION_ERROR (dropped, so a permanently bad request never blocks the queue).
+44. **"Try again" on the confirm screen after a transient tagging failure.** The AI call is not spent
+    then (server and client agree); without the button the only retry path was an unlabelled Back.
+45. **Accepted residual risk:** a Lambda killed mid-call leaves its ledger entry `pending`, so that trip
+    falls back to manual entry; and new trip ids still allow more taggings within the daily cap. Both are
+    documented in ADR-0010 with their upgrade paths.

@@ -62,6 +62,9 @@
 | TC-29 | Replayed trip on an Android emulator: tracking on, >10 fixes drawn on the map, the 80 m fix discarded, Stop returns home | FR-3.5, FR-3.3, NFR-1 | integration (device) | M2 |
 | TC-30 | GPS trip on an Android emulator with injected `geo fix` points: geolocator foreground service (type location) runs, fixes reach the path | FR-3.2, NFR-6 | integration (device) | M2 |
 | TC-31 | End trip stops tracking, force-flushes the buffer and stores the path distance | FR-2.3 | application | M2 |
+| TC-33 | Confirm screen: items listed, "Skipped" collapsed until opened, remove an item, add one by hand, Start disabled when empty | FR-4.3, FR-4.4, BR-4 | widget | M3 |
+| TC-34 | An item shows its source photo as a thumbnail; a manual item shows a placeholder | FR-4.6 | widget | M3 |
+| TC-35 | AppSync error types: timeouts/throttling/internal failures are retryable (NETWORK_OFFLINE), never treated as a malformed request that drops data | FR-3.4, NFR-5 | data | M3 |
 | TC-32 | Upload robustness: leftover points flushed at app start; a whole-call VALIDATION_ERROR batch leaves the queue (kept locally) instead of blocking later uploads | FR-3.4, NFR-5 | application | M2 |
 
 Test names carry the TC ID (e.g. `test('TC-03 discards a fix with 80 m accuracy', ...)`).

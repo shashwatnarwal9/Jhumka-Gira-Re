@@ -2,6 +2,19 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M3 Start fitcheck, item photos and tagging
+- Backend: photo storage (identity-scoped), tag-fitcheck Lambda (one Converse call with all photos,
+  JSON extraction with one stricter retry, BR-10 server filter, owner-sub photo check, once-per-trip
+  ledger reserved before the call with result replay, daily cap), least-privilege S3 and Bedrock IAM;
+  shared Lambda helpers. Built test-first by a workflow agent, adversarially reviewed, fixed.
+- App: Item / ItemCategory / Check entities, A1 inventory builder (near-duplicate merge, BR-4
+  validation), photo store and tagging adapters (+ fakes), FitcheckController (upload, single tagging
+  call, manual entry, confirm), fitcheck and confirm screens (collapsed Skipped list, Try again), item
+  thumbnails, trip start with items and the START_FITCHECK check.
+- Fix: AppSync error types classified once (`graphQLErrorCode`); transient failures no longer drop
+  position batches.
+- Tests: TC-07, TC-08, TC-09, TC-22, TC-23, TC-33, TC-34, TC-35.
+
 ## M2 Live tracking
 - Backend: geo Lambda (`pushPositions`, `getTripPath`) with sub-derived DeviceId, chunking, point-level
   rejection with chunk isolation, pagination with explicit 30-day start, de-duplication; Location Tracker

@@ -98,7 +98,7 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-1.1 | Sign up and sign in with email and password through Cognito (Authenticator UI) | H | M1 | Partial¹ |
 | FR-1.2 | Session persists across app restarts; sign-out clears locally cached trip data | H | M1 | Partial⁴ |
 | **F2 Trip lifecycle** | | | | |
-| FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Partial² |
+| FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Implemented |
 | FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Implemented |
 | FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Implemented |
 | FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Planned |
@@ -110,12 +110,12 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-3.4 | Buffer points locally and upload them in batches to the Tracker; no loss when offline | H | M2 | Implemented |
 | FR-3.5 | Replay mode: feed a recorded trace instead of GPS, for demos and tests | H | M2 | Implemented |
 | **F4 Start fitcheck and inventory** | | | | |
-| FR-4.1 | At trip start, take **one** fitcheck photo (camera, required) and optionally up to 5 item photos (camera or gallery); compress them and upload them to a private, identity-scoped S3 path | H | M3 | Planned |
-| FR-4.2 | AI tags the losable items across all the photos in one request, merges an item that appears in several photos into one entry, and records which photos each item came from (A1) | H | M3 | Planned |
-| FR-4.3 | Only allowed categories are tagged (BR-10): clothing, footwear, the phone and self-tracked devices are skipped. The confirm screen shows a collapsed "Skipped" list so the user can see what was left out | H | M3 | Planned |
-| FR-4.4 | The user confirms, renames, adds or removes items before the trip starts (BR-4); manual entry if AI fails or finds nothing | H | M3 | Planned |
-| FR-4.5 | Exactly one fitcheck session per trip (BR-3); a second attempt returns FITCHECK_ALREADY_TAKEN | H | M3 | Planned |
-| FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Planned |
+| FR-4.1 | At trip start, take **one** fitcheck photo (camera, required) and optionally up to 5 item photos (camera or gallery); compress them and upload them to a private, identity-scoped S3 path | H | M3 | Implemented |
+| FR-4.2 | AI tags the losable items across all the photos in one request, merges an item that appears in several photos into one entry, and records which photos each item came from (A1) | H | M3 | Implemented |
+| FR-4.3 | Only allowed categories are tagged (BR-10): clothing, footwear, the phone and self-tracked devices are skipped. The confirm screen shows a collapsed "Skipped" list so the user can see what was left out | H | M3 | Implemented |
+| FR-4.4 | The user confirms, renames, adds or removes items before the trip starts (BR-4); manual entry if AI fails or finds nothing | H | M3 | Implemented |
+| FR-4.5 | Exactly one fitcheck session per trip (BR-3); a second attempt returns FITCHECK_ALREADY_TAKEN | H | M3 | Implemented |
+| FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Partial⁹ |
 | **F5 Departure checks** | | | | |
 | FR-5.1 | Detect a stay: the user remains within 40 m of one spot for 10 min or more (A6) | H | M4 | Planned |
 | FR-5.2 | When the user leaves that stay (A6), raise exactly one local notification within 60 s: "You just left <place> after N min. Still have everything?" | H | M4 | Planned |
@@ -139,7 +139,6 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 Status notes (updated per milestone):
 1. FR-1.1: Authenticator wiring and Cognito email auth are in place and synthesize; a real sign-in needs
    the deployed sandbox (HANDOFF §2). In fake mode there is no sign-in.
-2. FR-2.1: start creates an ACTIVE trip; the fitcheck step before it arrives in M3, tracking in M2.
 4. FR-1.2: sign-out clearing is implemented and tested; session persistence across restarts is Amplify
    Auth's token storage and is only verifiable against a deployed backend.
 5. NFR-4: distance filter 10 m, 15 s / 20-point batches and event-driven detection are implemented and
@@ -150,6 +149,13 @@ Status notes (updated per milestone):
    arrives in M8.
 8. NFR-7: owner rules, locked `owner` field, sub-derived DeviceId (TC-06) and least-privilege tracker IAM
    are in place; photo ownership (M3) and deletion (M8) follow.
+
+9. FR-4.6: thumbnails show in the trip's item list (M3); the departure checklist (M4) and Lost Mode (M5)
+   use the same widget when they are built.
+10. NFR-9: starting a trip takes three taps (Start trip, Tag my items, Start trip; widget test); the
+    departure check and "I lost this" counts follow in M4/M5.
+11. NFR-11: photos are compressed on capture (1600 px, JPEG quality 75), one AI call per trip and at most
+    20 taggings per user per day are enforced server-side; actual AWS cost was not measured.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
@@ -167,9 +173,9 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 | NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Partial⁷ |
 | NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Partial⁸ |
 | NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Planned |
-| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Planned |
+| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Partial¹⁰ |
 | NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Planned |
-| NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Planned |
+| NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Partial¹¹ |
 | NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M8 | Planned |
 
 ### 3.4 Business rules

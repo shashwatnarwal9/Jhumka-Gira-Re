@@ -8,7 +8,7 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 |---|---|---|---|---|
 | FR-1.1 | M1 | presentation/app.dart (Authenticator), data/amplify_auth_gateway.dart, amplify/auth/resource.ts | home_screen_test (fake mode); real sign-in not executed | Partial |
 | FR-1.2 | M1 | application/session_controller.dart, data/record_trip_repository.dart, data/sqflite_local_store.dart | TC-27 session_controller_test, record_trip_repository_test (clearLocal) | Partial |
-| FR-2.1 | M1 | domain/entities/trip.dart, application/trip_controller.dart, presentation/screens/home_screen.dart | TC-28 trip_controller_test (startTrip), home_screen_test | Partial |
+| FR-2.1 | M1, M3 | domain/entities/trip.dart, application/fitcheck_controller.dart (confirm), application/trip_controller.dart, presentation/screens/fitcheck_screen.dart, confirm_inventory_screen.dart | TC-28, fitcheck_controller_test (confirm), home_screen_test (3-tap start), TC-29 (emulator, full start flow) | Implemented |
 | FR-2.2 | M1 | domain/entities/trip.dart (Trip.start), application/trip_controller.dart | TC-01 (trip_test, trip_controller_test) | Implemented |
 | FR-2.3 | M1, M2 | domain/entities/trip.dart, application/trip_controller.dart, application/tracking_controller.dart | TC-18, TC-31 | Implemented |
 | FR-2.4 | M8 | application/trip_controller.dart, presentation/screens/home_screen.dart | TBD (new TC) | Planned |
@@ -18,12 +18,12 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-3.3 | M2 | domain/algorithms/geo_math.dart (isUsableFix), application/tracking_controller.dart, presentation/widgets/trip_map.dart | TC-03, TC-29 | Implemented |
 | FR-3.4 | M2 | data/position_buffer.dart, application/tracking_controller.dart, data/amplify_path_store.dart, amplify/functions/geo/logic.ts | TC-04, TC-05, TC-32 | Implemented |
 | FR-3.5 | M2 | data/replay_location_source.dart, assets/demo_traces/bazaar_walk.json, tool/make_demo_trace.dart | replay_location_source_test, TC-29 | Implemented |
-| FR-4.1 | M3 | application/fitcheck_controller.dart, data/amplify_photo_store.dart | TC-09 | Planned |
-| FR-4.2 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/algorithms/inventory_builder.dart | TC-07, TC-23 | Planned |
-| FR-4.3 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/entities/item_category.dart, presentation/screens/confirm_inventory_screen.dart | TC-22 | Planned |
-| FR-4.4 | M3 | application/fitcheck_controller.dart, presentation/screens/confirm_inventory_screen.dart | TC-08 | Planned |
-| FR-4.5 | M3 | application/fitcheck_controller.dart, amplify/functions/tag-fitcheck/logic.ts | TC-09 | Planned |
-| FR-4.6 | M3 | presentation/widgets/item_thumbnail.dart | TBD (new TC) | Planned |
+| FR-4.1 | M3 | presentation/widgets/photo_picker.dart (1600 px, q75), application/fitcheck_controller.dart, data/amplify_photo_store.dart (identity path + owner-sub), amplify/storage/resource.ts | TC-09 (6th photo), fitcheck_controller_test (upload keys, upload failure) | Implemented |
+| FR-4.2 | M3 | amplify/functions/tag-fitcheck/logic.ts (one Converse call, JSON extraction), domain/algorithms/inventory_builder.dart (merge) | TC-07, TC-23 (Lambda + inventory_builder_test), contract tests | Implemented |
+| FR-4.3 | M3 | tag-fitcheck/logic.ts (keepAllowed), data/api_codec.dart (parseTaggingResult), domain/entities/item_category.dart, presentation/screens/confirm_inventory_screen.dart | TC-22, contract_test (BR-10 third line), TC-33 (Skipped collapsed) | Implemented |
+| FR-4.4 | M3 | application/fitcheck_controller.dart (manual entry, edits), presentation/screens/confirm_inventory_screen.dart | TC-08 (Lambda + controller), TC-33 (remove/add/Try again) | Implemented |
+| FR-4.5 | M3 | application/fitcheck_controller.dart, tag-fitcheck/logic.ts (ledger, ADR-0010) | TC-09 (client and Lambda: second call, race, concurrency, daily cap) | Implemented |
+| FR-4.6 | M3 (M4, M5) | presentation/widgets/item_thumbnail.dart, trip screen item strip | TC-34 | Partial |
 | FR-5.1 | M4 | domain/algorithms/departure_detector.dart | TC-17 | Planned |
 | FR-5.2 | M4 | application/departure_check_controller.dart, data/local_notifier.dart | TC-17 | Planned |
 | FR-5.3 | M4 | data/local_notifier.dart, application/departure_check_controller.dart | TC-24 | Planned |
@@ -50,10 +50,10 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
 | NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |
-| NFR-7 | Owner rules + locked `owner` field (synth), TC-06 (DeviceId from sub), tracker IAM limited to 2 actions on its ARN (synth); photo owner check (M3) | Partial |
+| NFR-7 | Owner rules + locked `owner` field (synth), TC-06 (DeviceId from sub), photo owner-sub check + identical not-available answer (Vitest), least-privilege IAM (synth dump); deletion in M8 | Partial |
 | NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M1: 100 %) | Implemented |
-| NFR-9 | Tap counts in DEMO_SCRIPT (M8) | Planned |
+| NFR-9 | home_screen_test (start trip in 3 taps); departure and lost counts in M4/M5 | Partial |
 | NFR-10 | minSdk 26; emulator run | Planned |
-| NFR-11 | Photo compression (1600 px, q75); one AI call per trip (TC-09) | Planned |
+| NFR-11 | photo_picker (1600 px, q75); TC-09 one AI call per trip + daily cap (Vitest); cost not measured | Partial |
 | NFR-12 | This matrix | Planned |
 | BR-1..BR-10 | See test cases referenced in docs/TEST_PLAN.md | Planned |

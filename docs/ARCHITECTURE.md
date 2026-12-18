@@ -55,12 +55,18 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
 - `amplify/storage/resource.ts`: `fitchecks/{entity_id}/*` read/write/delete for the owning identity only.
 - `amplify/functions/tag-fitcheck`, `amplify/functions/geo`: `handler.ts` (thin: parse, validate, map
   errors) + `logic.ts` (pure, AWS clients injected, Vitest + aws-sdk-client-mock).
-- `amplify/backend.ts`: Location Tracker (`CfnTracker`, DistanceBased filtering) and least-privilege IAM:
-  tracker ARN actions, `geo-places:SearchNearby`, Bedrock `InvokeModel` on the Nova Lite inference profile
-  and its foundation models, S3 read of `fitchecks/*` and read/write of `tagging-ledger/*`. Environment
-  variables `BEDROCK_MODEL_ID`, `TRACKER_NAME`, `PHOTO_BUCKET`, `PLACES_RADIUS_M`, `MAX_ITEMS`, `LOG_LEVEL`.
-  Granting S3 here (not via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency
-  between the data and function stacks.
+- `amplify/storage/resource.ts`: bucket `jhumkaPhotos`, client access only to `fitchecks/{entity_id}/*`
+  for the owning identity. `tagging-ledger/` has no client rule (Lambda only, ADR-0010).
+- `amplify/backend.ts`: Location Tracker (`CfnTracker`, DistanceBased filtering) and least-privilege IAM,
+  verified in the synthesized templates: geo → `geo:BatchUpdateDevicePosition` and
+  `geo:GetDevicePositionHistory` on the tracker ARN; tag-fitcheck → `s3:GetObject` on `fitchecks/*`,
+  `s3:GetObject/PutObject/DeleteObject` on `tagging-ledger/*`, `s3:ListBucket` conditioned on the prefix
+  `tagging-ledger/*`, `bedrock:InvokeModel` on the APAC Nova Lite inference profile, and on the
+  foundation model only with `bedrock:InferenceProfileArn` equal to that profile. Places and deletion
+  grants arrive with their operations (M6, M8). Environment variables `TRACKER_NAME`, `PHOTO_BUCKET`,
+  `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, later `PLACES_RADIUS_M`. Granting S3 here (not
+  via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency between the data and
+  function stacks.
 - Errors are returned as data `{ error: { code, message } }`; no stack traces leave a Lambda.
 
 ## 4. Data model

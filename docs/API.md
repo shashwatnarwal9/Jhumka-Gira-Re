@@ -28,6 +28,8 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
 ### Field rules
 - `t` is an ISO-8601 date-time (or epoch milliseconds); `lat`/`lng` are WGS84 degrees; `accuracy` is
   metres (horizontal, 0 to 10,000,000). Points older than 30 days (the tracker's history) are rejected.
+- Photo keys must look like `fitchecks/<identityId>/<tripId>/<file>` for the requested trip (file
+  `[A-Za-z0-9._-]{1,100}`, distinct, no `..`); otherwise VALIDATION_ERROR.
 - `tripId` must match `^[A-Za-z0-9-]{1,63}$`: the tracker DeviceId is `<sub>_<tripId>` and may be at
   most 100 characters (a Cognito sub is 36).
 
@@ -45,8 +47,6 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
 ### Lambda event shape
 Amplify's `a.handler.function()` resolver passes `{ typeName, fieldName, arguments, identity, source,
 request, prev }` (no `info`); the geo handler routes on `fieldName`.
-- Photo keys must start with `fitchecks/` and the S3 object's `owner-sub` metadata must equal the
-  caller's `sub`, otherwise FORBIDDEN.
 
 ## AI tagging contract (`amplify/functions/tag-fitcheck/logic.ts`)
 
@@ -83,5 +83,19 @@ request, prev }` (no `info`); the geo handler routes on `fieldName`.
 - **Validation:** if the model wraps JSON in prose, the first JSON object is extracted. If validation
   fails, the Lambda retries once with a stricter instruction; if that fails too it returns
   TAGGING_INVALID_OUTPUT and the app falls back to manual entry.
-- **Once per trip:** a ledger object `tagging-ledger/<sub>/<tripId>.json` is written after a successful
-  tagging; a second call returns FITCHECK_ALREADY_TAKEN. More than 5 item photos returns TOO_MANY_PHOTOS.
+- **Ownership:** every photo must carry S3 metadata `owner-sub` equal to the caller's `sub` (set by the
+  app on upload). A missing photo and another user's photo get the same answer (VALIDATION_ERROR, "A
+  photo is not available."), so the Lambda reveals nothing about other users' photos.
+- **One AI call per trip (BR-3, ADR-0010):** after the photos are checked, the Lambda reserves
+  `tagging-ledger/<sub>/<tripId>.json` with a conditional write (`IfNoneMatch: '*'`) *before* calling
+  Bedrock, so concurrent calls make one Converse request. The slot is consumed once the model has
+  answered (valid or not); it is released only if Bedrock failed before answering. The final result is
+  stored in the ledger: a repeat call with the same photo keys returns it (recovery of a lost response);
+  any other repeat returns FITCHECK_ALREADY_TAKEN. More than 5 item photos returns TOO_MANY_PHOTOS.
+- **Cost guard:** at most `MAX_TAGGINGS_PER_DAY` (20) taggings per user in 24 h, else RATE_LIMITED.
+- **Errors:** throttling → RATE_LIMITED; Bedrock unavailable/timeout → NETWORK_OFFLINE (retry, slot
+  released); access denied / invalid request → TAGGING_FAILED (manual entry); ledger storage
+  misconfigured → FORBIDDEN. The Lambda times out after 25 s, inside AppSync's 30 s resolver limit.
+- **Output budget:** `maxTokens` 4096 and compact JSON; an answer cut off at the limit counts as invalid
+  and gets the one stricter retry. Malformed items are dropped individually (names truncated to 80
+  characters, confidence given as a percentage is scaled to 0..1).
