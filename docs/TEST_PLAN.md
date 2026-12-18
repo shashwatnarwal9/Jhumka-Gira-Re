@@ -53,6 +53,13 @@
 | TC-25 | Notification permission denied → the check is still created and shown in-app as PENDING | FR-5.5 | application | M4 |
 | TC-26 | Marking an item missing in the checklist sets it to MISSING and offers Lost Mode | FR-5.4, FR-5.6 | application + widget | M4 |
 
+### Additional test cases (added during development)
+
+| TC | Scenario | Req. | Level | Milestone |
+|---|---|---|---|---|
+| TC-27 | Sign-out syncs, then clears locally cached trip data; with unsynced changes it refuses until confirmed | FR-1.2 | application | M1 |
+| TC-28 | Start trip creates an ACTIVE trip stamped with the clock time | FR-2.1 | application | M1 |
+
 Test names carry the TC ID (e.g. `test('TC-03 discards a fix with 80 m accuracy', ...)`).
 
 ## Field test checklist (manual, real device)

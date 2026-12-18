@@ -6,11 +6,11 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 
 | FR | Milestone | Code | Test cases | Status |
 |---|---|---|---|---|
-| FR-1.1 | M1 | presentation/app.dart (Authenticator), data/amplify_auth_gateway.dart, amplify/auth/resource.ts | TBD (new TC) | Planned |
-| FR-1.2 | M1 | application/session_controller.dart, data/local_store.dart | TBD (new TC) | Planned |
-| FR-2.1 | M1 | domain/entities/trip.dart, application/trip_controller.dart, application/fitcheck_controller.dart | TBD (new TC) | Planned |
-| FR-2.2 | M1 | domain/entities/trip.dart, application/trip_controller.dart | TC-01 | Planned |
-| FR-2.3 | M1 | domain/entities/trip.dart, application/trip_controller.dart, application/tracking_controller.dart | TC-18 | Planned |
+| FR-1.1 | M1 | presentation/app.dart (Authenticator), data/amplify_auth_gateway.dart, amplify/auth/resource.ts | home_screen_test (fake mode); real sign-in not executed | Partial |
+| FR-1.2 | M1 | application/session_controller.dart, data/record_trip_repository.dart, data/sqflite_local_store.dart | TC-27 session_controller_test, record_trip_repository_test (clearLocal) | Partial |
+| FR-2.1 | M1 | domain/entities/trip.dart, application/trip_controller.dart, presentation/screens/home_screen.dart | TC-28 trip_controller_test (startTrip), home_screen_test | Partial |
+| FR-2.2 | M1 | domain/entities/trip.dart (Trip.start), application/trip_controller.dart | TC-01 (trip_test, trip_controller_test) | Implemented |
+| FR-2.3 | M1 | domain/entities/trip.dart, application/trip_controller.dart | TC-18 (trip_test), trip_controller_test (endTrip) | Partial |
 | FR-2.4 | M8 | application/trip_controller.dart, presentation/screens/home_screen.dart | TBD (new TC) | Planned |
 | FR-2.5 | M8 | application/trip_controller.dart, amplify/functions/geo (deleteTripData) | TC-19 | Planned |
 | FR-3.1 | M2 | data/geolocator_location_source.dart, presentation/screens/permission_screen.dart | TC-02 | Planned |
@@ -50,8 +50,8 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | NFR-4 | distanceFilter 10 m, batch every 15 s / 20 points (tests), battery field test | Planned |
 | NFR-5 | TC-04, getTripPath de-duplication test | Planned |
 | NFR-6 | Tracking pill + Stop widget test; foreground notification config | Planned |
-| NFR-7 | TC-06, photo owner check test, IAM in backend.ts (synth) | Planned |
-| NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % | Planned |
+| NFR-7 | Owner rules + locked `owner` field on all models (synth), TC-06, photo owner check test, IAM in backend.ts | Partial |
+| NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M1: 100 %) | Implemented |
 | NFR-9 | Tap counts in DEMO_SCRIPT (M8) | Planned |
 | NFR-10 | minSdk 26; emulator run | Planned |
 | NFR-11 | Photo compression (1600 px, q75); one AI call per trip (TC-09) | Planned |
