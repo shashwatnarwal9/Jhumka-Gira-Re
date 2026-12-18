@@ -8,6 +8,7 @@ import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/screens/fitcheck_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/settings_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
+import 'package:jhumka_gira_re/presentation/widgets/trip_items_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -133,6 +134,11 @@ class _PastTripTile extends StatelessWidget {
       leading: const Icon(Icons.history),
       title: Text(trip.title ?? DateFormat.yMMMd().format(trip.startedAt)),
       subtitle: Text('${_time(trip.startedAt)} · $minutes min'),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => TripItemsSheet(tripId: trip.id),
+      ),
     );
   }
 }

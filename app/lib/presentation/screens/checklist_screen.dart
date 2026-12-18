@@ -16,11 +16,15 @@ class ChecklistScreen extends ConsumerStatefulWidget {
   const ChecklistScreen({
     required this.tripId,
     required this.checkId,
+    this.includeItemIds = const {},
     super.key,
   });
 
   final String tripId;
   final String checkId;
+
+  /// LOST items to ask about too (opened from Lost Mode, UC-06 2b).
+  final Set<String> includeItemIds;
 
   @override
   ConsumerState<ChecklistScreen> createState() => _ChecklistScreenState();
@@ -46,7 +50,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     }
     final tracked = [
       for (final i in items)
-        if (i.isTracked) i,
+        if (i.isTracked || widget.includeItemIds.contains(i.id)) i,
     ];
     final missing = _missing ??= check.isPending
         ? {
@@ -116,6 +120,7 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
           tripId: widget.tripId,
           checkId: widget.checkId,
           missingItemIds: missing,
+          includeItemIds: widget.includeItemIds,
         );
     ref
       ..invalidate(tripItemsProvider(widget.tripId))

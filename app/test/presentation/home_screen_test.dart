@@ -21,6 +21,9 @@ void main() {
       tripMapBuilderProvider.overrideWithValue(
         (path, pins, _) => Text('map ${path.length}'),
       ),
+      lostMapBuilderProvider.overrideWithValue(
+        (path, segment, pins) => const SizedBox.expand(),
+      ),
     ],
     child: const JhumkaApp(),
   );
@@ -45,6 +48,15 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(find.text('Past trips'), findsOneWidget);
+
+    // UC-06 from a past trip: its items, "I lost this", Lost Mode.
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I lost this').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find it'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(trip end)'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

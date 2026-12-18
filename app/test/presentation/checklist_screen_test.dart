@@ -11,6 +11,7 @@ import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/lost_mode_screen.dart';
+import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
 import '../helpers/fakes.dart';
 
@@ -40,6 +41,14 @@ void main() {
       ),
     ]);
     await repo.saveCheck(
+      Check.startFitcheck(
+        id: 'start',
+        tripId: 'trip-1',
+        itemIds: const ['jhumka', 'keys'],
+        at: t0,
+      ),
+    );
+    await repo.saveCheck(
       Check.departure(
         id: 'c1',
         tripId: 'trip-1',
@@ -52,11 +61,16 @@ void main() {
     );
   });
 
-  List<Override> overrides() => fakeAppOverrides(
-    clock: FakeClock(t0.add(const Duration(minutes: 15))),
-    repository: repo,
-    notifier: notifier,
-  );
+  List<Override> overrides() => [
+    ...fakeAppOverrides(
+      clock: FakeClock(t0.add(const Duration(minutes: 15))),
+      repository: repo,
+      notifier: notifier,
+    ),
+    lostMapBuilderProvider.overrideWithValue(
+      (path, segment, pins) => const SizedBox.shrink(),
+    ),
+  ];
 
   Future<void> pumpChecklist(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -101,7 +115,7 @@ void main() {
     await tester.tap(find.text('Find it'));
     await tester.pumpAndSettle();
     expect(find.byType(LostModeScreen), findsOneWidget);
-    expect(find.text('Finding silver jhumka'), findsOneWidget);
+    expect(find.textContaining('(left Shop Y, missing)'), findsOneWidget);
   });
 
   testWidgets('"Not now" leaves the item missing and closes the checklist', (
