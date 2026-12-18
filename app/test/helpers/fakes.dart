@@ -1,10 +1,19 @@
+import 'dart:async';
+
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/core/clock.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/json.dart';
+import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/entities/path_point.dart';
+import 'package:jhumka_gira_re/domain/ports/location_source.dart';
+import 'package:jhumka_gira_re/domain/ports/notifier.dart';
+import 'package:jhumka_gira_re/domain/ports/path_store.dart';
+import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 
@@ -64,10 +73,95 @@ class FakeRemoteRecords implements RemoteRecords {
   }
 }
 
+/// Location source driven by the test: set [access], [emit] fixes.
+class FakeLocationSource implements LocationSource {
+  FakeLocationSource({
+    this.access = LocationAccess.granted,
+    this.afterRequest = LocationAccess.granted,
+  });
+
+  LocationAccess access;
+  LocationAccess afterRequest;
+  int requests = 0;
+  bool settingsOpened = false;
+  final _controller = StreamController<PathPoint>.broadcast();
+
+  bool get listening => _controller.hasListener;
+
+  void emit(PathPoint fix) => _controller.add(fix);
+
+  @override
+  Future<LocationAccess> check() async => access;
+
+  @override
+  Future<LocationAccess> request() async {
+    requests++;
+    return access = afterRequest;
+  }
+
+  @override
+  Stream<PathPoint> positions() => _controller.stream;
+
+  @override
+  Future<void> openSettings() async => settingsOpened = true;
+}
+
+class FakeNotifier implements DeviceNotifier {
+  FakeNotifier({this.allowed = true});
+
+  bool allowed;
+  int permissionRequests = 0;
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return allowed;
+  }
+}
+
+/// Server path store with an [offline] switch; records every accepted point.
+class FakePathStore implements PathStore {
+  bool offline = false;
+  int calls = 0;
+  final received = <PathPoint>[];
+
+  /// Makes the next push fail with this code (once).
+  ErrorCode? failNext;
+  List<RejectedPoint> rejectNext = const [];
+
+  @override
+  Future<Result<PushResult>> pushPositions(
+    String tripId,
+    List<PathPoint> points,
+  ) async {
+    calls++;
+    if (offline) return Err.of(ErrorCode.networkOffline);
+    if (failNext case final code?) {
+      failNext = null;
+      return Err.of(code);
+    }
+    received.addAll(points);
+    final rejected = rejectNext;
+    rejectNext = const [];
+    return Ok((accepted: points.length - rejected.length, rejected: rejected));
+  }
+
+  @override
+  Future<Result<List<PathPoint>>> tripPath(
+    String tripId, {
+    DateTime? from,
+    DateTime? to,
+  }) async => Ok([...received]);
+}
+
 /// A container wired like the app in fake mode, with deterministic time/ids.
 ProviderContainer testContainer({
   required FakeClock clock,
   RecordTripRepository? repository,
+  LocationSource? location,
+  PositionBuffer? buffer,
+  PathStore? pathStore,
+  DeviceNotifier? notifier,
   List<Override> extra = const [],
 }) => ProviderContainer.test(
   retry: (_, _) => null,
@@ -78,6 +172,18 @@ ProviderContainer testContainer({
       repository ?? RecordTripRepository(MemoryLocalStore()),
     ),
     authGatewayProvider.overrideWithValue(const LocalOnlyAuthGateway()),
+    locationSourceProvider.overrideWithValue(location ?? FakeLocationSource()),
+    positionBufferProvider.overrideWithValue(buffer ?? MemoryPositionBuffer()),
+    pathStoreProvider.overrideWithValue(pathStore ?? FakePathStore()),
+    notifierProvider.overrideWithValue(notifier ?? FakeNotifier()),
     ...extra,
   ],
+);
+
+/// A fix [i] steps of ~11 m north of Connaught Place, [i] * 8 s after [t0].
+PathPoint walkFix(DateTime t0, int i, {double accuracy = 8}) => PathPoint(
+  lat: 28.6315 + i * 0.0001,
+  lng: 77.2167,
+  t: t0.add(Duration(seconds: i * 8)),
+  accuracy: accuracy,
 );

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:jhumka_gira_re/core/json.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -16,7 +17,9 @@ class SqfliteLocalStore implements LocalStore {
   static Future<SqfliteLocalStore> open({String name = 'jhumka.db'}) async {
     final db = await openDatabase(
       p.join(await getDatabasesPath(), name),
-      onOpen: (db) => db.execute('''
+      onOpen: (db) async {
+        await db.execute(SqflitePositionBuffer.createTable);
+        await db.execute('''
         CREATE TABLE IF NOT EXISTS records (
           type TEXT NOT NULL,
           id TEXT NOT NULL,
@@ -26,7 +29,8 @@ class SqfliteLocalStore implements LocalStore {
           remote INTEGER NOT NULL,
           rev INTEGER NOT NULL,
           PRIMARY KEY (type, id)
-        )'''),
+        )''');
+      },
     );
     return SqfliteLocalStore(db);
   }
