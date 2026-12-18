@@ -19,7 +19,7 @@
 | `aws sts get-caller-identity` | Works (IAM user, default region `ap-south-1`). | Sandbox deploy is attempted in `ap-south-1`. |
 | Bedrock Nova Lite in ap-south-1 | `amazon.nova-lite-v1:0` is INFERENCE_PROFILE-only here; profile `apac.amazon.nova-lite-v1:0` is ACTIVE. | `BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0`. |
 | `.env.local` | **Missing** (no `MAP_API_KEY`). | Map falls back to a key-less style; real Amazon Location style URL is built when the key is present. Logged in HANDOFF. |
-| Android devices | None connected; no AVD exists. System images android-35/36 x86_64 installed; WHPX acceleration usable. | An AVD may be created on D: for emulator runs; otherwise device tests are "Not executed". |
+| Android devices | None connected. Three existing AVDs under `D:\.androidvd` (first check missed them: `emulator -list-avds` needs `ANDROID_AVD_HOME`). WHPX acceleration usable. | Dedicated AVD `jgr_api35` (API 35) created on `D:ndroid-avd` in M2 for emulator runs. |
 | Disk | C: 37 GB free, D: 175 GB, E: 49 GB. | Emulator image goes on D:. |
 
 ## Milestones

@@ -20,14 +20,31 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
 | Operation | Type | Input | Output |
 |---|---|---|---|
 | `tagFitcheck` | mutation | `tripId: ID!`, `fitcheckPhotoKey: String!`, `itemPhotoKeys: [String]` (max 5) | `{ items: [{ name, category, description, wornOn, sourcePhotoIndexes, confidence }], skipped: [{ name, category }], modelId }` |
-| `pushPositions` | mutation | `tripId: ID!`, `points: AWSJSON!` (array of `{ lat, lng, t, accuracy }`) | `{ accepted, rejected: [{ index, code }] }` |
-| `getTripPath` | query | `tripId: ID!`, `from: AWSDateTime`, `to: AWSDateTime` | `{ points: [{ lat, lng, t, accuracy }] }` sorted by `t`, all pages, duplicates removed |
+| `pushPositions` | mutation | `tripId: ID!`, `points: AWSJSON!` (array of at most 1000 `{ lat, lng, t, accuracy }`) | `{ accepted, rejected: [{ index, code }] }` |
+| `getTripPath` | query | `tripId: ID!`, `from: AWSDateTime`, `to: AWSDateTime` (default: last 30 days to now) | `{ points: [{ lat, lng, t, accuracy }] }` sorted by `t`, duplicates removed, at most 10,000 points (100 pages) |
 | `findPlacesAlong` | query | `tripId: ID!`, `samplePoints: AWSJSON!` (array of `{ lat, lng }`, max 10), `radiusM: Int` | `{ places: [{ placeId, title, address, lat, lng, phone, categories }] }` deduped by `placeId` |
 | `deleteTripData` | mutation | `tripId: ID!` | counts of what was deleted (finalized in M8) |
 
 ### Field rules
-- `t` is an ISO-8601 UTC timestamp; `lat`/`lng` are WGS84 degrees; `accuracy` is metres (horizontal).
-- `tripId` must match `^[A-Za-z0-9-]{1,64}$` (it becomes part of the tracker DeviceId).
+- `t` is an ISO-8601 date-time (or epoch milliseconds); `lat`/`lng` are WGS84 degrees; `accuracy` is
+  metres (horizontal, 0 to 10,000,000). Points older than 30 days (the tracker's history) are rejected.
+- `tripId` must match `^[A-Za-z0-9-]{1,63}$`: the tracker DeviceId is `<sub>_<tripId>` and may be at
+  most 100 characters (a Cognito sub is 36).
+
+### pushPositions semantics (geo Lambda)
+- Identity comes only from `event.identity.sub`; `deviceId` / `userId` arguments are ignored (TC-06).
+- Valid points go to `BatchUpdateDevicePosition` in chunks of 10 (TC-05). Invalid or duplicate-time
+  points are `rejected` by index. If the service refuses a chunk as invalid, the chunk is re-sent one point
+  per request and only the points that still fail are rejected, so one bad point never fails the call.
+- A whole-call error envelope means: `RATE_LIMITED` / `NETWORK_OFFLINE` → transient, the client retries
+  with backoff; `FORBIDDEN` → configuration problem, retried with backoff; `VALIDATION_ERROR` → the
+  request itself is malformed, the client drops that batch from its upload queue (the points stay in
+  the on-device path).
+- Re-sent points that were already stored are removed by `getTripPath` (de-duplication by sample time).
+
+### Lambda event shape
+Amplify's `a.handler.function()` resolver passes `{ typeName, fieldName, arguments, identity, source,
+request, prev }` (no `info`); the geo handler routes on `fieldName`.
 - Photo keys must start with `fitchecks/` and the S3 object's `owner-sub` metadata must equal the
   caller's `sub`, otherwise FORBIDDEN.
 

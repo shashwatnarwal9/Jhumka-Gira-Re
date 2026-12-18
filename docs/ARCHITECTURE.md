@@ -88,9 +88,13 @@ See `diagrams/er.mmd`. Records: **Trip**, **Item**, **Check**, **LostCase** (fie
 
 ## 7. Position pipeline, offline and sync
 
-geolocator stream (high accuracy, distanceFilter 10 m, foreground notification) → drop accuracy > 50 m →
+Permissions on "Start" (visible screen): location (fine + coarse, rationale first) → notifications →
+foreground service. geolocator stream (high accuracy, distanceFilter 10 m, foreground notification) →
+drop accuracy > 50 m →
 draw immediately (NFR-1) → append to the sqflite buffer → flush every 15 s or 20 points via
-`pushPositions` → delete rows only after success → exponential backoff on failure (NFR-4, NFR-5). The
+`pushPositions` → rows leave the pending set only after success (uploaded rows stay as the local path
+cache) → exponential backoff on failure; a whole-call VALIDATION_ERROR drops the batch from the queue
+(NFR-4, NFR-5). Leftover points are flushed at app start. The
 Lambda chunks to the `BatchUpdateDevicePosition` limit and returns per-point errors. `getTripPath`
 de-duplicates by sample time, so a re-sent batch never shows twice.
 

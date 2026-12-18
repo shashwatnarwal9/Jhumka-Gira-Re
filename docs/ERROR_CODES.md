@@ -8,7 +8,7 @@ defined once in `app/lib/core/errors.dart`.
 |---|---|---|---|
 | AUTH_REQUIRED | API, app | Please sign in again. | Session expired: show the Authenticator. |
 | FORBIDDEN | Lambda | You don't have access to this. | Client bug or tampering; nothing to retry. |
-| VALIDATION_ERROR | Lambda, domain | Something in the request was not valid. | Fix input; for positions only the bad points are rejected. |
+| VALIDATION_ERROR | Lambda, domain | Something in the request was not valid. | Fix input. For positions only the bad points are rejected; a whole-call VALIDATION_ERROR (malformed request) is not retried. |
 | LOCATION_PERMISSION_DENIED | data (location) | Location permission is needed to record your path. | Show the rationale screen, ask again. |
 | LOCATION_PERMISSION_PERMANENTLY_DENIED | data (location) | Location is blocked. Enable it in Settings to track trips. | Offer "Open settings" on the next attempt. |
 | LOCATION_SERVICES_OFF | data (location) | Turn on location services to start tracking. | Ask the user to switch on device location. |
@@ -24,5 +24,5 @@ defined once in `app/lib/core/errors.dart`.
 | NOTIFICATION_PERMISSION_DENIED | data (notifier) | Notifications are off, so checks will appear in the app instead. | PENDING checks shown in-app; offer settings. |
 | NO_PATH_IN_WINDOW | application (Lost Mode) | No path was recorded in that time window. | Show the window times only; suggest answering pending checks. |
 | PLACES_UNAVAILABLE | Lambda, app | Couldn't load nearby places. Try again. | Keep the map; Retry button. |
-| NETWORK_OFFLINE | data | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. |
+| NETWORK_OFFLINE | data, Lambda | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. Lambdas also use it for transient service errors (retryable). |
 | RATE_LIMITED | Lambda (Bedrock/Location throttling) | Too many requests. Try again in a minute. | Back off and retry. |

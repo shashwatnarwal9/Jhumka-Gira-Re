@@ -19,7 +19,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart run tool/ensure_outputs.dart
-      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze
       - run: flutter test --coverage
       - run: dart run tool/coverage_gate.dart

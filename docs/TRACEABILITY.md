@@ -10,14 +10,14 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-1.2 | M1 | application/session_controller.dart, data/record_trip_repository.dart, data/sqflite_local_store.dart | TC-27 session_controller_test, record_trip_repository_test (clearLocal) | Partial |
 | FR-2.1 | M1 | domain/entities/trip.dart, application/trip_controller.dart, presentation/screens/home_screen.dart | TC-28 trip_controller_test (startTrip), home_screen_test | Partial |
 | FR-2.2 | M1 | domain/entities/trip.dart (Trip.start), application/trip_controller.dart | TC-01 (trip_test, trip_controller_test) | Implemented |
-| FR-2.3 | M1 | domain/entities/trip.dart, application/trip_controller.dart | TC-18 (trip_test), trip_controller_test (endTrip) | Partial |
+| FR-2.3 | M1, M2 | domain/entities/trip.dart, application/trip_controller.dart, application/tracking_controller.dart | TC-18, TC-31 | Implemented |
 | FR-2.4 | M8 | application/trip_controller.dart, presentation/screens/home_screen.dart | TBD (new TC) | Planned |
 | FR-2.5 | M8 | application/trip_controller.dart, amplify/functions/geo (deleteTripData) | TC-19 | Planned |
-| FR-3.1 | M2 | data/geolocator_location_source.dart, presentation/screens/permission_screen.dart | TC-02 | Planned |
-| FR-3.2 | M2 | data/geolocator_location_source.dart | TBD (new TC) | Planned |
-| FR-3.3 | M2 | application/tracking_controller.dart, presentation/widgets/trip_map.dart | TC-03 | Planned |
-| FR-3.4 | M2 | data/position_buffer.dart, application/tracking_controller.dart, amplify/functions/geo/logic.ts | TC-04, TC-05 | Planned |
-| FR-3.5 | M2 | data/replay_location_source.dart, assets/demo_traces/bazaar_walk.json | TBD (new TC) | Planned |
+| FR-3.1 | M2 | application/tracking_controller.dart, data/geolocator_location_source.dart, presentation/screens/permission_screen.dart | TC-02 (application + widget) | Implemented |
+| FR-3.2 | M2 | data/geolocator_location_source.dart (AndroidSettings foreground notification), AndroidManifest | TC-30 (emulator: FGS type location, notice posted) | Implemented |
+| FR-3.3 | M2 | domain/algorithms/geo_math.dart (isUsableFix), application/tracking_controller.dart, presentation/widgets/trip_map.dart | TC-03, TC-29 | Implemented |
+| FR-3.4 | M2 | data/position_buffer.dart, application/tracking_controller.dart, data/amplify_path_store.dart, amplify/functions/geo/logic.ts | TC-04, TC-05, TC-32 | Implemented |
+| FR-3.5 | M2 | data/replay_location_source.dart, assets/demo_traces/bazaar_walk.json, tool/make_demo_trace.dart | replay_location_source_test, TC-29 | Implemented |
 | FR-4.1 | M3 | application/fitcheck_controller.dart, data/amplify_photo_store.dart | TC-09 | Planned |
 | FR-4.2 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/algorithms/inventory_builder.dart | TC-07, TC-23 | Planned |
 | FR-4.3 | M3 | amplify/functions/tag-fitcheck/logic.ts, domain/entities/item_category.dart, presentation/screens/confirm_inventory_screen.dart | TC-22 | Planned |
@@ -44,13 +44,13 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 
 | Req. | Evidence (planned) | Status |
 |---|---|---|
-| NFR-1 | Path drawn from the local stream before upload (tracking_controller test) | Planned |
+| NFR-1 | tracking_controller_test "NFR-1 drawn before any upload"; TC-29 on emulator | Implemented |
 | NFR-2 | Tagging latency and notification delay measured in M8 | Planned |
 | NFR-3 | Lost Mode timing measured in M8 | Planned |
-| NFR-4 | distanceFilter 10 m, batch every 15 s / 20 points (tests), battery field test | Planned |
-| NFR-5 | TC-04, getTripPath de-duplication test | Planned |
-| NFR-6 | Tracking pill + Stop widget test; foreground notification config | Planned |
-| NFR-7 | Owner rules + locked `owner` field on all models (synth), TC-06, photo owner check test, IAM in backend.ts | Partial |
+| NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
+| NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
+| NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |
+| NFR-7 | Owner rules + locked `owner` field (synth), TC-06 (DeviceId from sub), tracker IAM limited to 2 actions on its ARN (synth); photo owner check (M3) | Partial |
 | NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M1: 100 %) | Implemented |
 | NFR-9 | Tap counts in DEMO_SCRIPT (M8) | Planned |
 | NFR-10 | minSdk 26; emulator run | Planned |
