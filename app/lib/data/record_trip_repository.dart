@@ -1,0 +1,123 @@
+import 'dart:async';
+
+import 'package:jhumka_gira_re/core/errors.dart';
+import 'package:jhumka_gira_re/core/json.dart';
+import 'package:jhumka_gira_re/core/logger.dart';
+import 'package:jhumka_gira_re/core/result.dart';
+import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/domain/entities/trip.dart';
+import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
+
+/// Server side of record sync. Methods throw [AppError] on failure.
+/// [create] must succeed when the record already exists (a retry after a lost
+/// response), so sync can never get stuck on a duplicate create.
+abstract interface class RemoteRecords {
+  Future<void> create(RecordType type, Json json);
+  Future<void> update(RecordType type, Json json);
+  Future<List<Json>> listAll(RecordType type);
+}
+
+/// Offline-first [TripRepository]: every write lands in [LocalStore] first;
+/// [sync] pushes dirty records to [RemoteRecords] (none = local-only mode).
+class RecordTripRepository implements TripRepository {
+  RecordTripRepository(this._local, {RemoteRecords? remote}) : _remote = remote;
+
+  final LocalStore _local;
+  final RemoteRecords? _remote;
+  Future<Result<void>>? _inFlight;
+  bool _again = false;
+
+  @override
+  Future<List<Trip>> trips() async {
+    final trips = [
+      for (final json in await _local.list(RecordType.trip))
+        Trip.fromJson(json),
+    ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return trips;
+  }
+
+  @override
+  Future<Trip?> activeTrip() async {
+    for (final trip in await trips()) {
+      if (trip.isActive) return trip;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> saveTrip(Trip trip) async {
+    await _local.putLocal(RecordType.trip, trip.toJson(), tripId: trip.id);
+    unawaited(sync());
+  }
+
+  /// One sync at a time; a request during a sync triggers one more pass so
+  /// records saved meanwhile are not left behind.
+  @override
+  Future<Result<void>> sync() {
+    if (_inFlight != null) {
+      _again = true;
+      return _inFlight!;
+    }
+    return _inFlight = _pushLoop().whenComplete(() => _inFlight = null);
+  }
+
+  Future<Result<void>> _pushLoop() async {
+    Result<void> result;
+    do {
+      _again = false;
+      result = await _push();
+    } while (_again && result.isOk);
+    return result;
+  }
+
+  Future<Result<void>> _push() async {
+    final remote = _remote;
+    if (remote == null) return const Ok(null);
+    final dirty = await _local.dirty()
+      ..sort((a, b) => a.type.index.compareTo(b.type.index));
+    for (final record in dirty) {
+      try {
+        if (record.remote) {
+          await remote.update(record.type, record.json);
+        } else {
+          await remote.create(record.type, record.json);
+        }
+        await _local.markSynced(record);
+      } on AppError catch (e) {
+        Log.info('sync.failed', {
+          'type': record.type.name,
+          'code': e.code.wire,
+        });
+        return Err(e);
+      }
+    }
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> refresh() async {
+    final pushed = await sync();
+    final remote = _remote;
+    if (pushed is Err<void> || remote == null) return pushed;
+    try {
+      for (final type in RecordType.values) {
+        for (final json in await remote.listAll(type)) {
+          await _local.putRemote(type, json, tripId: _tripIdOf(type, json));
+        }
+      }
+      return const Ok(null);
+    } on AppError catch (e) {
+      return Err(e);
+    }
+  }
+
+  @override
+  Future<bool> hasUnsyncedChanges() async =>
+      _remote != null && (await _local.dirty()).isNotEmpty;
+
+  @override
+  Future<void> clearLocal() => _local.clear();
+
+  static String _tripIdOf(RecordType type, Json json) =>
+      type == RecordType.trip ? json.str('id') : json.str('tripId');
+}
