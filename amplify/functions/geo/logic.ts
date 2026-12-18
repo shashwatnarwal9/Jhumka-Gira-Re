@@ -5,6 +5,17 @@ import {
   type DevicePositionUpdate,
   type LocationClient,
 } from '@aws-sdk/client-location';
+import {
+  AppError,
+  errorEnvelope,
+  isRecord,
+  parseAwsJson,
+  type ErrorCode,
+  type ErrorEnvelope,
+} from '../../shared/lambda';
+
+// Re-exported for the geo handler and tests.
+export { AppError, parseAwsJson, requireSub, type ErrorEnvelope } from '../../shared/lambda';
 
 /** BatchUpdateDevicePosition takes at most 10 updates per request. */
 export const MAX_BATCH = 10;
@@ -21,30 +32,6 @@ const TRIP_ID = /^[A-Za-z0-9-]{1,63}$/;
 const SUB_ID = /^[A-Za-z0-9-]{1,64}$/;
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-/** Wire error codes: identical to docs/ERROR_CODES.md and app/lib/core/errors.dart. */
-export type ErrorCode =
-  | 'AUTH_REQUIRED'
-  | 'FORBIDDEN'
-  | 'VALIDATION_ERROR'
-  | 'LOCATION_PERMISSION_DENIED'
-  | 'LOCATION_PERMISSION_PERMANENTLY_DENIED'
-  | 'LOCATION_SERVICES_OFF'
-  | 'TRIP_ALREADY_ACTIVE'
-  | 'TRIP_NOT_ACTIVE'
-  | 'ILLEGAL_STATE_TRANSITION'
-  | 'FITCHECK_ALREADY_TAKEN'
-  | 'TOO_MANY_PHOTOS'
-  | 'UPLOAD_FAILED'
-  | 'TAGGING_FAILED'
-  | 'TAGGING_INVALID_OUTPUT'
-  | 'NO_TRACKABLE_ITEMS'
-  | 'NOTIFICATION_PERMISSION_DENIED'
-  | 'NO_PATH_IN_WINDOW'
-  | 'PLACES_UNAVAILABLE'
-  | 'NETWORK_OFFLINE'
-  | 'RATE_LIMITED';
-
-export type ErrorEnvelope = { error: { code: ErrorCode; message: string } };
 export type PushResult = { accepted: number; rejected: { index: number; code: ErrorCode }[] };
 export type PathPoint = { lat: number; lng: number; t: string; accuracy: number | null };
 export type PathResult = { points: PathPoint[] };
@@ -56,15 +43,6 @@ export type GeoDeps = {
   log?: (fields: Record<string, unknown>) => void;
 };
 
-export class AppError extends Error {
-  constructor(
-    readonly code: ErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 /** AWS exception names and batch item codes that mean more than "retry later" (NETWORK_OFFLINE). */
 const AWS_CODES: Partial<Record<string, ErrorCode>> = {
   ThrottlingException: 'RATE_LIMITED',
@@ -75,14 +53,8 @@ const AWS_CODES: Partial<Record<string, ErrorCode>> = {
 };
 
 /** Our own AppError messages pass through; AWS messages and stack traces never do. */
-export const toEnvelope = (e: unknown): ErrorEnvelope => {
-  if (e instanceof AppError) return { error: { code: e.code, message: e.message } };
-  const code = AWS_CODES[e instanceof Error ? e.name : ''] ?? 'NETWORK_OFFLINE';
-  return { error: { code, message: 'Location service request failed.' } };
-};
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+export const toEnvelope = (e: unknown): ErrorEnvelope =>
+  errorEnvelope(e, 'Location service request failed.', 'NETWORK_OFFLINE', AWS_CODES);
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -100,14 +72,6 @@ const optionalDate = (v: unknown): Date | undefined => {
   return date;
 };
 
-export const requireSub = (identity: unknown): string => {
-  const sub = isRecord(identity) ? identity.sub : undefined;
-  if (typeof sub !== 'string' || sub === '') {
-    throw new AppError('AUTH_REQUIRED', 'Sign-in required.');
-  }
-  return sub;
-};
-
 /** Tracker DeviceId for (user, trip), built only from the verified sub; client IDs are never read. */
 export const deviceIdFor = (sub: string, tripId: unknown): string => {
   if (typeof tripId !== 'string' || !TRIP_ID.test(tripId)) {
@@ -118,16 +82,6 @@ export const deviceIdFor = (sub: string, tripId: unknown): string => {
     throw new AppError('VALIDATION_ERROR', 'Caller identity is not usable.');
   }
   return deviceId;
-};
-
-/** AWSJSON arrives either as a JSON string or already parsed. */
-export const parseAwsJson = (value: unknown): unknown => {
-  if (typeof value !== 'string') return value;
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    throw new AppError('VALIDATION_ERROR', 'Value is not valid JSON.');
-  }
 };
 
 /** A storable point, or undefined. [earliest]: older samples could never be read back. */
