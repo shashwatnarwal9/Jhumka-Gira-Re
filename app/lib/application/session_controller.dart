@@ -1,4 +1,5 @@
 import 'package:jhumka_gira_re/application/providers.dart';
+import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/result.dart';
@@ -14,13 +15,20 @@ class SessionController {
 
   Future<Result<void>> signOut({bool discardUnsynced = false}) async {
     final repo = _ref.read(tripRepositoryProvider);
+    final buffer = _ref.read(positionBufferProvider);
+    await _ref.read(trackingControllerProvider.notifier).stop();
     await repo.sync();
-    if (!discardUnsynced && await repo.hasUnsyncedChanges()) {
+    final unsynced =
+        await repo.hasUnsyncedChanges() || await buffer.pendingCount() > 0;
+    if (!discardUnsynced && unsynced) {
       return Err.of(ErrorCode.networkOffline, 'unsynced changes');
     }
     await repo.clearLocal();
+    await buffer.clear();
     await _ref.read(authGatewayProvider).signOut();
-    _ref.invalidate(tripControllerProvider);
+    _ref
+      ..invalidate(tripControllerProvider)
+      ..invalidate(trackingControllerProvider);
     return const Ok(null);
   }
 }

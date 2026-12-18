@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
+import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 
 import '../helpers/fakes.dart';
@@ -75,4 +77,47 @@ void main() {
     final again = await notifier.startTrip();
     expect(again.isOk, isTrue);
   });
+
+  test(
+    'TC-31 FR-2.3 endTrip stops tracking and stores the path distance',
+    () async {
+      final buffer = MemoryPositionBuffer();
+      final source = FakeLocationSource();
+      final c = testContainer(
+        clock: FakeClock(t0),
+        buffer: buffer,
+        location: source,
+      );
+      final notifier = c.read(tripControllerProvider.notifier);
+      await c.read(tripControllerProvider.future);
+      final trip = (await notifier.startTrip()).valueOrNull!;
+      await c.read(trackingControllerProvider.notifier).start(trip);
+      for (var i = 0; i < 3; i++) {
+        source.emit(walkFix(t0, i));
+        await pumpEventQueue();
+      }
+      final ended = (await notifier.endTrip()).valueOrNull!;
+      expect(ended.distanceM, closeTo(22.2, 0.5));
+      expect(source.listening, isFalse);
+      expect(c.read(trackingControllerProvider).tracking, isFalse);
+    },
+  );
+
+  test(
+    'TC-32 points left from a trip that ended offline are uploaded at startup',
+    () async {
+      final buffer = MemoryPositionBuffer();
+      final store = FakePathStore();
+      await buffer.append('old-trip', walkFix(t0, 0));
+      final c = testContainer(
+        clock: FakeClock(t0),
+        buffer: buffer,
+        pathStore: store,
+      );
+      await c.read(tripControllerProvider.future);
+      await pumpEventQueue();
+      expect(store.received, hasLength(1));
+      expect(await buffer.pendingCount(), 0);
+    },
+  );
 }

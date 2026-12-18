@@ -1,5 +1,9 @@
 import 'package:jhumka_gira_re/core/clock.dart';
 import 'package:jhumka_gira_re/domain/ports/auth_gateway.dart';
+import 'package:jhumka_gira_re/domain/ports/location_source.dart';
+import 'package:jhumka_gira_re/domain/ports/notifier.dart';
+import 'package:jhumka_gira_re/domain/ports/path_store.dart';
+import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
 import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -21,4 +25,20 @@ final tripRepositoryProvider = Provider<TripRepository>(
 
 final authGatewayProvider = Provider<AuthGateway>(
   (ref) => _unbound('authGatewayProvider'),
+);
+
+final locationSourceProvider = Provider<LocationSource>(
+  (ref) => _unbound('locationSourceProvider'),
+);
+
+final positionBufferProvider = Provider<PositionBuffer>(
+  (ref) => _unbound('positionBufferProvider'),
+);
+
+final pathStoreProvider = Provider<PathStore>(
+  (ref) => _unbound('pathStoreProvider'),
+);
+
+final notifierProvider = Provider<DeviceNotifier>(
+  (ref) => _unbound('notifierProvider'),
 );
