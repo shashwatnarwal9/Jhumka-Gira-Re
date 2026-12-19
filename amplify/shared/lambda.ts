@@ -19,7 +19,9 @@ export type ErrorCode =
   | 'NO_PATH_IN_WINDOW'
   | 'PLACES_UNAVAILABLE'
   | 'NETWORK_OFFLINE'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'FRIEND_CODE_UNKNOWN'
+  | 'NOT_FRIENDS';
 
 export type ErrorEnvelope = { error: { code: ErrorCode; message: string } };
 

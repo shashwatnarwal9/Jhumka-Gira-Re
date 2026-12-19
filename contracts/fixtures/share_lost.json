@@ -1,0 +1,95 @@
+{
+  "operation": "shareLost",
+  "event": {
+    "fieldName": "shareLost",
+    "identity": {
+      "sub": "11111111-aaaa-4bbb-8ccc-000000000001",
+      "username": "user-a"
+    },
+    "arguments": {
+      "friendId": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "snapshot": "{\"itemName\":\"silver jhumka, left ear\",\"windowStart\":\"2026-12-19T07:10:00.000Z\",\"windowEnd\":\"2026-12-19T07:40:00.000Z\",\"path\":[{\"lat\":28.6315,\"lng\":77.2146},{\"lat\":28.6329,\"lng\":77.2158},{\"lat\":28.6334,\"lng\":77.2166}],\"places\":[{\"placeId\":\"demo-shop-y\",\"title\":\"Shop Y\",\"address\":\"Block A, Connaught Place, New Delhi\",\"lat\":28.63342,\"lng\":77.21664,\"phone\":\"+91 11 2345 6789\",\"distanceM\":12,\"nearbyS\":1500,\"estimate\":0.62},{\"placeId\":\"stop:28.63150,77.21460\",\"title\":\"Unlisted stop\",\"address\":\"\",\"lat\":28.6315,\"lng\":77.2146,\"phone\":null,\"distanceM\":0,\"nearbyS\":600,\"estimate\":0.38}]}"
+    }
+  },
+  "eventObjectForm": {
+    "fieldName": "shareLost",
+    "identity": {
+      "sub": "11111111-aaaa-4bbb-8ccc-000000000001",
+      "username": "user-a"
+    },
+    "arguments": {
+      "friendId": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "snapshot": {
+        "itemName": "silver jhumka, left ear",
+        "windowStart": "2026-12-19T07:10:00.000Z",
+        "windowEnd": "2026-12-19T07:40:00.000Z",
+        "path": [
+          {
+            "lat": 28.6315,
+            "lng": 77.2146
+          },
+          {
+            "lat": 28.6329,
+            "lng": 77.2158
+          },
+          {
+            "lat": 28.6334,
+            "lng": 77.2166
+          }
+        ],
+        "places": [
+          {
+            "placeId": "demo-shop-y",
+            "title": "Shop Y",
+            "address": "Block A, Connaught Place, New Delhi",
+            "lat": 28.63342,
+            "lng": 77.21664,
+            "phone": "+91 11 2345 6789",
+            "distanceM": 12,
+            "nearbyS": 1500,
+            "estimate": 0.62
+          },
+          {
+            "placeId": "stop:28.63150,77.21460",
+            "title": "Unlisted stop",
+            "address": "",
+            "lat": 28.6315,
+            "lng": 77.2146,
+            "phone": null,
+            "distanceM": 0,
+            "nearbyS": 600,
+            "estimate": 0.38
+          }
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "PROFILE",
+      "name": "Riya",
+      "code": "K7Q2MX",
+      "sharing": false
+    },
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "FRIEND#22222222-bbbb-4ccc-8ddd-000000000002",
+      "state": "FRIENDS",
+      "name": "Asha",
+      "since": "2026-12-18T09:00:00.000Z"
+    }
+  ],
+  "result": {
+    "share": {
+      "id": "5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f"
+    }
+  },
+  "graphql": {
+    "data": {
+      "shareLost": "{\"share\":{\"id\":\"5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f\"}}"
+    }
+  }
+}

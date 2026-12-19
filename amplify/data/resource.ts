@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { ALLOWED_CATEGORIES } from '../shared/categories';
 import { geo } from '../functions/geo/resource';
+import { social } from '../functions/social/resource';
 import { tagFitcheck } from '../functions/tag-fitcheck/resource';
 
 /** Owners may read their `owner` field but never reassign it (no planting records in another account). */
@@ -136,6 +137,89 @@ export const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(tagFitcheck)),
+
+  // F9 (ADR-0011): friends, rounded positions, shared lost-item searches and their chat. Identity is
+  // the token's sub; the Lambda checks the friendship or share participation on every call.
+  getSocial: a
+    .query()
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  setProfile: a
+    .mutation()
+    .arguments({ name: a.string(), sharing: a.boolean() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  addFriend: a
+    .mutation()
+    .arguments({ code: a.string().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  acceptFriend: a
+    .mutation()
+    .arguments({ friendId: a.id().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  removeFriend: a
+    .mutation()
+    .arguments({ friendId: a.id().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  setPresence: a
+    .mutation()
+    .arguments({ lat: a.float().required(), lng: a.float().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  shareLost: a
+    .mutation()
+    .arguments({
+      friendId: a.id().required(),
+      tripId: a.id().required(),
+      snapshot: a.json().required(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  getShare: a
+    .query()
+    .arguments({ shareId: a.id().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  sendMessage: a
+    .mutation()
+    .arguments({ shareId: a.id().required(), text: a.string().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  endShare: a
+    .mutation()
+    .arguments({ shareId: a.id().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
+
+  // FR-2.5: the caller's own shared searches of a trip being deleted.
+  deleteTripShares: a
+    .mutation()
+    .arguments({ tripId: a.id().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(social)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
