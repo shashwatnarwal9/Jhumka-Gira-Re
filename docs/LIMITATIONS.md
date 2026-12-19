@@ -1,9 +1,67 @@
 # Limitations
 
-Collected during development; finalized in M8.
+Final list (M8). Each item says where it comes from and, where there is one, the way out.
 
-- Android only (ADR-0001); targetSdk 35 is fine for sideloading but Google Play now needs 36 (HANDOFF §5).
-- Tracker history is kept 30 days by Amazon Location (ADR-0003).
-- Replay demos show time-compressed stay durations (ADR-0006).
-- GPS accuracy in dense markets is 20-50 m; the 40 m stay radius plus the 75 m two-fix leave rule absorb
-  most jitter, but a very noisy fix stream can split or merge stays.
+## Not verified in this build
+- **No deployed backend.** The sandbox could not be deployed (the account has no CDK bootstrap stack;
+  HANDOFF §2), so no request reached AWS. The Lambdas are verified with Vitest and mocked AWS clients,
+  the IAM and schema with an offline CDK synth, the app with fakes and an Android 15 emulator. Real
+  sign-in, S3 uploads, Bedrock tagging, Amazon Location search, tracker history and trip deletion all
+  still need a first run against the sandbox (TEST_REPORT "Not executed").
+- **No physical phone and no field test.** Battery drain over 60 min (NFR-4), the departure notification
+  with the screen locked (NFR-2), airplane-mode gaps (NFR-5) and app-kill recovery were not measured.
+  The emulator listed the tracking notice as active but did not draw it in the shade.
+- **One emulator image only** (API 35). minSdk is 26 (Android 8.0), but no older Android was run
+  (NFR-10).
+- **No user study.** Tap counts (NFR-9) come from widget tests.
+
+## Platform and product
+- Android only (ADR-0001). targetSdk 35 is fine for sideloading; Google Play now needs 36 (HANDOFF §8).
+- Tracking runs in a foreground service while a trip is ACTIVE. If Android or the user kills the app, no
+  fixes are recorded until it is reopened, and a stay in that gap raises no check.
+- On Android 13+ a user can refuse notifications: tracking still runs with the in-app "Tracking on" pill
+  and the status-bar location icon, and checks appear in the app instead (BR-1, revised).
+- Email and password sign-in only (Cognito); no social sign-in, no account deletion screen.
+
+## Location and detection
+- GPS in dense markets is often 20-50 m off. The 40 m stay radius and the two-fix 75 m leave rule absorb
+  most jitter, but a very noisy stream can split or merge stays.
+- With the 10 m distance filter a still phone sends no fixes. The detectors count that silence as dwell
+  (up to 30 min in A4), so a trace that goes silent can make its last point a strong candidate
+  (DECISIONS #78).
+- Replay demos compress time (ADR-0006): at ×10 a 12-minute stay lasts about 72 s and no A3 stop of
+  3 min appears in the demo (DECISIONS #65).
+- The tracker keeps 30 days of history (ADR-0003). Lost Mode uses the phone's own path first and the
+  server copy only as a fallback, so an old trip on a new phone may have no path.
+
+## AI tagging
+- One AI call per trip (BR-3) on Amazon Nova Lite; it can miss items or name them loosely, which is why
+  the user confirms the list (BR-4) and can add items by hand.
+- Only the allowed categories are tracked (BR-10); clothing, footwear, phones and self-tracked devices
+  are skipped on purpose.
+- At most 20 taggings per user per day. The ledger listing sees the first 1000 entries of a user, and a
+  Lambda killed mid-call leaves that trip on manual entry (ADR-0010, `ponytail:` notes).
+
+## Places and the estimate
+- Place data comes from Amazon Location (Places v2). Small stalls may be missing or have no phone
+  number; a stop with no place within 60 m is listed as "Unlisted place where you stopped" with no
+  contact buttons.
+- The A4 percentage is a heuristic share of time-near-place weighted by e^(−d/40 m), labelled
+  "estimate". It is not a calibrated probability and was not validated on real losses.
+- WhatsApp links (`wa.me`) carry text only; photos cannot be attached. WhatsApp was not installed on the
+  emulator, so the hand-off is tested by unit and widget tests only.
+
+## Data and sync
+- Records are offline-first: changes queue on the phone and sync later. A record changed on two phones
+  at once keeps the last write at the server; a phone never overwrites its own unsynced change with the
+  server copy (ADR-0009).
+- Deleting a trip needs a connection (no queued deletions). Offline the trip stays listed and the user
+  retries. A record of another trip that can never sync blocks deletion until it is fixed (DECISIONS
+  #85, #91).
+- A deleted trip's ledger entry stays, without item names, so the daily tagging cap still counts it
+  (DECISIONS #81).
+
+## Cost
+- Usage is sized for the free tier or hackathon credits (NFR-11); actual AWS cost was not measured.
+  Places search is billed at the "Storage" rate because place names are stored in checks and lost
+  cases.

@@ -2,6 +2,21 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M8 Hardening and evidence
+- App: past trips show time, length, distance and stays (FR-2.4); "Delete trip" in an ended trip's
+  sheet behind a confirm dialog (FR-2.5): local points first, then the server path history and ledger
+  entry, the photos, the records (server, then local) and the trip's check notifications; refused for
+  ACTIVE trips; offline nothing on the server is touched and the trip stays listed.
+- Backend: `deleteTripData` in the geo Lambda (tracker history of the sub-derived DeviceId, ledger entry
+  overwritten without item names); IAM for it (BatchDeleteDevicePositionHistory, ledger PutObject,
+  prefix-conditioned ListBucket).
+- Fixes: map updates stop when the map's screen closes (found on the emulator); the items sheet no longer
+  pops the home route when swiped away during a deletion; past trip titles use local time.
+- Tests: TC-19 (Lambda, controller, repository), TC-20 offline part (generated schema), TC-39, TC-40;
+  TC-38 on the emulator now ends the trip, reads its row and deletes it.
+- Docs: final SRS statuses, TRACEABILITY with business rules, TEST_REPORT, DEMO_SCRIPT, LIMITATIONS,
+  REPORT_OUTLINE with the screenshot list, class diagram redrawn from the code, ADR-0010 amended.
+
 ## M7 Loss probability
 - App: A4 loss score in `candidatesAlong` (score = Σ dt · e^(−d/40 m), dt capped at 30 min, estimate =
   score / Σ score), replacing the interim order; stops with no place within 60 m listed as "Unlisted

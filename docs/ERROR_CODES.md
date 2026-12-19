@@ -24,5 +24,5 @@ defined once in `app/lib/core/errors.dart`.
 | NOTIFICATION_PERMISSION_DENIED | data (notifier) | Notifications are off, so checks will appear in the app instead. | PENDING checks shown in-app; offer settings. |
 | NO_PATH_IN_WINDOW | application (Lost Mode) | No path was recorded in that time window. | Show the window times only; suggest answering pending checks. |
 | PLACES_UNAVAILABLE | Lambda, app | Couldn't load nearby places. Try again. | Keep the map; Retry button. |
-| NETWORK_OFFLINE | data, Lambda | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. Lambdas also use it for transient service errors (retryable). |
+| NETWORK_OFFLINE | data, Lambda | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. Lambdas also use it for transient service errors (retryable). Deleting a trip is not queued: the sheet says "Couldn't delete this trip. Check your connection and try again." and the trip stays listed. |
 | RATE_LIMITED | Lambda (Bedrock/Location throttling, daily tagging cap) | Too many requests. Try again in a minute. | Back off and retry; the tagging slot is released, so "Try again" works. |

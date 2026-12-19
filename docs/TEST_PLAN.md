@@ -44,8 +44,8 @@
 | TC-16 | WhatsApp link strips non-digits and URL-encodes the message; no phone → button hidden | FR-7.2, FR-7.3 | domain + widget | M6 |
 | TC-17 | Stay rules: 9-min stay → no check; 12-min stay then leave → exactly one check and one notification; 40 m jitter → no leave; one fix beyond 75 m → no leave, two consecutive → leave | FR-5.1, FR-5.2, BR-9 | domain + application | M4 |
 | TC-18 | Illegal transitions (ENDED → ACTIVE, FOUND → MISSING) throw | §5.6 | domain | M1, M5 |
-| TC-19 | Delete trip removes photos, records and tracker history (mocked) | FR-2.5, BR-8 | Lambda + application | M8 |
-| TC-20 | User B cannot read user A's trip (integration) | BR-5 | integration | M8 |
+| TC-19 | Delete trip removes photos, records and tracker history (mocked); ACTIVE refused; offline or a failed step deletes nothing more and keeps the trip | FR-2.5, BR-8 | Lambda + application + data | M8 |
+| TC-20 | User B cannot read user A's trip (integration). Offline part (M8): the generated schema makes every model owner-only, `owner` read/delete only, custom operations signed-in only | BR-5 | integration; offline part: Vitest over the schema | M8 |
 | TC-21 | Architecture test fails on a forbidden import | NFR-8 | static | M0 |
 | TC-22 | Model output with t-shirt, jeans, sneakers, phone, AirPods, silver jhumka and keys → only the jhumka and keys kept; the rest in `skipped` | FR-4.3, BR-10 | Lambda | M3 |
 | TC-23 | The same watch appears in the fitcheck and in an item photo → one item with two source photos | FR-4.2 | domain + Lambda | M3 |
@@ -66,9 +66,11 @@
 | TC-34 | An item shows its source photo as a thumbnail; a manual item shows a placeholder | FR-4.6 | widget | M3 |
 | TC-36 | Emulator: replayed demo trip with DWELL_MINUTES=1 raises a named PENDING departure check and posts the notification; "All good" answers it via the notification action | FR-5.1-5.3 | integration (device) | M4 |
 | TC-37 | A6 on the shipped demo trace (replay speeds 1 and 10) names the stays Cafe X and Shop Y | FR-5.1, FR-5.2 | domain | M4 |
-| TC-38 | Emulator: replayed demo trip; Cafe X answered All good and Shop Y with the jhumka missing in the app; Lost Mode opens with the Cafe X → Shop Y window, a saved open LostCase and the item LOST; (M6) the demo places along the window are listed and a real Call opens the dialer; Found it resolves it | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | integration (device) | M5, M6 |
+| TC-38 | Emulator: replayed demo trip; Cafe X answered All good and Shop Y with the jhumka missing in the app; Lost Mode opens with the Cafe X → Shop Y window, a saved open LostCase and the item LOST; (M6) the demo places along the window are listed and a real Call opens the dialer; Found it resolves it; (M7) A4 estimates shown; (M8) Stop, the past trip row, Delete trip removes the records, points and photo files | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, FR-8.1, FR-2.4, FR-2.5, NFR-3 | integration (device) | M5-M8 |
 | TC-35 | AppSync error types: timeouts/throttling/internal failures are retryable (NETWORK_OFFLINE), never treated as a malformed request that drops data | FR-3.4, NFR-5 | data | M3 |
 | TC-32 | Upload robustness: leftover points flushed at app start; a whole-call VALIDATION_ERROR batch leaves the queue (kept locally) instead of blocking later uploads | FR-3.4, NFR-5 | application | M2 |
+| TC-39 | A past trip row shows time, length, distance and number of stays ("· 42 min · 1.2 km · 2 stays") | FR-2.4 | widget | M8 |
+| TC-40 | Delete trip asks first; Cancel keeps the trip; Delete removes it with "Trip deleted"; offline the trip stays and the user is told to retry; an ACTIVE trip's sheet has no Delete | FR-2.5, NFR-6 | widget | M8 |
 
 Test names carry the TC ID (e.g. `test('TC-03 discards a fix with 80 m accuracy', ...)`).
 

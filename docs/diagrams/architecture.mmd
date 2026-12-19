@@ -1,4 +1,4 @@
-%% Overall architecture (v1, M0)
+%% Overall architecture (v1, M0; geo → S3 ledger edge added in M8)
 flowchart LR
   subgraph Device[Android device]
     App[Flutter app<br/>presentation / application / domain / data]
@@ -13,6 +13,7 @@ flowchart LR
   AppSync --> TagFn[Lambda tag-fitcheck]
   AppSync --> GeoFn[Lambda geo<br/>pushPositions, getTripPath,<br/>findPlacesAlong, deleteTripData]
   TagFn --> Bedrock[Amazon Bedrock<br/>Nova Lite Converse]
-  TagFn --> S3
+  TagFn -- photos read, tagging-ledger --> S3
   GeoFn --> Tracker[Amazon Location Tracker]
   GeoFn --> Places[Amazon Location Places<br/>SearchNearby]
+  GeoFn -- deleteTripData<br/>ledger entry only --> S3

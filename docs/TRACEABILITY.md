@@ -11,8 +11,8 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-2.1 | M1, M3 | domain/entities/trip.dart, application/fitcheck_controller.dart (confirm), application/trip_controller.dart, presentation/screens/fitcheck_screen.dart, confirm_inventory_screen.dart | TC-28, fitcheck_controller_test (confirm), home_screen_test (3-tap start), TC-29 (emulator, full start flow) | Implemented |
 | FR-2.2 | M1 | domain/entities/trip.dart (Trip.start), application/trip_controller.dart | TC-01 (trip_test, trip_controller_test) | Implemented |
 | FR-2.3 | M1, M2 | domain/entities/trip.dart, application/trip_controller.dart, application/tracking_controller.dart | TC-18, TC-31 | Implemented |
-| FR-2.4 | M8 | application/trip_controller.dart, presentation/screens/home_screen.dart | TBD (new TC) | Planned |
-| FR-2.5 | M8 | application/trip_controller.dart, amplify/functions/geo (deleteTripData) | TC-19 | Planned |
+| FR-2.4 | M8 | presentation/screens/home_screen.dart (`_PastTripTile`, `distanceLabel`), application/trip_controller.dart (`tripChecksProvider`), domain/entities/trip.dart (`distanceM`) | TC-39 (home_screen_test), TC-38 (M8 run: the row on the emulator) | Implemented |
+| FR-2.5 | M8 | domain/entities/trip.dart (`canDelete`), application/trip_controller.dart (`deleteTrip`), data/record_trip_repository.dart (`deleteTrip`), data/amplify_records.dart, data/amplify_path_store.dart, data/amplify_photo_store.dart, data/sqflite_local_store.dart, presentation/widgets/trip_items_sheet.dart, amplify/functions/geo/delete.ts, amplify/data/resource.ts, amplify/backend.ts (IAM) | TC-19 (delete.test.ts, trip_controller_test, record_trip_repository_test), TC-40 (home_screen_test), trip_screen_test (no Delete on an ACTIVE trip), contract fixture `delete_trip_data.json`, TC-38 (M8 run: deleted on the emulator in local mode) | Implemented |
 | FR-3.1 | M2 | application/tracking_controller.dart, data/geolocator_location_source.dart, presentation/screens/permission_screen.dart | TC-02 (application + widget) | Implemented |
 | FR-3.2 | M2 | data/geolocator_location_source.dart (AndroidSettings foreground notification), AndroidManifest | TC-30 (emulator: FGS type location, notice posted) | Implemented |
 | FR-3.3 | M2 | domain/algorithms/geo_math.dart (isUsableFix), application/tracking_controller.dart, presentation/widgets/trip_map.dart | TC-03, TC-29 | Implemented |
@@ -49,11 +49,23 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | NFR-3 | TC-38: window shown 390-788 ms and demo places 705-1105 ms after Find it (emulator; window in four runs, places in three); real Amazon Location latency not measured | Partial |
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
-| NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |
-| NFR-7 | Owner rules + locked `owner` field (synth), TC-06 (DeviceId from sub), photo owner-sub check + identical not-available answer (Vitest), least-privilege IAM (synth dump); deletion in M8 | Partial |
-| NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M1: 100 %) | Implemented |
-| NFR-9 | home_screen_test (start trip in 3 taps; past trip → I lost this → Find it), lost_mode_screen_test (item → I lost this → Find it), TC-36 (All good in 1 tap); final review in M8 | Partial |
-| NFR-10 | minSdk 26; emulator run | Planned |
+| NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice), TC-19 and TC-40 (delete removes everything; refused for ACTIVE; offline keeps the trip) | Implemented |
+| NFR-7 | TC-20 offline part (resource.test.ts: every model owner-only, `owner` read/delete only, custom operations signed-in only), TC-06 (DeviceId from sub for push and delete), photo owner-sub check + identical not-available answer (Vitest), least-privilege IAM (synthesized templates, M8 deletion grants included); the two-user AppSync check is not executed | Partial |
+| NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M8: 99.0 %, 693/700), `flutter analyze` and eslint clean | Implemented |
+| NFR-9 | home_screen_test (start trip in 3 taps; past trip → I lost this → Find it), checklist_screen_test (notification → item → Save; All good), lost_mode_screen_test (item → I lost this → Find it), TC-36 (All good in 1 tap on the emulator) | Implemented |
+| NFR-10 | minSdk 26 (android/app/build.gradle.kts); device runs on one API 35 emulator (TC-29, TC-30, TC-36, TC-38); no physical device | Partial |
 | NFR-11 | photo_picker (1600 px, q75); TC-09 one AI call per trip + daily cap (Vitest); cost not measured | Partial |
-| NFR-12 | This matrix | Planned |
-| BR-1..BR-10 | See test cases referenced in docs/TEST_PLAN.md | Planned |
+| NFR-12 | This matrix: every FR row names its code and passing tests | Implemented |
+
+| Rule | Tests | Status |
+|---|---|---|
+| BR-1 | TC-02, TC-30, trip_screen_test (pill, notifications-off warning) | Revised (SRS §3.4) |
+| BR-2 | TC-01 | Implemented |
+| BR-3 | TC-09 (client and Lambda) | Implemented |
+| BR-4 | TC-33, fitcheck_controller_test (nothing saved before confirm) | Implemented |
+| BR-5 | TC-06, TC-20 offline part, photo owner-sub tests (tag-fitcheck logic.test.ts); two-user AppSync check not executed | Partial |
+| BR-6 | TC-10, TC-11, TC-12 | Implemented |
+| BR-7 | TC-16 (links open only on a tap), TC-38 (Call tapped on the emulator) | Implemented |
+| BR-8 | TC-19, TC-40, TC-38 (M8 run) | Implemented |
+| BR-9 | TC-17 | Implemented |
+| BR-10 | TC-22, contract_test (BR-10 third line) | Implemented |

@@ -30,3 +30,6 @@ flutter test && flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=R
 
 Without a deployed backend the app runs on in-memory fakes. To deploy your own sandbox see
 `docs/HANDOFF.md`; configuration is in `docs/CONFIG.md`.
+
+Status: milestones M0-M8 are done (`docs/PROGRESS.md`); what was tested and what was not is in
+`docs/TEST_REPORT.md`; the 2-minute demo is `docs/DEMO_SCRIPT.md`.
