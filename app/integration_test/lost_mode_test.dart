@@ -58,6 +58,8 @@ void main() {
         await pumpFor(tester, const Duration(seconds: 2));
       }
       debugPrint('PENDING_CHECK $place');
+      // The state can change between pumps: wait for the banner itself.
+      await pumpUntilFound(tester, find.text('Answer'));
     }
 
     await waitForPending('Cafe X');
