@@ -4,10 +4,11 @@
 
 ## Current state
 
-- **Current milestone:** M7 Loss probability (branch `m7-loss-probability`)
-- **Next:** M7 plan; A4 loss score in `candidatesAlong` (TDD, TC-14 and a worked example), unmatched
-  stops as candidates, "Estimate: N %" on the top 5 rows; TC-38 on the emulator again with the watcher
-  that repeats Back.
+- **Current milestone:** M8 Hardening and evidence (branch `m8-hardening`)
+- **Next:** M8 plan; FR-2.4 (past trip rows with distance and stays); FR-2.5 delete trip (geo Lambda
+  `deleteTripData` for tracker history and the ledger entry, photos and records from the app, local
+  data); TC-19, TC-20 offline part; final docs (DEMO_SCRIPT, LIMITATIONS, REPORT_OUTLINE, screenshot
+  list, class diagram, final TEST_REPORT / TRACEABILITY / SRS statuses, HANDOFF).
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -33,7 +34,7 @@
 | M4 Departure checks | Done | `m4-done` |
 | M5 Lost Mode | Done | `m5-done` |
 | M6 Places and contact | Done | `m6-done` |
-| M7 Loss probability | Planned | |
+| M7 Loss probability | Done | `m7-done` |
 | M8 Hardening and evidence | Planned | |
 
 ## Milestone entries
@@ -136,3 +137,15 @@
 - **Not verified:** real Amazon Location place search and its latency; WhatsApp on a device (not
   installed on the emulator); in run 3 two of the three Backs out of the Phone app were sent by hand.
 - **Decisions:** DECISIONS #67-74.
+
+### M7 Loss probability (2026-12-19)
+- **Built:** A4 loss score in `candidatesAlong` (Σ dt · e^(−d/40 m), dt capped at 30 min, estimate =
+  score / Σ), unlisted stops as candidates, "Estimate: N %" on the top 5 Lost Mode rows, estimate in the
+  LostCase snapshot (older snapshots show none).
+- **Requirements:** FR-8.1 Implemented; NFR-3 Partial (window 390-788 ms, demo places 705-1105 ms on the
+  emulator).
+- **Tests:** Flutter 272 passed (domain 99.0 %); Vitest 245 passed; synth OK; emulator TC-38: run 1
+  failed on a tap race in the test (fixed), run 2 passed with A4 estimates and no manual steps.
+- **Not verified:** A4 on real Amazon Location results (sandbox not deployed); unlisted stops on the
+  device (the sped-up demo has no stop of 3 min in fix time, DECISIONS #65).
+- **Decisions:** DECISIONS #75-80.
