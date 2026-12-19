@@ -252,50 +252,64 @@ class _Places extends ConsumerWidget {
   final LostModeArgs args;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(lostPlacesProvider(args))) {
-        AsyncData(value: final places) when places.isEmpty => const ListTile(
-          leading: Icon(Icons.storefront_outlined),
-          title: Text('No places found near this part of your path.'),
-        ),
-        AsyncData(value: final places) => ListView(
-          children: [
-            for (final c in places) _placeTile(context, ref, c),
-          ],
-        ),
-        AsyncError(:final error) => ListTile(
-          leading: const Icon(Icons.cloud_off),
-          title: Text(
-            (error is AppError ? error.code : ErrorCode.placesUnavailable)
-                .userMessage,
-          ),
-          trailing: TextButton(
-            onPressed: () => ref.invalidate(lostPlacesProvider(args)),
-            child: const Text('Retry'),
-          ),
-        ),
-        _ => const ListTile(
-          leading: SizedBox.square(
-            dimension: 24,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          title: Text('Finding places along this part of your path...'),
-        ),
-      };
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
+    lostPlacesProvider(args),
+  )) {
+    AsyncData(value: final places) when places.isEmpty => const ListTile(
+      leading: Icon(Icons.storefront_outlined),
+      title: Text('No places found near this part of your path.'),
+    ),
+    AsyncData(value: final places) => ListView(
+      children: [
+        for (final (i, c) in places.indexed)
+          // FR-8.1: the top 5 carry their A4 estimate (none on
+          // snapshots saved before A4, or with no time in the window).
+          _placeTile(context, ref, c, showEstimate: i < 5 && c.estimate > 0),
+      ],
+    ),
+    AsyncError(:final error) => ListTile(
+      leading: const Icon(Icons.cloud_off),
+      title: Text(
+        (error is AppError ? error.code : ErrorCode.placesUnavailable)
+            .userMessage,
+      ),
+      trailing: TextButton(
+        onPressed: () => ref.invalidate(lostPlacesProvider(args)),
+        child: const Text('Retry'),
+      ),
+    ),
+    _ => const ListTile(
+      leading: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+      title: Text('Finding places along this part of your path...'),
+    ),
+  };
 
-  Widget _placeTile(BuildContext context, WidgetRef ref, PlaceCandidate c) {
+  Widget _placeTile(
+    BuildContext context,
+    WidgetRef ref,
+    PlaceCandidate c, {
+    required bool showEstimate,
+  }) {
     final tel = c.place.telUri;
     final whatsApp = c.place.whatsAppUri(whatsAppMessage(state, c.place));
     final near = c.nearby.inMinutes >= 1
         ? '${c.nearby.inMinutes} min nearby'
         : 'passed by';
     return ListTile(
-      leading: const Icon(Icons.storefront_outlined),
+      leading: Icon(
+        c.place.isUnlistedStop
+            ? Icons.location_on_outlined
+            : Icons.storefront_outlined,
+      ),
       title: Text(c.place.title),
       subtitle: Text(
         [
           if (c.place.address.isNotEmpty) c.place.address,
           '${c.distanceM.round()} m from your path · $near',
+          if (showEstimate) 'Estimate: ${percent(c.estimate)}',
         ].join('\n'),
       ),
       trailing: Row(
@@ -327,6 +341,10 @@ class _Places extends ConsumerWidget {
     }
   }
 }
+
+/// FR-8.1: an A4 estimate as a whole percentage, "<1 %" when it rounds to 0.
+String percent(double share) =>
+    share < 0.005 ? '<1 %' : '${(share * 100).round()} %';
 
 /// FR-7.3: names the item, the place, the date and the window.
 String whatsAppMessage(LostModeState s, Place place) {

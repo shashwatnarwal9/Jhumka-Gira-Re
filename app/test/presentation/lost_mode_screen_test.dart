@@ -8,6 +8,7 @@ import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/algorithms/place_candidates.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
@@ -308,12 +309,17 @@ void main() {
     final stall = place('Bangle Stand', 100, 30);
 
     testWidgets('FR-7.1 places show distance from the path and time nearby, '
-        'longest stay first', (tester) async {
+        'in A4 order with the silent end of the trace as an unlisted stop', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       places = FakePlaceSearch([stall, cafe]);
       await pumpLostMode(tester);
       expect(
-        find.text(
-          'Cafe X, Connaught Place\n20 m from your path · 22 min nearby',
+        find.textContaining(
+          'Cafe X, Connaught Place\n20 m from your path · 22 min nearby\n'
+          'Estimate: ',
         ),
         findsOneWidget,
       );
@@ -321,9 +327,23 @@ void main() {
         find.textContaining('from your path · 2 min nearby'),
         findsOneWidget,
       );
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top(unlistedStopTitle), lessThan(top('Cafe X')));
+      expect(top('Cafe X'), lessThan(top('Bangle Stand')));
+    });
+
+    testWidgets('FR-8.1 the top 5 rows show their estimate, the sixth does '
+        'not', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      places = FakePlaceSearch([
+        for (var x = 50.0; x < 600; x += 100) place('Shop $x', x, 10),
+      ]);
+      await pumpLostMode(tester);
+      expect(find.byType(ListTile), findsAtLeastNWidgets(6));
       expect(
-        tester.getTopLeft(find.text('Cafe X')).dy,
-        lessThan(tester.getTopLeft(find.text('Bangle Stand')).dy),
+        find.textContaining(RegExp(r'Estimate: (\d+|<1) %')),
+        findsNWidgets(5),
       );
     });
 
@@ -366,7 +386,58 @@ void main() {
       expect(flaky.calls, 2);
     });
 
-    testWidgets('no places nearby says so', (tester) async {
+    testWidgets('a snapshot saved before A4 shows no estimates', (
+      tester,
+    ) async {
+      places = FakePlaceSearch([stall, cafe]);
+      await pumpLostMode(tester);
+      final open = (await repo.lostCases('t1')).single;
+      await repo.saveLostCase(
+        open
+            .withCandidates([
+              for (final json in open.candidates) {...json}..remove('estimate'),
+            ])
+            .resolve(LostOutcome.notFound, min(61)),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await pumpLostMode(tester);
+      expect(find.text('Cafe X'), findsOneWidget);
+      expect(find.textContaining('Estimate: '), findsNothing);
+    });
+
+    test(
+      'estimates read as whole percentages, "<1 %" when they round to 0',
+      () {
+        expect(
+          [percent(0.4249), percent(0.005), percent(0.0049)],
+          [
+            '42 %',
+            '1 %',
+            '<1 %',
+          ],
+        );
+      },
+    );
+
+    testWidgets('no listed places: the stops are still listed, without Call '
+        'or WhatsApp', (tester) async {
+      places = const FakePlaceSearch([]);
+      await pumpLostMode(tester);
+      expect(find.text(unlistedStopTitle), findsNWidgets(2));
+      expect(find.byTooltip('Call'), findsNothing);
+      expect(find.byTooltip('WhatsApp'), findsNothing);
+    });
+
+    testWidgets('no places and no stops nearby says so', (tester) async {
+      // Missing at 4 min: the window is the first walk, with no stop in it.
+      await repo.saveCheck(
+        departure('Kiosk', 4).answer(
+          presentItemIds: const ['keys'],
+          missingItemIds: const ['jhumka'],
+          at: min(5),
+          via: AnsweredVia.app,
+        ),
+      );
       places = const FakePlaceSearch([]);
       await pumpLostMode(tester);
       expect(

@@ -1,7 +1,8 @@
-// M5/M6 exit check on a device: a replayed trip; the Cafe X check is answered
+// M5-M7 exit check on a device: a replayed trip; the Cafe X check is answered
 // "All good" in the app, the Shop Y check with the jhumka missing; Lost Mode
 // opens with the window between the two departures on the real map and the
-// (demo) places along it; a watcher presses a real Call button (adb tap).
+// (demo) places along it, ranked by A4; a watcher presses a real Call button
+// (adb tap).
 //
 //   adb uninstall com.jhumkagirare.jhumka_gira_re   # fresh trip database
 //   flutter test integration_test/lost_mode_test.dart -d <device> \
@@ -89,6 +90,8 @@ void main() {
     debugPrint('PLACES_MS ${shown.elapsedMilliseconds}');
     expect(find.text('Shop Y'), findsOneWidget);
     expect(find.textContaining('(left Cafe X, all good)'), findsOneWidget);
+    // FR-8.1: A4 ranks them; the top rows carry an estimate.
+    expect(find.textContaining('Estimate: '), findsWidgets);
 
     final tripId = departure().tripId!;
     final repo = container.read(tripRepositoryProvider);
@@ -98,6 +101,12 @@ void main() {
       tripId,
     )).firstWhere((i) => i.id == lostCase.itemId);
     expect(jhumka.status, ItemStatus.lost);
+    for (final c in lostCase.candidates) {
+      debugPrint(
+        'CANDIDATE ${c['title']} ${c['distanceM']} m ${c['nearbyS']} s '
+        '${c['estimate']}',
+      );
+    }
     debugPrint(
       'LOST_MODE_SHOWN ${lostCase.windowStart}..${lostCase.windowEnd}',
     );
