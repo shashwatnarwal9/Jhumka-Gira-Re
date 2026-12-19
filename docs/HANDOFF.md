@@ -16,6 +16,9 @@ tests, coverage gate, tsc, eslint, prettier, vitest and the offline synth.)
 
 ## 2. Bootstrap the AWS region once, then deploy the sandbox
 
+**Done on 2026-12-19** (bootstrap and first deploy; TEST_REPORT "Sandbox deployment"). Run
+`npm run sandbox` again after backend changes; `npx ampx sandbox delete` removes it all.
+
 `ap-south-1` (and every other region checked) has no `CDKToolkit` stack, so `npx ampx sandbox` cannot
 deploy. As an admin of the account, either open the Amplify console when the sandbox prompts, or run:
 
@@ -30,6 +33,13 @@ chat; on demand, so it costs nothing while idle). With the real backend the demo
 are gone: two accounts on two phones add each other by friend code (§10).
 
 ## 3. First real tagging call (after the sandbox deploy)
+
+- **Blocker found on 2026-12-19: the account's Bedrock quotas are 0** in ap-south-1 (Nova Lite tokens
+  per day, tokens per minute and requests per minute; every other model too), so every tagging call
+  fails with ThrottlingException. In the console: Service Quotas → Amazon Bedrock → "Cross-region model
+  inference tokens per minute for Amazon Nova Lite" → Request increase; the non-adjustable ones
+  (requests per minute, tokens per day) need an AWS Support case ("Service limit increase", Bedrock,
+  ap-south-1, Nova Lite). Until then the app falls back to adding items by hand (FR-4.4).
 
 - Amazon models on Bedrock may need **model access** enabled once in the Bedrock console
   (ap-south-1, Amazon Nova Lite) before the first call.

@@ -218,6 +218,16 @@ switching off is still not shown" was written first and failed (1 failed of 47);
 the friend's sharing flag when reading; the contract fixture gained the friends' profile rows (Kabir
 sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed (the run above).
 
+### Sandbox deployment (2026-12-19, approved by the owner)
+
+| Command (in) | Result |
+|---|---|
+| `npx aws-cdk@latest bootstrap aws://<account>/ap-south-1` (root) | `CDKToolkit` created; environment bootstrapped |
+| `npm run sandbox` (root) | deployed in 337 s; AppSync endpoint in ap-south-1; `app/lib/amplify_outputs.dart` written (git-ignored) |
+| `aws lambda invoke` on the deployed social Lambda (three events) | `getSocial` for a new identity → `{"profile":null,"friends":[],"shares":[]}` (table, env and IAM work); no identity → AUTH_REQUIRED; `getShare` of a search not shared with the caller → FORBIDDEN |
+| `aws bedrock-runtime converse` with `apac.amazon.nova-lite-v1:0` (one 5-token request) | ThrottlingException "Too many tokens per day". Service Quotas in ap-south-1: Nova Lite cross-region requests per minute 0 (not adjustable), tokens per minute 0, tokens per day 0; no Bedrock model in the region has a non-zero daily token quota. Tagging cannot run until AWS raises it (HANDOFF §3) |
+| `flutter analyze`, `flutter build apk --debug` (app, with the real `amplify_outputs.dart`) | No issues found; APK built |
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -279,7 +289,7 @@ sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed 
 
 | What | Reason |
 |---|---|
-| `npx ampx sandbox --once` (sandbox deploy) | The AWS account has no CDK bootstrap stack in ap-south-1 (or any region checked). Bootstrapping is an admin-level account change outside the brief's resource list; see `docs/HANDOFF.md` §2. Offline `npm run synth` used instead. |
+| `npx ampx sandbox --once` (sandbox deploy) | Done on 2026-12-19 after the owner approved the bootstrap (see "Sandbox deployment"). The rows below that need the app on a phone against the sandbox are still not executed: no phone was connected. |
 | CI on GitHub Actions after the lockfile fix | The first push's run failed; the fresh-clone replay (Housekeeping) found the cause and the fix passes there. The run after the next push has not been seen here (private repository, no GitHub CLI on this machine). |
 | Device / emulator runs (M0, M1) | No emulator was set up before M2. |
 | Field test (real walk, locked screen, airplane mode, battery) | Needs a physical phone outdoors; see TEST_PLAN checklist. |
