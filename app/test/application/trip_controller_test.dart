@@ -6,6 +6,7 @@ import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
@@ -130,6 +131,7 @@ void main() {
     late FakePathStore server;
     late FakePhotoStore photos;
     late FakeRemoteRecords remote;
+    late FakeNotifier notes;
     late RecordTripRepository repo;
     late MemoryPositionBuffer buffer;
     late ProviderContainer c;
@@ -145,6 +147,7 @@ void main() {
       server = FakePathStore();
       photos = FakePhotoStore();
       remote = FakeRemoteRecords();
+      notes = FakeNotifier();
       repo = RecordTripRepository(MemoryLocalStore(), remote: remote);
       buffer = MemoryPositionBuffer();
       c = testContainer(
@@ -153,6 +156,7 @@ void main() {
         buffer: buffer,
         pathStore: server,
         photos: photos,
+        notifier: notes,
       );
       addTearDown(c.dispose);
       await c.read(tripControllerProvider.future);
@@ -183,6 +187,18 @@ void main() {
         'and local path; other trips stay', () async {
       await endedTrip('kept');
       await endedTrip('gone');
+      // Its unanswered departure check still has a notification up.
+      await repo.saveCheck(
+        Check.departure(
+          id: 'gone-stay',
+          tripId: 'gone',
+          lat: 28.6315,
+          lng: 77.2167,
+          arrivedAt: t0,
+          departedAt: t0.add(const Duration(minutes: 15)),
+          placeName: 'Cafe X',
+        ),
+      );
       expect(onServer('gone'), isTrue);
 
       final result = await notifier().deleteTrip('gone');
@@ -197,6 +213,7 @@ void main() {
       expect(await repo.items('gone'), isEmpty);
       expect(await repo.checks('gone'), isEmpty);
       expect(await buffer.path('gone'), isEmpty);
+      expect(notes.cancelled, ['gone-stay']);
       expect(history(), ['kept']);
       expect(onServer('kept'), isTrue);
       expect(await buffer.path('kept'), isNotEmpty);

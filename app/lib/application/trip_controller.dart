@@ -110,7 +110,8 @@ class TripController extends AsyncNotifier<TripState> {
   /// FR-2.5 (BR-8): deletes an ENDED trip from the phone and the server.
   /// Its local points go first, so no later upload can bring the path back;
   /// then the server path history, the photos and the records. A failure
-  /// stops there and leaves the trip listed for a retry.
+  /// stops there and leaves the trip listed for a retry. Last, notifications
+  /// of its unanswered checks are taken down (they name the places).
   Future<Result<void>> deleteTrip(String tripId) async {
     final repo = ref.read(tripRepositoryProvider);
     final trip = (await repo.trips()).where((t) => t.id == tripId).firstOrNull;
@@ -121,6 +122,10 @@ class TripController extends AsyncNotifier<TripState> {
         'End the trip before deleting it.',
       );
     }
+    final pending = [
+      for (final c in await repo.checks(tripId))
+        if (c.isPending) c.id,
+    ];
     await ref.read(positionBufferProvider).deleteTrip(tripId);
     final history = await ref.read(pathStoreProvider).deleteTripData(tripId);
     if (history case Err()) return history;
@@ -131,6 +136,9 @@ class TripController extends AsyncNotifier<TripState> {
     }
     final records = await repo.deleteTrip(tripId);
     if (records case Err()) return records;
+    for (final checkId in pending) {
+      await ref.read(notifierProvider).cancelDepartureCheck(checkId);
+    }
     state = AsyncData(await _load());
     return const Ok(null);
   }
