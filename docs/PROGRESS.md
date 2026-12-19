@@ -4,10 +4,10 @@
 
 ## Current state
 
-- **Current milestone:** M5 Lost Mode (branch `m5-lost-mode`)
-- **Next:** M5 plan; A2 lost window and A3 stop detection (TDD); LostCase entity and resolution;
-  LostModeController (window, highlighted segment, local path with server fallback, pending-check hint);
-  Lost Mode screen; "I lost this" from the trip screen and checklist.
+- **Current milestone:** M6 Places and contact (branch `m6-places-contact`)
+- **Next:** M6 plan; A5 place sampling (TDD); places along the window in Lost Mode (FakePlaceSearch /
+  findPlacesAlong), PLACES_UNAVAILABLE with retry; Call (`tel:`) and WhatsApp (`wa.me`) buttons; LostCase
+  candidates snapshot; TC-15 (UI side), TC-16.
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -19,7 +19,7 @@
 | `aws sts get-caller-identity` | Works (IAM user, default region `ap-south-1`). | Sandbox deploy is attempted in `ap-south-1`. |
 | Bedrock Nova Lite in ap-south-1 | `amazon.nova-lite-v1:0` is INFERENCE_PROFILE-only here; profile `apac.amazon.nova-lite-v1:0` is ACTIVE. | `BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0`. |
 | `.env.local` | **Missing** (no `MAP_API_KEY`). | Map falls back to a key-less style; real Amazon Location style URL is built when the key is present. Logged in HANDOFF. |
-| Android devices | None connected. Three existing AVDs under `D:\.androidvd` (first check missed them: `emulator -list-avds` needs `ANDROID_AVD_HOME`). WHPX acceleration usable. | Dedicated AVD `jgr_api35` (API 35) created on `D:ndroid-avd` in M2 for emulator runs. |
+| Android devices | None connected. Three existing AVDs under `D:\.android\avd` (first check missed them: `emulator -list-avds` needs `ANDROID_AVD_HOME`). WHPX acceleration usable. | Dedicated AVD `jgr_api35` (API 35) created on `D:\android-avd` in M2 for emulator runs. |
 | Disk | C: 37 GB free, D: 175 GB, E: 49 GB. | Emulator image goes on D:. |
 
 ## Milestones
@@ -31,7 +31,7 @@
 | M2 Live tracking | Done | `m2-done` |
 | M3 Fitcheck and tagging | Done | `m3-done` |
 | M4 Departure checks | Done | `m4-done` |
-| M5 Lost Mode | Planned | |
+| M5 Lost Mode | Done | `m5-done` |
 | M6 Places and contact | Planned | |
 | M7 Loss probability | Planned | |
 | M8 Hardening and evidence | Planned | |
@@ -110,3 +110,16 @@
 - **Not verified:** real Places search results (sandbox not deployed), locked-screen timing, OEM battery
   killers.
 - **Decisions:** DECISIONS #46-58.
+
+### M5 Lost Mode (2026-12-19)
+- **Built:** A2 lost window, A3 stop detection (stay points, medoid shared with A6), LostCase entity and
+  repository, LostModeController (one open case per item, item LOST, window recomputed on new evidence,
+  local path with server fallback, resolve FOUND / NOT_FOUND), Lost Mode screen (header, grey path with
+  the red window segment, stop chips and pins, pending-check hint asking about the lost item, no-path
+  banner), "I lost this" from the trip screen and past trips.
+- **Requirements:** FR-6.1-6.3, FR-5.5, FR-4.6 Implemented; NFR-3 Partial (window 390 ms on the
+  emulator; places in M6); NFR-9 Partial (final review in M8).
+- **Tests:** Flutter 237 passed (domain 97.5 %); Vitest 245 passed; synth OK; emulator TC-38 passed twice
+  after one unexplained first-run failure.
+- **Not verified:** the server-path fallback against AWS; stop chips in the sped-up demo.
+- **Decisions:** DECISIONS #59-66.

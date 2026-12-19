@@ -2,6 +2,16 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M5 Lost Mode
+- App: A2 lost window (evidence = start fitcheck + answered checks; pending checks inside the window
+  reported), A3 stop detection (stay points with a jitter skip; medoid shared with A6), LostCase entity
+  and repository; LostModeController (one open case per item, item LOST, window recomputed when the
+  evidence changes, local path with server fallback, resolve FOUND / NOT_FOUND); Lost Mode screen (header
+  naming both checks, grey path with the window highlighted in red and fitted, stop chips and pins,
+  pending-check hint that asks about the lost item, no-path banner, resolve buttons); "I lost this" from
+  the trip screen's items and from past trips, with confirmation.
+- Tests: TC-10, TC-11, TC-12, TC-13, TC-18 (LostCase), Lost Mode widget tests, TC-38 (emulator).
+
 ## M4 Departure checks
 - Backend: `findPlacesAlong` in the geo Lambda (Places v2 SearchNearby with contacts, stored-use terms,
   parallel searches, dedupe, error mapping) and its IAM.

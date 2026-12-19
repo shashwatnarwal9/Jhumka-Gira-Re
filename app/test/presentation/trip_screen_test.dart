@@ -86,6 +86,17 @@ void main() {
     return source;
   }
 
+  testWidgets('UC-06 tapping an item opens the items sheet with I lost this', (
+    tester,
+  ) async {
+    await pumpTripScreen(tester);
+    await tester.tap(find.text('silver jhumka'));
+    await tester.pumpAndSettle();
+    expect(find.text('With me'), findsOneWidget);
+    expect(find.text('I lost this'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('NFR-6 shows the Tracking on pill, the map and Stop', (
     tester,
   ) async {

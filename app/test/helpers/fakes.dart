@@ -201,7 +201,7 @@ class FakePathStore implements PathStore {
     String tripId, {
     DateTime? from,
     DateTime? to,
-  }) async => Ok([...received]);
+  }) async => offline ? Err.of(ErrorCode.networkOffline) : Ok([...received]);
 }
 
 /// Records uploads; [failOn] makes the upload of that file name fail.

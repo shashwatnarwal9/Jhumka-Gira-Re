@@ -199,3 +199,34 @@ Format: **decision** - options considered - reason.
 58. **Settings ranges**: dwell 1-60 min (slider 1-30), leave distance 50-300 m (slider 50-200); corrupt
     stored values fall back to the defaults; changes apply from the next trip; defaults come from
     `DWELL_MINUTES` / `LEAVE_DISTANCE_M`.
+59. **A3 is stay-point detection** (Li et al. 2008), not the running-centroid clustering first drafted in
+    the M5 plan. The centroid version failed TC-13: its centre drifted 30 m along the walk, and a 2-min
+    pause plus the walk through a 100 m-wide cluster passed as a 3-min stop. Now a cluster is the run of
+    points within 50 m of its first point; if it is not a stop, the next point anchors a new try. One
+    stray point between two in-radius points is skipped (GPS jitter). The centre is the dwell-weighted
+    medoid, moved to `geo_math.weightedMedoid` and shared with A6.
+60. **Lost Mode reads this phone's path first, the server second** (the UC-06 draft had the reverse).
+    The local buffer also holds points not uploaded yet and needs no network. `getTripPath` is used when
+    the phone has no path (e.g. after a reinstall). With neither, the NO_PATH_IN_WINDOW banner shows and
+    the window times still apply. ponytail: a partial local path is not merged with the server copy; add
+    that when trips can span devices.
+61. **One LostCase per item, reused.** Opening Lost Mode reuses the item's newest case and opens a new one
+    only when there is none. The case's window is saved again only when its evidence (last-present /
+    first-missing check ids) changes. Otherwise an active trip's moving "now" end would save on every
+    visit. A resolved case is shown read-only.
+62. **NOT_FOUND keeps the item LOST; FOUND sets FOUND** (§5.6 has no way back to WITH_ME). Per that state
+    machine, a FOUND item is no longer on departure checklists.
+63. **Answering an older pending check from Lost Mode asks about the LOST item too** (UC-06 2b). The
+    checklist takes `includeItemIds`, so the answer can record the item present or missing and A2 can
+    narrow the window. The item's status is not changed. Ordinary checks never list LOST items, so a check
+    raised after the loss cannot record a stale "present".
+64. **"I lost this" asks for confirmation** in the items sheet: opening Lost Mode sets the item LOST, which
+    cannot be undone. The checklist's missing-item offer ("Find it") already is that confirmation.
+65. **A3 keeps its fixed 3 min under replay.** At REPLAY_SPEED=10 the demo trace's 15-min Shop Y stay is
+    90 s of fix time, so the sped-up demo shows no stop chips (unit and widget tests cover stops).
+    Scaling A3 by the replay speed would put a demo concern into the domain.
+66. **Self-review for M5** (no workflow tool in this session). Traced: two screens opening the same case
+    (one shared autoDispose family instance, one build), answering from Lost Mode while marking another
+    item missing (a second Lost Mode screen; the first one recomputes on return), "All good" quick
+    answers (they never include LOST items), and `ref` use after async gaps. No new defects; the A3 rework
+    (#59) came from the red tests.

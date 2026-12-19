@@ -6,4 +6,5 @@ stateDiagram-v2
   MISSING --> LOST: user starts Lost Mode
   WITH_ME --> LOST: "I lost this" directly
   LOST --> FOUND: lost case resolved FOUND
+  note right of LOST: resolved NOT_FOUND keeps LOST
   note right of FOUND: FOUND -> MISSING is illegal (TC-18)

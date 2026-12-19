@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +7,9 @@ import 'package:jhumka_gira_re/core/config.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
-/// What a map pin stands for (FR-5.7): the trip start, or a stay's check.
-enum PinKind { start, pending, allGood, missing }
+/// What a map pin stands for (FR-5.7): the trip start, a stay's check, or a
+/// stop inside a lost window (A3).
+enum PinKind { start, pending, allGood, missing, stop }
 
 typedef MapPin = ({String id, double lat, double lng, PinKind kind});
 
@@ -26,21 +28,44 @@ final tripMapBuilderProvider = Provider<TripMapBuilder>(
           TripMap(path: path, pins: pins, onPinTap: onPinTap),
 );
 
+typedef LostMapBuilder =
+    Widget Function(
+      List<PathPoint> path,
+      List<PathPoint> segment,
+      List<MapPin> pins,
+    );
+
+/// Builds the Lost Mode map (FR-6.2); overridden in widget tests.
+final lostMapBuilderProvider = Provider<LostMapBuilder>(
+  (ref) =>
+      (path, segment, pins) => TripMap(
+        path: path,
+        pins: pins,
+        highlight: segment,
+        onPinTap: (_) {},
+      ),
+);
+
 /// MapLibre map with the live path (FR-3.3) and stay pins (FR-5.7). New fixes
 /// extend the newest line; every 50 points a new line starts, so an update
 /// never redraws the whole path. Pins are added, recoloured or removed one by
-/// one. The camera follows the latest fix.
+/// one. The camera follows the latest fix, except in Lost Mode.
 class TripMap extends StatefulWidget {
   const TripMap({
     required this.path,
     required this.pins,
     required this.onPinTap,
+    this.highlight,
     super.key,
   });
 
   final List<PathPoint> path;
   final List<MapPin> pins;
   final void Function(String pinId) onPinTap;
+
+  /// Lost Mode (FR-6.2): this part of [path] is drawn in red over the greyed
+  /// path, and the camera fits it instead of following the latest fix.
+  final List<PathPoint>? highlight;
 
   @override
   State<TripMap> createState() => _TripMapState();
@@ -54,6 +79,7 @@ class _TripMapState extends State<TripMap> {
     PinKind.pending: '#F9A825',
     PinKind.allGood: '#1565C0',
     PinKind.missing: '#C62828',
+    PinKind.stop: '#6A1B9A',
   };
 
   MapLibreMapController? _controller;
@@ -63,6 +89,8 @@ class _TripMapState extends State<TripMap> {
   final _circles = <String, ({Circle circle, PinKind kind})>{};
   var _syncing = false;
   var _again = false;
+  Line? _highlightLine;
+  List<PathPoint>? _drawnHighlight;
 
   @override
   void didUpdateWidget(TripMap oldWidget) {
@@ -81,6 +109,7 @@ class _TripMapState extends State<TripMap> {
       do {
         _again = false;
         await _syncPath();
+        await _syncHighlight();
         await _syncPins();
       } while (_again && mounted);
     } finally {
@@ -100,10 +129,11 @@ class _TripMapState extends State<TripMap> {
       for (final p in path.sublist(_lineStart)) LatLng(p.lat, p.lng),
     ];
     if (geometry.length >= 2) {
+      final lost = widget.highlight != null;
       final options = LineOptions(
         geometry: geometry,
-        lineColor: '#D84315',
-        lineWidth: 5,
+        lineColor: lost ? '#9E9E9E' : '#D84315',
+        lineWidth: lost ? 4 : 5,
         lineOpacity: 0.9,
       );
       final line = _openLine;
@@ -117,8 +147,58 @@ class _TripMapState extends State<TripMap> {
         _openLine = null;
       }
     }
+    if (widget.highlight != null) return;
     await c.animateCamera(
       CameraUpdate.newLatLng(LatLng(path.last.lat, path.last.lng)),
+    );
+  }
+
+  /// Draws the lost window's segment once per new segment and fits the
+  /// camera to it (to the whole path when the window has no points).
+  Future<void> _syncHighlight() async {
+    final c = _controller;
+    final segment = widget.highlight;
+    if (!_styleReady || c == null || segment == null) return;
+    if (identical(segment, _drawnHighlight)) return;
+    _drawnHighlight = segment;
+    if (_highlightLine case final line?) {
+      _highlightLine = null;
+      await c.removeLine(line);
+    }
+    if (segment.length >= 2) {
+      _highlightLine = await c.addLine(
+        LineOptions(
+          geometry: [for (final p in segment) LatLng(p.lat, p.lng)],
+          lineColor: '#C62828',
+          lineWidth: 7,
+        ),
+      );
+    }
+    final focus = segment.isEmpty ? widget.path : segment;
+    if (focus.isEmpty) return;
+    // ~50 m margin, so a one-point focus still gives a sane zoom.
+    const pad = 0.0005;
+    var south = focus.first.lat;
+    var north = south;
+    var west = focus.first.lng;
+    var east = west;
+    for (final p in focus) {
+      south = math.min(south, p.lat);
+      north = math.max(north, p.lat);
+      west = math.min(west, p.lng);
+      east = math.max(east, p.lng);
+    }
+    await c.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(south - pad, west - pad),
+          northeast: LatLng(north + pad, east + pad),
+        ),
+        left: 32,
+        top: 32,
+        right: 32,
+        bottom: 32,
+      ),
     );
   }
 

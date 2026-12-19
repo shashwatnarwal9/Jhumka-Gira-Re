@@ -236,20 +236,24 @@ class DepartureCheckController extends Notifier<DepartureState> {
   /// FR-5.4: answers a check from the checklist. Items are WITH_ME unless
   /// listed in [missingItemIds]; returns the items that just became MISSING
   /// (FR-5.6 offers Lost Mode for them). Answering again corrects the answer.
+  /// [includeItemIds] adds LOST items to the answer (UC-06 2b: answering an
+  /// older check from Lost Mode narrows their window); their status stays.
   Future<Result<List<Item>>> answer({
     required String tripId,
     required String checkId,
     required Set<String> missingItemIds,
+    Set<String> includeItemIds = const {},
     AnsweredVia via = AnsweredVia.app,
     DateTime? at,
   }) => _serial(
-    () => _answer(tripId, checkId, missingItemIds, via, at),
+    () => _answer(tripId, checkId, missingItemIds, includeItemIds, via, at),
   );
 
   Future<Result<List<Item>>> _answer(
     String tripId,
     String checkId,
     Set<String> missingItemIds,
+    Set<String> includeItemIds,
     AnsweredVia via,
     DateTime? at,
   ) async {
@@ -263,7 +267,7 @@ class DepartureCheckController extends Notifier<DepartureState> {
     }
     final tracked = [
       for (final i in await repo.items(tripId))
-        if (i.isTracked) i,
+        if (i.isTracked || includeItemIds.contains(i.id)) i,
     ];
     final answered = check.answer(
       presentItemIds: [
@@ -317,6 +321,7 @@ class DepartureCheckController extends Notifier<DepartureState> {
         a.tripId,
         a.checkId,
         stillMissing,
+        const {},
         AnsweredVia.notificationAction,
         a.at,
       );

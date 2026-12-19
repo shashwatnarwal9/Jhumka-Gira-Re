@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:jhumka_gira_re/core/value_equality.dart';
 import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
@@ -166,32 +164,8 @@ class DepartureDetector {
       }
       return (lat: lat / _fixes.length, lng: lng / _fixes.length);
     }
-    // ponytail: O(n²) in the stay's fixes (tens with a 10 m filter); switch
-    // to a Weiszfeld geometric median if stays ever hold thousands.
-    final metresPerDegLng =
-        _metresPerDegLat * math.cos(_fixes.first.lat * math.pi / 180);
-    double distance(PathPoint a, PathPoint b) {
-      final dy = (a.lat - b.lat) * _metresPerDegLat;
-      final dx = (a.lng - b.lng) * metresPerDegLng;
-      return math.sqrt(dx * dx + dy * dy);
-    }
-
-    var best = _fixes.first;
-    var bestCost = double.infinity;
-    for (final candidate in _fixes) {
-      var cost = 0.0;
-      for (var i = 0; i < _fixes.length && cost < bestCost; i++) {
-        cost += _weights[i] * distance(candidate, _fixes[i]);
-      }
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = candidate;
-      }
-    }
-    return best.geo;
+    return weightedMedoid(_fixes, _weights);
   }
-
-  static const double _metresPerDegLat = earthRadiusM * math.pi / 180;
 
   DateTime _arrivedAt(GeoPoint centre) => _fixes
       .firstWhere(

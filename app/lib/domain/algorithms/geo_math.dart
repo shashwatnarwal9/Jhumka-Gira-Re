@@ -35,4 +35,34 @@ double pathLengthM(List<PathPoint> points) {
 bool isUsableFix(PathPoint fix, {double maxAccuracyM = maxFixAccuracyM}) =>
     fix.accuracy >= 0 && fix.accuracy <= maxAccuracyM;
 
+/// The point of [points] with the least [weights]-weighted distance to all
+/// of them (a weighted medoid). Unlike a weighted mean, one stray fix before
+/// a long silence cannot drag it off the place where the time was spent.
+// ponytail: O(n²) in the points (tens with a 10 m filter); switch to a
+// Weiszfeld geometric median if clusters ever hold thousands.
+GeoPoint weightedMedoid(List<PathPoint> points, List<double> weights) {
+  final metresPerDegLng = _metresPerDegLat * math.cos(_rad(points.first.lat));
+  double distance(PathPoint a, PathPoint b) {
+    final dy = (a.lat - b.lat) * _metresPerDegLat;
+    final dx = (a.lng - b.lng) * metresPerDegLng;
+    return math.sqrt(dx * dx + dy * dy);
+  }
+
+  var best = points.first;
+  var bestCost = double.infinity;
+  for (final candidate in points) {
+    var cost = 0.0;
+    for (var i = 0; i < points.length && cost < bestCost; i++) {
+      cost += weights[i] * distance(candidate, points[i]);
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = candidate;
+    }
+  }
+  return best.geo;
+}
+
+const double _metresPerDegLat = earthRadiusM * math.pi / 180;
+
 double _rad(double degrees) => degrees * math.pi / 180;
