@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
@@ -108,7 +111,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('FR-2.4 a past trip shows its time, length, distance and '
+  testWidgets('TC-39 FR-2.4 a past trip shows its time, length, distance and '
       'stays', (tester) async {
     await tester.pumpWidget(app(repository: await pastTrip()));
     await tester.pumpAndSettle();
@@ -116,52 +119,81 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('FR-2.5 Delete trip asks first: Cancel keeps the trip, Delete '
-      'removes it', (tester) async {
+  testWidgets(
+    'TC-40 FR-2.5 Delete trip asks first: Cancel keeps the trip, Delete '
+    'removes it',
+    (tester) async {
+      final repo = await pastTrip();
+      await tester.pumpWidget(app(repository: repo));
+      await tester.pumpAndSettle();
+      await openPastTrip(tester);
+
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this trip?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await repo.trips(), isNotEmpty);
+
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(await repo.trips(), isEmpty);
+      expect(find.text('Trip deleted'), findsOneWidget);
+      expect(find.byIcon(Icons.history), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'TC-40 FR-2.5 offline: the trip stays and the user is told to retry',
+    (
+      tester,
+    ) async {
+      final repo = await pastTrip();
+      await tester.pumpWidget(
+        app(repository: repo, server: FakePathStore()..offline = true),
+      );
+      await tester.pumpAndSettle();
+      await openPastTrip(tester);
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "Couldn't delete this trip. Check your connection and try "
+          'again.',
+        ),
+        findsOneWidget,
+      );
+      expect(await repo.trips(), isNotEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('TC-40 a sheet swiped away during the deletion leaves the home '
+      'screen in place', (tester) async {
     final repo = await pastTrip();
-    await tester.pumpWidget(app(repository: repo));
+    final server = _GatedPathStore();
+    await tester.pumpWidget(app(repository: repo, server: server));
     await tester.pumpAndSettle();
     await openPastTrip(tester);
-
-    await tester.tap(find.text('Delete trip'));
-    await tester.pumpAndSettle();
-    expect(find.text('Delete this trip?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(await repo.trips(), isNotEmpty);
-
     await tester.tap(find.text('Delete trip'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(await repo.trips(), isEmpty);
+    await tester.tapAt(const Offset(20, 20)); // the barrier above the sheet
+    await tester.pumpAndSettle();
+    expect(find.text('Delete trip'), findsNothing);
+
+    server.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Jhumka Gira Re'), findsOneWidget);
     expect(find.text('Trip deleted'), findsOneWidget);
-    expect(find.byIcon(Icons.history), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('FR-2.5 offline: the trip stays and the user is told to retry', (
-    tester,
-  ) async {
-    final repo = await pastTrip();
-    await tester.pumpWidget(
-      app(repository: repo, server: FakePathStore()..offline = true),
-    );
-    await tester.pumpAndSettle();
-    await openPastTrip(tester);
-    await tester.tap(find.text('Delete trip'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        "Couldn't delete this trip. Check your connection and try "
-        'again.',
-      ),
-      findsOneWidget,
-    );
-    expect(await repo.trips(), isNotEmpty);
+    expect(await repo.trips(), isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -174,4 +206,15 @@ void main() {
     expect(find.text('Count as left once 75 m away'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// Holds the server deletion until [gate] completes.
+class _GatedPathStore extends FakePathStore {
+  final gate = Completer<void>();
+
+  @override
+  Future<Result<void>> deleteTripData(String tripId) async {
+    await gate.future;
+    return super.deleteTripData(tripId);
+  }
 }

@@ -71,7 +71,6 @@ class TripItemsSheet extends ConsumerWidget {
       ),
     );
     if (!(sure ?? false) || !context.mounted) return;
-    final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref
         .read(tripControllerProvider.notifier)
@@ -82,7 +81,8 @@ class TripItemsSheet extends ConsumerWidget {
         "Couldn't delete this trip. Check your connection and try again.",
       Err(:final error) => error.code.userMessage,
     };
-    if (result.isOk) navigator.pop();
+    // Only while the sheet is open: once swiped away, pop would close home.
+    if (result.isOk && context.mounted) Navigator.pop(context);
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 

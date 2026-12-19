@@ -136,7 +136,9 @@ class _PastTripTile extends ConsumerWidget {
     final stays = checks?.where((c) => c.type == CheckType.departure).length;
     return ListTile(
       leading: const Icon(Icons.history),
-      title: Text(trip.title ?? DateFormat.yMMMd().format(trip.startedAt)),
+      title: Text(
+        trip.title ?? DateFormat.yMMMd().format(trip.startedAt.toLocal()),
+      ),
       subtitle: Text(
         [
           _time(trip.startedAt),
