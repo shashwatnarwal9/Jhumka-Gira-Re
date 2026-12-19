@@ -38,7 +38,7 @@ each trip's tagging:
 - Mapping `sub` to the identity ID with the user's ID token (`GetId` with logins): AppSync does not hand
   the ID token to the Lambda.
 - Lambda-issued presigned upload URLs under `fitchecks/<sub>/...`: secure, but drops Amplify Storage and
-  the identity-scoped paths PROMPT asks for.
+  the identity-scoped paths the brief asks for.
 - DynamoDB for the ledger: the Trip record does not exist yet, and data-stack access from the function
   risks a CDK cycle; S3 conditional writes give the same atomicity.
 

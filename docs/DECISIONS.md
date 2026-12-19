@@ -19,7 +19,7 @@ Format: **decision** - options considered - reason.
 5. **Value equality via a 10-line `ValueEquality` mixin (`collection`'s `DeepCollectionEquality`).** -
    `equatable` / `freezed` / hand-written `==`. - No new dependency, no code generation.
 6. **`very_good_analysis` 9.0.0 with `public_member_api_docs` off.** - flutter_lints / VGA. - Strict lint
-   set as PROMPT asks; doc comments on every public member are noise in an app.
+   set as the brief asks; doc comments on every public member are noise in an app.
 7. **`amplify_outputs.dart` stub via `tool/ensure_outputs.dart`; empty config ⇒ fake backend.** - commit
    a placeholder / stub tool / runtime asset. - The real file is git-ignored; the stub keeps CI and fresh
    clones compiling and gives an offline demo mode.
@@ -31,7 +31,7 @@ Format: **decision** - options considered - reason.
     catches wiring errors, IAM typos and cross-stack cycles. Part of `npm run check` and CI.
 11. **Do not CDK-bootstrap the AWS account autonomously; sandbox deploy recorded as Not executed.** -
     bootstrap ap-south-1 / skip. - No region in the account is bootstrapped. Bootstrapping creates
-    admin-level IAM roles, a staging bucket and an ECR repo (outside PROMPT's resource list, rule 8), and
+    admin-level IAM roles, a staging bucket and an ECR repo (outside the brief's resource list), and
     the Amplify CLI itself defers it to an admin in the console. Step added to `docs/HANDOFF.md`.
 12. **Region ap-south-1, Bedrock model `apac.amazon.nova-lite-v1:0`.** - us-east-1 on-demand /
     apac profile. - The AWS CLI default region is ap-south-1 (closest to target users); Nova Lite is
@@ -158,7 +158,7 @@ Format: **decision** - options considered - reason.
 
 ## M4 (2026-12-18)
 
-46. **A6 definitions** (PROMPT leaves them open): stay radius 40 m; a fix between 40 m and the leave
+46. **A6 definitions** (the brief leaves them open): stay radius 40 m; a fix between 40 m and the leave
     distance is "outside" but breaks a run of far fixes (2 consecutive fixes beyond 75 m confirm a leave);
     `arrivedAt` = first stay fix within 40 m of the final centre, `departedAt` = first fix of the final
     outside run (A3's "first point after the cluster"); qualifies when `departedAt - arrivedAt >= dwell`.
@@ -183,7 +183,7 @@ Format: **decision** - options considered - reason.
     confirmed available in ap-south-1 with a deliberately invalid request (server-side validation error,
     no search performed).
 53. **Notification text without the length twice**: "You just left the place you stayed 14 min." rather
-    than PROMPT's template "…the place you stayed 14 min after 14 min".
+    than the brief's template "…the place you stayed 14 min after 14 min".
 54. **Naming capped at 8 s** (self-review): FR-5.2 allows 60 s; a hanging place search must not hold the
     notification (the serialised work queue would also stall).
 55. **Detection survives an app restart by replaying the trip's recorded path**; events whose
@@ -305,7 +305,7 @@ Format: **decision** - options considered - reason.
     `tagging-ledger/*` and `s3:PutObject` on `tagging-ledger/*` (checked in the synthesized template).
 83. **The app deletes the records and photos itself**, with the owner-scoped model mutations and Amplify
     Storage `remove`; `deleteTripData` only deletes what no client can reach (tracker history, ledger
-    item names) and returns `{deleted: {history, ledger}}`. PROMPT §5.5 had one Lambda delete everything
+    item names) and returns `{deleted: {history, ledger}}`. The original brief had one Lambda delete everything
     and return counts; that Lambda would need DynamoDB and photo-delete grants (photos sit under an
     identity ID the Lambda cannot derive, ADR-0010), and the tracker API reports no count.
 84. **Deletion order** (`TripController.deleteTrip`): the trip's local points first (so a flush running

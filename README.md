@@ -31,5 +31,30 @@ flutter test && flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=R
 Without a deployed backend the app runs on in-memory fakes. To deploy your own sandbox see
 `docs/HANDOFF.md`; configuration is in `docs/CONFIG.md`.
 
+## Commands
+
+Flutter (in `app/`):
+
+```sh
+dart run tool/ensure_outputs.dart          # stub lib/amplify_outputs.dart if missing (fake backend)
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test tool integration_test
+flutter analyze                            # must report "No issues found!"
+flutter test --coverage                    # unit, application, widget and contract tests
+dart run tool/coverage_gate.dart           # domain/ line coverage >= 90%
+flutter build apk --debug
+flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
+flutter test integration_test/lost_mode_test.dart -d <device> --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
+```
+
+Backend (repository root):
+
+```sh
+npm ci
+npm run check            # typecheck, eslint, prettier --check, vitest, offline synth
+npm test                 # vitest only
+npm run sandbox          # deploy your personal sandbox; writes app/lib/amplify_outputs.dart
+```
+
 Status: milestones M0-M8 are done (`docs/PROGRESS.md`); what was tested and what was not is in
 `docs/TEST_REPORT.md`; the 2-minute demo is `docs/DEMO_SCRIPT.md`.
