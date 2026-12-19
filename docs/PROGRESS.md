@@ -206,3 +206,27 @@
   Converse refused with ThrottlingException because every Bedrock quota in the account is 0; the app
   analyzes and builds with the real outputs.
 - **Not verified:** anything on a phone against the sandbox (none connected); tagging (quota).
+
+### M10 Stitch UI (2026-12-19)
+- **Built:** the UI from the Stitch project "Pastel Pink Theme UI" (design system "Jhumka Rose &
+  Coral"): `theme.dart` (colour, radius and motion tokens; bundled Plus Jakarta Sans, Lato, Spline
+  Sans Mono with tabular figures), a new Home (rose header with the stacked wordmark and jhumka,
+  Friends bell, search over past trips, All / Active / Past / Friends chips, Start trip or Active Trip
+  and Lost Mode cards, latest items, past trips, Profile tab, notched nav with a spring centre button),
+  the sign-in page with the portrait, `motion.dart` (launch Jhumka Wipe, sway, pop-in, slide-up,
+  shimmer while tagging, radar pulse on "Tracking on", Found it sparkles; all finite and off with
+  reduced motion), checklist rows that swipe to With me or Missing, token colours on the map, a rose
+  Android launch background. Device tests run with `BACKEND=fake` now that the outputs file is real.
+- **Requirements:** no FR status changed; NFR-6, NFR-8 and NFR-9 gain M10 tests; NFR-3 stays Partial
+  with slower M10 timings recorded (footnote 15).
+- **Tests:** Flutter 351 passed (11 new: motion 5, home_screen 4, checklist_screen 2; domain 97.5 %);
+  Vitest 330 passed, synth OK; analyze and format clean; four mutation checks caught. Emulator
+  lost_mode_test: runs 1-4 failed on test setup (Amplify mode, a tap during the banner's slide, a
+  second emulator breaking the watcher), run 5 passed with one Back sent by hand after the slow first
+  dialer launch. Hand walk-through of every changed screen (`docs/screenshots/m10-*.png`); the launch
+  wipe seen in a profile build.
+- **Not verified:** signing in on the new page (seen once, not used); the M10 UI on a physical phone,
+  other screen sizes and TalkBack; why the Lost Mode window took 1026-1712 ms in the M10 runs. Not
+  built: dashed path, Breadcrumb Rewind, curved-wave nav, carousel, checkmark morph (DECISIONS #114).
+  The launcher icon is still Flutter's.
+- **Decisions:** DECISIONS #105-116.
