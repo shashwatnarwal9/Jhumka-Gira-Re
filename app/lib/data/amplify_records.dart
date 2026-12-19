@@ -93,5 +93,24 @@ class AmplifyRecords implements RemoteRecords {
     return out;
   }
 
+  /// A record that is already gone (never synced, or deleted by an earlier
+  /// try) fails the resolver's condition check; that counts as deleted.
+  @override
+  Future<void> delete(RecordType type, String id) async {
+    final model = _model[type]!;
+    try {
+      await runGraphQL(
+        'mutation D(\$input: Delete${model}Input!) '
+        '{ delete$model(input: \$input) { id } }',
+        variables: {
+          'input': {'id': id},
+        },
+        mutation: true,
+      );
+    } on AppError catch (e) {
+      if (!e.message.contains('ConditionalCheckFailed')) rethrow;
+    }
+  }
+
   static String _cap(String s) => s[0].toUpperCase() + s.substring(1);
 }

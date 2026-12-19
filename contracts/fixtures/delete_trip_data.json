@@ -1,0 +1,14 @@
+{
+  "operation": "deleteTripData",
+  "event": {
+    "fieldName": "deleteTripData",
+    "identity": { "sub": "11111111-aaaa-4bbb-8ccc-000000000001", "username": "user-a" },
+    "arguments": { "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60" }
+  },
+  "result": { "deleted": { "history": true, "ledger": true } },
+  "graphql": {
+    "data": {
+      "deleteTripData": "{\"deleted\":{\"history\":true,\"ledger\":true}}"
+    }
+  }
+}

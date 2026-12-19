@@ -23,7 +23,7 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
 | `pushPositions` | mutation | `tripId: ID!`, `points: AWSJSON!` (array of at most 1000 `{ lat, lng, t, accuracy }`) | `{ accepted, rejected: [{ index, code }] }` |
 | `getTripPath` | query | `tripId: ID!`, `from: AWSDateTime`, `to: AWSDateTime` (default: last 30 days to now) | `{ points: [{ lat, lng, t, accuracy }] }` sorted by `t`, duplicates removed, at most 10,000 points (100 pages) |
 | `findPlacesAlong` | query | `tripId: ID!`, `samplePoints: AWSJSON!` (array of `{ lat, lng }`, max 10), `radiusM: Int` | `{ places: [{ placeId, title, address, lat, lng, phone, categories }] }` deduped by `placeId` |
-| `deleteTripData` | mutation | `tripId: ID!` | counts of what was deleted (finalized in M8) |
+| `deleteTripData` | mutation | `tripId: ID!` | `{ deleted: { history: true, ledger: boolean } }` (`ledger` false when the trip was never tagged) |
 
 ### Field rules
 - `t` is an ISO-8601 date-time (or epoch milliseconds); `lat`/`lng` are WGS84 degrees; `accuracy` is
@@ -53,6 +53,21 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
   number has `phone: null`.
 - Errors: throttling → RATE_LIMITED, access denied → FORBIDDEN, bad input → VALIDATION_ERROR, anything
   else → PLACES_UNAVAILABLE (the app keeps the map and offers retry, or names the stay by its length).
+
+### deleteTripData semantics (geo Lambda, `delete.ts`; FR-2.5, BR-8)
+- Deletes the server data that no client can reach: the trip's tracker position history
+  (`BatchDeleteDevicePositionHistory` for the DeviceId `<sub>_<tripId>`; client device or user IDs are
+  ignored, TC-06) and the item names in the trip's tagging-ledger entry, which is overwritten with
+  `{ "status": "deleted" }`. The entry is kept so it still counts toward the daily tagging cap
+  (ADR-0010, DECISIONS #81). A device with no history is not an error.
+- The trip's records and photos are deleted by the owner's app with the owner-scoped model `delete*`
+  mutations and Amplify Storage `remove` (DECISIONS #83). The app's order: its own points, then this
+  operation, the photos, the records (server, then local); a failure leaves the trip listed for a retry.
+- Errors: bad `tripId` → VALIDATION_ERROR with no AWS call; throttling → RATE_LIMITED; access denied →
+  FORBIDDEN; anything else → NETWORK_OFFLINE (retryable). AWS messages never leave the Lambda.
+- Design-stage difference: PROMPT §5.5 had this operation return counts of deleted photos, records and
+  history. The tracker API reports no count, and the Lambda has no access to records or photos (least
+  privilege), so it reports what it did instead.
 
 ### Lambda event shape
 Amplify's `a.handler.function()` resolver passes `{ typeName, fieldName, arguments, identity, source,

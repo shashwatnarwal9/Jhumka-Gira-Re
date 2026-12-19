@@ -18,6 +18,9 @@ abstract interface class RemoteRecords {
   Future<void> create(RecordType type, Json json);
   Future<void> update(RecordType type, Json json);
   Future<List<Json>> listAll(RecordType type);
+
+  /// Deleting a record that does not exist succeeds.
+  Future<void> delete(RecordType type, String id);
 }
 
 /// Offline-first [TripRepository]: every write lands in [LocalStore] first;
@@ -170,6 +173,31 @@ class RecordTripRepository implements TripRepository {
 
   @override
   Future<void> clearLocal() => _local.clear();
+
+  /// Pulls first, so records this phone has not seen yet are deleted too;
+  /// children before the trip, so a failure never leaves orphans behind a
+  /// deleted trip.
+  // ponytail: needs a connection (no tombstone queue); the trip stays listed
+  // and the user retries.
+  @override
+  Future<Result<void>> deleteTrip(String tripId) async {
+    final remote = _remote;
+    if (remote != null) {
+      final pulled = await refresh();
+      if (pulled is Err<void>) return pulled;
+      try {
+        for (final type in RecordType.values.reversed) {
+          for (final json in await _local.list(type, tripId: tripId)) {
+            await remote.delete(type, json.str('id'));
+          }
+        }
+      } on AppError catch (e) {
+        return Err(e);
+      }
+    }
+    await _local.deleteTrip(tripId);
+    return const Ok(null);
+  }
 
   static String _tripIdOf(RecordType type, Json json) =>
       type == RecordType.trip ? json.str('id') : json.str('tripId');

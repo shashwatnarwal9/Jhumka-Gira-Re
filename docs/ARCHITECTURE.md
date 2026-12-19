@@ -58,12 +58,14 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
 - `amplify/storage/resource.ts`: bucket `jhumkaPhotos`, client access only to `fitchecks/{entity_id}/*`
   for the owning identity. `tagging-ledger/` has no client rule (Lambda only, ADR-0010).
 - `amplify/backend.ts`: Location Tracker (`CfnTracker`, DistanceBased filtering) and least-privilege IAM,
-  verified in the synthesized templates: geo → `geo:BatchUpdateDevicePosition` and
-  `geo:GetDevicePositionHistory` on the tracker ARN; tag-fitcheck → `s3:GetObject` on `fitchecks/*`,
+  verified in the synthesized templates: geo → `geo:BatchUpdateDevicePosition`,
+  `geo:GetDevicePositionHistory` and `geo:BatchDeleteDevicePositionHistory` on the tracker ARN (the
+  tracker is shared, so the Lambda names only the DeviceId it derives from the caller's `sub`),
+  `s3:PutObject` on `tagging-ledger/*` and `s3:ListBucket` conditioned on that prefix (deleteTripData,
+  M8); tag-fitcheck → `s3:GetObject` on `fitchecks/*`,
   `s3:GetObject/PutObject/DeleteObject` on `tagging-ledger/*`, `s3:ListBucket` conditioned on the prefix
   `tagging-ledger/*`, `bedrock:InvokeModel` on the APAC Nova Lite inference profile, and on the
-  foundation model only with `bedrock:InferenceProfileArn` equal to that profile. Places and deletion
-  grants arrive with their operations (M6, M8). Environment variables `TRACKER_NAME`, `PHOTO_BUCKET`,
+  foundation model only with `bedrock:InferenceProfileArn` equal to that profile. Environment variables `TRACKER_NAME`, `PHOTO_BUCKET`,
   `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, `PLACES_RADIUS_M`; geo → `geo-places:SearchNearby` on `provider/default`. Granting S3 here (not
   via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency between the data and
   function stacks.
@@ -114,8 +116,10 @@ action runs in a background isolate and only writes to a sqflite inbox; the main
 - Records: AppSync owner rules. Photos: identity-scoped S3 prefix plus `owner-sub` metadata checked by the
   Lambda. Path: DeviceId derived from `event.identity.sub`. Lambdas never accept user or device IDs from
   the client (NFR-7, BR-5).
-- Least-privilege IAM scoped to the tracker ARN, the Bedrock inference profile and
-  `geo-places:SearchNearby`.
+- Least-privilege IAM scoped to the tracker ARN, the Bedrock inference profile,
+  `geo-places:SearchNearby` and the `tagging-ledger/` prefix. No Lambda can read or write records or
+  photos: deleting a trip (FR-2.5, BR-8) uses the owner's own permissions for those, and the geo Lambda
+  deletes only the tracker history and the ledger's item names (DECISIONS #81-84).
 - Tracking only while a trip is ACTIVE, with the foreground-service notification and an in-app
   "Tracking on" pill; Stop is one tap (NFR-6, BR-1).
 - The map API key is restricted to map actions; no secrets in git.

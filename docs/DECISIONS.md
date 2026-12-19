@@ -286,10 +286,60 @@ Format: **decision** - options considered - reason.
     in a long silence therefore makes its end a strong candidate (in the controller fixture it outranks
     a café 20 m off the path). That is A4 as specified ("long dwell dominates"), not a bug.
 79. **Device tests wait for what they tap.** TC-38 run 1 of M7 read the pending check from the controller
-    state and tapped "Answer" before the trip screen had been pumped with the banner. Every tap in the
-    device tests now follows a `pumpUntilFound` of its own target.
+    state and tapped "Answer" before the trip screen had been pumped with the banner. A tap on a widget
+    that appears after a state change now waits for that widget (`pumpUntilFound`).
 80. **Self-review for M7** (no workflow tool in this session). Traced: Σ score = 0 (no division, no
     estimate shown), duplicate stops at one spot (one candidate, #76), a stop exactly 60 m from a place
     (it counts as that place's, the rule is "within 60 m"), an M6 snapshot reopened after M7 (no
-    estimates, #77), and the
-    WhatsApp text for an unlisted stop (no phone, so no button). No new defects.
+    estimates, #77), and the WhatsApp text for an unlisted stop (no phone, so no button). No new
+    defects.
+
+## M8 (2026-12-19)
+
+81. **The ledger entry of a deleted trip is overwritten, not deleted** (`{status: "deleted"}`): its item
+    names go (BR-8), but it still counts toward the 20-a-day tagging cap, so deleting trips cannot reset
+    the cap. The overwrite refreshes LastModified, so it counts for 24 h from the deletion (stricter,
+    never looser). ADR-0010 amended.
+82. **The ledger entry is found with `ListObjectsV2` on its exact key**, not a HEAD: without
+    `s3:ListBucket` a missing key answers 403, not 404. The geo role gets `s3:ListBucket` conditioned on
+    `tagging-ledger/*` and `s3:PutObject` on `tagging-ledger/*` (checked in the synthesized template).
+83. **The app deletes the records and photos itself**, with the owner-scoped model mutations and Amplify
+    Storage `remove`; `deleteTripData` only deletes what no client can reach (tracker history, ledger
+    item names) and returns `{deleted: {history, ledger}}`. PROMPT §5.5 had one Lambda delete everything
+    and return counts; that Lambda would need DynamoDB and photo-delete grants (photos sit under an
+    identity ID the Lambda cannot derive, ADR-0010), and the tracker API reports no count.
+84. **Deletion order** (`TripController.deleteTrip`): the trip's local points first (so a flush running
+    for another trip cannot re-upload them after the server delete; the offline test proves it), then
+    `deleteTripData`, the photos, the records (`refresh()` first so records from another phone go too;
+    LostCases, Checks, Items, then the Trip; an already-missing record counts as deleted), the local
+    records, and last the notifications of the trip's unanswered checks. Any failure stops there and
+    leaves the trip listed; a retry repeats the steps, all of which are idempotent.
+85. **No tombstone queue**: deleting needs a connection (ponytail comment in
+    `RecordTripRepository.deleteTrip`). Offline nothing on the server is touched and the sheet says
+    "Couldn't delete this trip. Check your connection and try again." (the generic NETWORK_OFFLINE text
+    promises a sync, which a deletion does not do).
+86. **`Trip.canDelete` (M1) instead of the planned `assertDeletable()`**: the controller turns it into
+    ILLEGAL_STATE_TRANSITION ("End the trip before deleting it."), and the sheet offers Delete only for
+    ENDED trips (`deletable`), so an ACTIVE trip's sheet has no Delete (widget test).
+87. **FR-2.4 row**: stays = the trip's departure checks, answered or not (each is one stay of 10+ min);
+    distance = `Trip.distanceM`, stored at trip end from the local path; metres under 1 km, otherwise km
+    with one decimal; the stays part is left out until the checks have loaded.
+88. **TC-20 is split**: the offline part checks the generated schema (every model owner-only, `owner`
+    read and delete only, custom operations for signed-in users); the two-user check against AppSync
+    needs the deployed sandbox (HANDOFF).
+89. **Deleting a trip takes down its check notifications** (self-review): an ended trip keeps its
+    unanswered checks and their notifications (they stay answerable), and those notifications name the
+    places. Without this a deleted trip's "You just left Cafe X…" stayed in the shade.
+90. **Map updates stop when the map's screen closes** (found by M8 device run 1). The trip screen stays
+    mounted under Lost Mode and keeps syncing its map while the trip moves; closing it in the middle of a
+    sync made the in-flight `addCircle` fail on the destroyed map ("Calling getSourceAs when a newer
+    style is loading/has loaded"), an uncaught error in the app. `TripMap` now stops at the next step
+    after `dispose` and ignores a platform error only once it is unmounted.
+91. **Self-review for M8** (no workflow tool in this session). Traced: a deletion that fails halfway, then
+    a retry (records already gone → ConditionalCheckFailed → counted as deleted; S3 deletes are
+    idempotent; no tracker history → ResourceNotFound is not an error); an "All good" queued for a
+    deleted trip (its check is missing → skipped and cleared); a tapped notification of a deleted check
+    ("This check no longer exists."); tagging again under a deleted trip's id (FITCHECK_ALREADY_TAKEN,
+    the entry is not `done`); the sheet swiped away during a deletion (fixed: it used to pop the home
+    route; widget test). Accepted: a record of another trip that can never sync blocks deletion,
+    because `refresh()` pushes first (pre-existing sync behaviour; the user sees the failure message).

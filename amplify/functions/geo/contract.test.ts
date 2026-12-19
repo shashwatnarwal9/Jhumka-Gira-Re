@@ -1,13 +1,16 @@
 // Shared contract fixtures (also read by the Dart tests) run through the real handler + logic with a
 // mocked Location client: the Lambda event shapes in, exactly fixture.result out.
 import {
+  BatchDeleteDevicePositionHistoryCommand,
   BatchUpdateDevicePositionCommand,
   GetDevicePositionHistoryCommand,
   LocationClient,
 } from '@aws-sdk/client-location';
+import { ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { GeoPlacesClient, SearchNearbyCommand } from '@aws-sdk/client-geo-places';
 import { mockClient } from 'aws-sdk-client-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import deleteFixture from '../../../contracts/fixtures/delete_trip_data.json';
 import placesFixture from '../../../contracts/fixtures/find_places_along.json';
 import getFixture from '../../../contracts/fixtures/get_trip_path.json';
 import pushFixture from '../../../contracts/fixtures/push_positions.json';
@@ -15,6 +18,7 @@ import { handler } from './handler';
 
 vi.hoisted(() => {
   process.env.TRACKER_NAME = 'contract-tracker';
+  process.env.PHOTO_BUCKET = 'contract-photos';
 });
 // The fixture points are from 2026-12-18; points older than the tracker's 30-day history are
 // rejected, so pin "now" for the handler's clock.
@@ -23,6 +27,7 @@ vi.setSystemTime(new Date('2026-12-18T12:00:00.000Z'));
 
 const location = mockClient(LocationClient);
 const placesMock = mockClient(GeoPlacesClient);
+const s3 = mockClient(S3Client);
 const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 const DEVICE = `${pushFixture.event.identity.sub}_${pushFixture.event.arguments.tripId}`;
 
@@ -37,6 +42,7 @@ const loggedLine = () => {
 beforeEach(() => {
   location.reset();
   placesMock.reset();
+  s3.reset();
   log.mockClear();
 });
 
@@ -88,6 +94,22 @@ describe('geo handler with the contract fixtures', () => {
     expect(await handler(placesFixture.event)).toEqual(placesFixture.result);
     expect(placesMock.commandCalls(SearchNearbyCommand)).toHaveLength(2);
     expect(loggedLine()).toMatchObject({ op: 'findPlacesAlong', places: 2 });
+  });
+
+  it('delete_trip_data.json returns fixture.result', async () => {
+    const { sub } = deleteFixture.event.identity;
+    const { tripId } = deleteFixture.event.arguments;
+    const ledger = `tagging-ledger/${sub}/${tripId}.json`;
+    location.on(BatchDeleteDevicePositionHistoryCommand).resolves({ Errors: [] });
+    s3.on(ListObjectsV2Command).resolves({ Contents: [{ Key: ledger }] });
+    s3.on(PutObjectCommand).resolves({});
+
+    expect(await handler(deleteFixture.event)).toEqual(deleteFixture.result);
+    expect(
+      location.commandCalls(BatchDeleteDevicePositionHistoryCommand)[0].args[0].input.DeviceIds,
+    ).toEqual([DEVICE]);
+    expect(s3.commandCalls(PutObjectCommand)[0].args[0].input.Bucket).toBe('contract-photos');
+    expect(loggedLine()).toMatchObject({ op: 'deleteTripData', history: true, ledger: true });
   });
 
   it('refuses an event without identity with AUTH_REQUIRED and zero AWS calls', async () => {

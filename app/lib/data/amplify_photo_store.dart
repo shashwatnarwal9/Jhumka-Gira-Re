@@ -36,6 +36,16 @@ class AmplifyPhotoStore implements PhotoStore {
   }
 
   @override
+  Future<Result<void>> delete(String key) async {
+    try {
+      await Amplify.Storage.remove(path: StoragePath.fromString(key)).result;
+      return const Ok(null);
+    } on StorageException catch (e) {
+      return Err.of(ErrorCode.networkOffline, e.message);
+    }
+  }
+
+  @override
   Future<Result<Uri>> viewUrl(String key) async {
     try {
       final result = await Amplify.Storage.getUrl(

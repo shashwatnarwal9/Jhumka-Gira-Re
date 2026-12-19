@@ -94,6 +94,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('With me'), findsOneWidget);
     expect(find.text('I lost this'), findsOneWidget);
+    expect(find.text('Delete trip'), findsNothing, reason: 'trip is ACTIVE');
     await tester.pumpWidget(const SizedBox());
   });
 

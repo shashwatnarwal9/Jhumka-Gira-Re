@@ -44,7 +44,7 @@ export type GeoDeps = {
 };
 
 /** AWS exception names and batch item codes that mean more than "retry later" (NETWORK_OFFLINE). */
-const AWS_CODES: Partial<Record<string, ErrorCode>> = {
+export const AWS_CODES: Partial<Record<string, ErrorCode>> = {
   ThrottlingException: 'RATE_LIMITED',
   ThrottlingError: 'RATE_LIMITED',
   AccessDeniedException: 'FORBIDDEN',

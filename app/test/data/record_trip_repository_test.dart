@@ -104,6 +104,75 @@ void main() {
     expect(await repo.trips(), isEmpty);
   });
 
+  group('FR-2.5 deleteTrip', () {
+    Future<void> seed(String id) async {
+      await repo.saveTrip(trip(id).end(t0));
+      await repo.saveItems([
+        Item(
+          id: '$id-i',
+          tripId: id,
+          name: 'keys',
+          category: ItemCategory.keys,
+        ),
+      ]);
+      await repo.saveCheck(
+        Check.startFitcheck(
+          id: '$id-c',
+          tripId: id,
+          itemIds: ['$id-i'],
+          at: t0,
+        ),
+      );
+    }
+
+    bool onServer(String id) => remote.records.values.any(
+      (j) => j['id'] == id || j['tripId'] == id,
+    );
+
+    test('removes the trip and its records on the server and here, and '
+        'nothing of another trip', () async {
+      await seed('a');
+      await seed('b');
+      await repo.sync();
+
+      expect((await repo.deleteTrip('a')).isOk, isTrue);
+
+      expect(onServer('a'), isFalse);
+      expect(await repo.items('a'), isEmpty);
+      expect(await repo.checks('a'), isEmpty);
+      expect((await repo.trips()).map((t) => t.id), ['b']);
+      expect(onServer('b'), isTrue);
+      expect(await repo.hasUnsyncedChanges(), isFalse);
+    });
+
+    test('records the server never received are simply dropped', () async {
+      remote.offline = true;
+      await seed('a');
+      remote.offline = false;
+      remote.records.clear();
+
+      expect((await repo.deleteTrip('a')).isOk, isTrue);
+      expect(await repo.trips(), isEmpty);
+      expect(
+        await repo.hasUnsyncedChanges(),
+        isFalse,
+        reason: 'no resurrection',
+      );
+    });
+
+    test('offline: nothing is deleted anywhere', () async {
+      await seed('a');
+      await repo.sync();
+      remote.offline = true;
+
+      final result = await repo.deleteTrip('a');
+
+      expect(result.errorOrNull?.code, ErrorCode.networkOffline);
+      expect(await repo.items('a'), isNotEmpty);
+      expect((await repo.trips()).single.id, 'a');
+    });
+  });
+
   test('local-only mode (no remote) has nothing to sync', () async {
     final localOnly = RecordTripRepository(MemoryLocalStore());
     await localOnly.saveTrip(trip('a'));

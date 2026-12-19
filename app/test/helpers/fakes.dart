@@ -67,6 +67,12 @@ class FakeRemoteRecords implements RemoteRecords {
   }
 
   @override
+  Future<void> delete(RecordType type, String id) async {
+    _guard();
+    records.remove((type, id));
+  }
+
+  @override
   Future<List<Json>> listAll(RecordType type) async {
     _guard();
     return [
@@ -202,6 +208,15 @@ class FakePathStore implements PathStore {
     DateTime? from,
     DateTime? to,
   }) async => offline ? Err.of(ErrorCode.networkOffline) : Ok([...received]);
+
+  final deletedTrips = <String>[];
+
+  @override
+  Future<Result<void>> deleteTripData(String tripId) async {
+    if (offline) return Err.of(ErrorCode.networkOffline);
+    deletedTrips.add(tripId);
+    return const Ok(null);
+  }
 }
 
 /// Records uploads; [failOn] makes the upload of that file name fail.
@@ -223,6 +238,16 @@ class FakePhotoStore implements PhotoStore {
   @override
   Future<Result<Uri>> viewUrl(String key) async =>
       Ok(Uri.parse('https://example.invalid/$key'));
+
+  final deleted = <String>[];
+  bool failDelete = false;
+
+  @override
+  Future<Result<void>> delete(String key) async {
+    if (failDelete) return Err.of(ErrorCode.networkOffline);
+    deleted.add(key);
+    return const Ok(null);
+  }
 }
 
 /// Returns [next] once per call (default: one item); records the calls.

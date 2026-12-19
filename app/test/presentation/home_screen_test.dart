@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
+import 'package:jhumka_gira_re/data/local_store.dart';
+import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
+import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/app.dart';
 import 'package:jhumka_gira_re/presentation/widgets/photo_picker.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
@@ -9,24 +16,27 @@ import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 import '../helpers/fakes.dart';
 
 void main() {
-  Widget app() => ProviderScope(
-    retry: (_, _) => null,
-    overrides: [
-      ...fakeAppOverrides(
-        clock: FakeClock(DateTime.utc(2026, 12, 18)),
-        idPrefix: 'id',
-        tagging: const FakeTaggingService(),
-      ),
-      photoPickerProvider.overrideWithValue((_) async => '/p/photo.jpg'),
-      tripMapBuilderProvider.overrideWithValue(
-        (path, pins, _) => Text('map ${path.length}'),
-      ),
-      lostMapBuilderProvider.overrideWithValue(
-        (path, segment, pins) => const SizedBox.expand(),
-      ),
-    ],
-    child: const JhumkaApp(),
-  );
+  Widget app({RecordTripRepository? repository, FakePathStore? server}) =>
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          ...fakeAppOverrides(
+            clock: FakeClock(DateTime.utc(2026, 12, 18)),
+            idPrefix: 'id',
+            tagging: const FakeTaggingService(),
+            repository: repository,
+            pathStore: server,
+          ),
+          photoPickerProvider.overrideWithValue((_) async => '/p/photo.jpg'),
+          tripMapBuilderProvider.overrideWithValue(
+            (path, pins, _) => Text('map ${path.length}'),
+          ),
+          lostMapBuilderProvider.overrideWithValue(
+            (path, segment, pins) => const SizedBox.expand(),
+          ),
+        ],
+        child: const JhumkaApp(),
+      );
 
   testWidgets('NFR-9 start a trip in three taps: Start, Tag, Start trip; then '
       'Stop puts it in history', (tester) async {
@@ -60,6 +70,133 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  /// An ENDED trip of 42 min and 1234 m with two stays.
+  Future<RecordTripRepository> pastTrip() async {
+    final repo = RecordTripRepository(MemoryLocalStore());
+    final start = DateTime.utc(2026, 12, 17, 10);
+    await repo.saveTrip(
+      Trip(
+        id: 'past',
+        status: TripStatus.ended,
+        startedAt: start,
+        endedAt: start.add(const Duration(minutes: 42)),
+        distanceM: 1234,
+      ),
+    );
+    await repo.saveCheck(
+      Check.startFitcheck(
+        id: 'f',
+        tripId: 'past',
+        itemIds: const [],
+        at: start,
+      ),
+    );
+    for (final minute in [10, 25]) {
+      await repo.saveCheck(
+        Check.departure(
+          id: 'stay-$minute',
+          tripId: 'past',
+          lat: 28.63,
+          lng: 77.21,
+          arrivedAt: start.add(Duration(minutes: minute)),
+          departedAt: start.add(Duration(minutes: minute + 10)),
+        ),
+      );
+    }
+    return repo;
+  }
+
+  Future<void> openPastTrip(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.history));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('TC-39 FR-2.4 a past trip shows its time, length, distance and '
+      'stays', (tester) async {
+    await tester.pumpWidget(app(repository: await pastTrip()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' · 42 min · 1.2 km · 2 stays'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'TC-40 FR-2.5 Delete trip asks first: Cancel keeps the trip, Delete '
+    'removes it',
+    (tester) async {
+      final repo = await pastTrip();
+      await tester.pumpWidget(app(repository: repo));
+      await tester.pumpAndSettle();
+      await openPastTrip(tester);
+
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this trip?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await repo.trips(), isNotEmpty);
+
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(await repo.trips(), isEmpty);
+      expect(find.text('Trip deleted'), findsOneWidget);
+      expect(find.byIcon(Icons.history), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'TC-40 FR-2.5 offline: the trip stays and the user is told to retry',
+    (
+      tester,
+    ) async {
+      final repo = await pastTrip();
+      await tester.pumpWidget(
+        app(repository: repo, server: FakePathStore()..offline = true),
+      );
+      await tester.pumpAndSettle();
+      await openPastTrip(tester);
+      await tester.tap(find.text('Delete trip'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "Couldn't delete this trip. Check your connection and try "
+          'again.',
+        ),
+        findsOneWidget,
+      );
+      expect(await repo.trips(), isNotEmpty);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('TC-40 a sheet swiped away during the deletion leaves the home '
+      'screen in place', (tester) async {
+    final repo = await pastTrip();
+    final server = _GatedPathStore();
+    await tester.pumpWidget(app(repository: repo, server: server));
+    await tester.pumpAndSettle();
+    await openPastTrip(tester);
+    await tester.tap(find.text('Delete trip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20)); // the barrier above the sheet
+    await tester.pumpAndSettle();
+    expect(find.text('Delete trip'), findsNothing);
+
+    server.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Jhumka Gira Re'), findsOneWidget);
+    expect(find.text('Trip deleted'), findsOneWidget);
+    expect(await repo.trips(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('FR-5.8 settings open from the home screen', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
@@ -69,4 +206,15 @@ void main() {
     expect(find.text('Count as left once 75 m away'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// Holds the server deletion until [gate] completes.
+class _GatedPathStore extends FakePathStore {
+  final gate = Completer<void>();
+
+  @override
+  Future<Result<void>> deleteTripData(String tripId) async {
+    await gate.future;
+    return super.deleteTripData(tripId);
+  }
 }

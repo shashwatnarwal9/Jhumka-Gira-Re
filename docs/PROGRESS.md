@@ -4,12 +4,11 @@
 
 ## Current state
 
-- **Current milestone:** M8 Hardening and evidence (branch `m8-hardening`)
-- **Next:** M8 plan; FR-2.4 (past trip rows with distance and stays); FR-2.5 delete trip (geo Lambda
-  `deleteTripData` for tracker history and the ledger entry, photos and records from the app, local
-  data); TC-19, TC-20 offline part; final docs (DEMO_SCRIPT, LIMITATIONS, REPORT_OUTLINE, screenshot
-  list, class diagram, final TEST_REPORT / TRACEABILITY / SRS statuses, HANDOFF).
-- **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
+- **Current milestone:** none; M0-M8 are done and tagged on `main` (not pushed).
+- **Next (human):** `docs/HANDOFF.md`: push (§1), bootstrap and deploy the sandbox (§2), then the
+  post-deploy checks (§10), the field test on a phone (§7) and the report checks (§9).
+- **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); everything AWS-facing is
+  verified offline (Vitest with mocked clients, CDK synth) and with fakes.
 
 ## Environment check (2026-12-18)
 
@@ -35,7 +34,7 @@
 | M5 Lost Mode | Done | `m5-done` |
 | M6 Places and contact | Done | `m6-done` |
 | M7 Loss probability | Done | `m7-done` |
-| M8 Hardening and evidence | Planned | |
+| M8 Hardening and evidence | Done | `m8-done` |
 
 ## Milestone entries
 
@@ -149,3 +148,22 @@
 - **Not verified:** A4 on real Amazon Location results (sandbox not deployed); unlisted stops on the
   device (the sped-up demo has no stop of 3 min in fix time, DECISIONS #65).
 - **Decisions:** DECISIONS #75-80.
+
+### M8 Hardening and evidence (2026-12-19)
+- **Built:** past trip rows with time, length, distance and stays (FR-2.4); trip deletion (FR-2.5): geo
+  Lambda `deleteTripData` (tracker history, ledger entry overwritten without item names) with its IAM,
+  the app deleting local points, photos and records in a retryable order and taking down the trip's
+  check notifications; "Delete trip" with a confirm dialog. Fixes: map updates after the map's screen
+  closed (found on the emulator), the items sheet popping home when swiped away during a deletion, UTC
+  dates in past trip titles. Final docs: DEMO_SCRIPT, LIMITATIONS, REPORT_OUTLINE (with the screenshot
+  list and the worked lost case), class diagram from the code, final SRS / TRACEABILITY / TEST_REPORT.
+- **Requirements:** FR-2.4, FR-2.5 Implemented; NFR-6, NFR-8, NFR-9, NFR-12 Implemented; NFR-7 and BR-5
+  Partial (two-user check needs the sandbox); NFR-10 Partial (emulator only). Final count: FR 31
+  Implemented, 2 Partial; NFR 5 Implemented, 7 Partial.
+- **Tests:** Flutter 284 passed (domain 126, application 80, data 31, presentation 42, architecture 5;
+  domain 99.0 %); Vitest 265 passed in 8 files; synth OK; emulator TC-38: run 1 found the map defect,
+  runs 2 and 3 (run 3 on the final code) passed with the past trip row and the deletion on the device.
+- **Not verified:** trip deletion and the two-user check against AWS (sandbox not deployed); a physical
+  phone, API 26 and the field test; rendering of the Mermaid diagrams; the chapter-2 links of the report
+  outline (found by search, not opened).
+- **Decisions:** DECISIONS #81-91.

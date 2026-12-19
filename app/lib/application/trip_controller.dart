@@ -106,6 +106,42 @@ class TripController extends AsyncNotifier<TripState> {
     state = AsyncData(await _load());
     return Ok(ended);
   }
+
+  /// FR-2.5 (BR-8): deletes an ENDED trip from the phone and the server.
+  /// Its local points go first, so no later upload can bring the path back;
+  /// then the server path history, the photos and the records. A failure
+  /// stops there and leaves the trip listed for a retry. Last, notifications
+  /// of its unanswered checks are taken down (they name the places).
+  Future<Result<void>> deleteTrip(String tripId) async {
+    final repo = ref.read(tripRepositoryProvider);
+    final trip = (await repo.trips()).where((t) => t.id == tripId).firstOrNull;
+    if (trip == null) return const Ok(null);
+    if (!trip.canDelete) {
+      return Err.of(
+        ErrorCode.illegalStateTransition,
+        'End the trip before deleting it.',
+      );
+    }
+    final pending = [
+      for (final c in await repo.checks(tripId))
+        if (c.isPending) c.id,
+    ];
+    await ref.read(positionBufferProvider).deleteTrip(tripId);
+    final history = await ref.read(pathStoreProvider).deleteTripData(tripId);
+    if (history case Err()) return history;
+    final photos = ref.read(photoStoreProvider);
+    for (final key in [?trip.fitcheckPhotoKey, ...trip.itemPhotoKeys]) {
+      final photo = await photos.delete(key);
+      if (photo case Err()) return photo;
+    }
+    final records = await repo.deleteTrip(tripId);
+    if (records case Err()) return records;
+    for (final checkId in pending) {
+      await ref.read(notifierProvider).cancelDepartureCheck(checkId);
+    }
+    state = AsyncData(await _load());
+    return const Ok(null);
+  }
 }
 
 /// Items of a trip (inventory strip, checklist, Lost Mode).

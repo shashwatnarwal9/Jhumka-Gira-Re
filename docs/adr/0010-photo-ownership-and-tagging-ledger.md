@@ -50,3 +50,13 @@ each trip's tagging:
 - Known ceilings (marked `ponytail:` in `logic.ts`): the listing sees the first 1000 ledger objects of a
   user; a Lambda killed mid-call leaves a `pending` entry, so that trip falls back to manual entry.
 - `deleteTripData` (M8) must remove the trip's ledger object with its photos.
+
+## Amendment (M8)
+`deleteTripData` does not remove the ledger object: it overwrites it with `{status: "deleted"}`. The
+item names go (BR-8), but the entry still counts toward the 20-a-day cap, so deleting trips cannot
+reset the cap. The overwrite refreshes the object's LastModified, so a deleted entry counts for 24 h
+from the deletion: stricter, never looser. A later tagging call for that trip id gets
+FITCHECK_ALREADY_TAKEN (the entry is not `done`). The geo Lambda finds the entry with a
+`ListObjectsV2` on the exact key (a HEAD would answer 403 for a missing key without `s3:ListBucket`)
+and has `s3:ListBucket` conditioned on `tagging-ledger/*` plus `s3:PutObject` on `tagging-ledger/*`.
+Photos are deleted by the owner's app (identity-scoped storage rule), not by a Lambda.

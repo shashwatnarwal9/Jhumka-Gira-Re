@@ -21,4 +21,8 @@ abstract interface class PathStore {
     DateTime? from,
     DateTime? to,
   });
+
+  /// BR-8: deletes the trip's server path history (and the server's tagging
+  /// record for it). Deleting what is already gone succeeds.
+  Future<Result<void>> deleteTripData(String tripId);
 }

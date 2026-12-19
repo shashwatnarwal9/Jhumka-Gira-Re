@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:jhumka_gira_re/application/session_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/result.dart';
+import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/screens/fitcheck_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/settings_screen.dart';
@@ -122,25 +123,42 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _PastTripTile extends StatelessWidget {
+/// FR-2.4: "18 Dec, 3:30 PM · 42 min · 1.2 km · 2 stays".
+class _PastTripTile extends ConsumerWidget {
   const _PastTripTile({required this.trip});
 
   final Trip trip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final minutes = trip.endedAt?.difference(trip.startedAt).inMinutes ?? 0;
+    final checks = ref.watch(tripChecksProvider(trip.id)).value;
+    final stays = checks?.where((c) => c.type == CheckType.departure).length;
     return ListTile(
       leading: const Icon(Icons.history),
-      title: Text(trip.title ?? DateFormat.yMMMd().format(trip.startedAt)),
-      subtitle: Text('${_time(trip.startedAt)} · $minutes min'),
+      title: Text(
+        trip.title ?? DateFormat.yMMMd().format(trip.startedAt.toLocal()),
+      ),
+      subtitle: Text(
+        [
+          _time(trip.startedAt),
+          '$minutes min',
+          distanceLabel(trip.distanceM),
+          if (stays != null) stays == 1 ? '1 stay' : '$stays stays',
+        ].join(' · '),
+      ),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
-        builder: (_) => TripItemsSheet(tripId: trip.id),
+        builder: (_) =>
+            TripItemsSheet(tripId: trip.id, deletable: trip.canDelete),
       ),
     );
   }
 }
+
+String distanceLabel(double metres) => metres < 1000
+    ? '${metres.round()} m'
+    : '${(metres / 1000).toStringAsFixed(1)} km';
 
 String _time(DateTime utc) => DateFormat('d MMM, h:mm a').format(utc.toLocal());

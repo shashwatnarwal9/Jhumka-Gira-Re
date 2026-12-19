@@ -65,3 +65,28 @@ and confirm the tracking notice appears in the notification shade (the emulator 
 Google Play requires targetSdk 36 for new uploads since 2026-08-31. The app targets 35 (Flutter 3.32.6
 default, fine for sideloading the hackathon APK). For Play: upgrade Flutter, install `platforms;android-36`,
 then raise `compileSdk`/`targetSdk` and the plugin pins (ADR-0008).
+
+## 9. Before you submit the report
+
+- `docs/REPORT_OUTLINE.md` chapter 2 cites five sources (Apple Find My, Samsung SmartTag2, Tile/Life360,
+  Google Maps Timeline, Delhi Police Lost Report). They were found by web search; the build did not open
+  the pages. Open each link and check the sentence that cites it before you use it.
+- Screenshots that were not captured (only the emulator was available): the fitcheck capture and the
+  confirm screen with "Skipped (2)", the departure checklist, the settings screen, and any screen on a
+  physical phone. `docs/DEMO_SCRIPT.md` walks through all of them.
+
+## 10. Checks to run once the sandbox is deployed (§2)
+
+These are the "Not executed" rows of `docs/TEST_REPORT.md` that only need the deployed backend.
+
+- **TC-20, two users:** sign up users A and B. A starts and ends a trip. Signed in as B, `listTrips`
+  must not return A's trip and `getTrip(id: "<A's trip id>")` must return null or an Unauthorized
+  error, never A's data; `getTripPath(tripId:
+  "<A's trip id>")` must return no points (B's DeviceId is derived from B's `sub`).
+- **Trip deletion (FR-2.5):** delete an ended trip in the app, then check that its Trip, Item, Check and
+  LostCase rows are gone from the DynamoDB tables; its `fitchecks/<identityId>/<tripId>/` objects are
+  gone from the photo bucket; `tagging-ledger/<sub>/<tripId>.json` reads `{"status":"deleted"}`; and
+  `aws location get-device-position-history --tracker-name <tracker> --device-id <sub>_<tripId>
+  --start-time-inclusive <trip start> --end-time-exclusive <now>` returns no positions.
+- **Real services:** the first tagging call (§3), the place search and its latency (NFR-3), and sign-in
+  with session persistence (FR-1.1, FR-1.2).

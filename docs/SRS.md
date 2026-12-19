@@ -101,8 +101,8 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-2.1 | Start a trip (optional title): take the fitcheck (F4); once the inventory is confirmed, the trip becomes ACTIVE and tracking starts | H | M1 | Implemented |
 | FR-2.2 | At most one ACTIVE trip per user (BR-2); a second start returns TRIP_ALREADY_ACTIVE | H | M1 | Implemented |
 | FR-2.3 | End trip: stop tracking, flush the buffer, set ENDED | H | M1 | Implemented |
-| FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Planned |
-| FR-2.5 | Delete a trip and all its data: records, photos, tracker history (BR-8) | M | M8 | Planned |
+| FR-2.4 | List past trips with date, distance and number of stays | M | M8 | Implemented |
+| FR-2.5 | Delete a trip and all its data: records, photos, tracker history (BR-8) | M | M8 | Implemented¹⁹ |
 | **F3 Live tracking** | | | | |
 | FR-3.1 | Ask for location and notification permissions with a rationale screen; handle denied and permanently denied | H | M2 | Implemented |
 | FR-3.2 | Track in an Android foreground service with a persistent notification while ACTIVE | H | M2 | Implemented |
@@ -145,16 +145,22 @@ Status notes (updated per milestone):
    tested; the 60-minute battery measurement is a field test (not executed).
 6. NFR-5: offline buffering and duplicate-free re-upload are tested (TC-04, getTripPath de-duplication);
    survival across an app kill on a device was not exercised.
-7. NFR-6: pill + one-tap Stop + foreground-service notice verified (TC-30); "Delete removes everything"
-   arrives in M8.
-8. NFR-7: owner rules, locked `owner` field, sub-derived DeviceId (TC-06) and least-privilege tracker IAM
-   are in place; photo ownership (M3) and deletion (M8) follow.
+7. NFR-6: pill + one-tap Stop + foreground-service notice verified (TC-30). Delete removes the trip's
+   records, photos, path history, ledger item names and local points (FR-2.5, TC-19, TC-40); against
+   deployed AWS it was not run (global note). The emulator did not draw the tracking notice in its
+   shade although Android lists it as active (TEST_REPORT M2); to be confirmed on a phone.
+8. NFR-7: owner rules, locked `owner` field (schema test TC-20, offline part), sub-derived DeviceId for
+   writes, reads and deletes (TC-06), photo ownership by `owner-sub` metadata (M3) and least-privilege
+   IAM (synthesized templates) are in place. Partial because the two-user check against AppSync (TC-20)
+   needs the deployed sandbox.
 
 9. FR-4.6: the trip's item list (M3), the departure checklist (M4), the items sheet and the Lost Mode
    header (M5) all use the same thumbnail widget (TC-34, Lost Mode widget test).
-10. NFR-9: starting a trip takes three taps (Start trip, Tag my items, Start trip; widget test); "I lost
-    this" takes three from the trip screen (item, I lost this, Find it; widget test); "All good" is one
-    tap on the notification (TC-36). Final count review in M8.
+10. NFR-9 (final count, M8): starting a trip takes three taps (Start trip, Tag my items, Start trip;
+    widget test); answering a departure check takes three with one item missing (the notification, the
+    item, Save; checklist widget tests) and two with none (the notification, All good); "I lost this"
+    takes three from the trip screen (item, I lost this, Find it; widget test); "All good" is one tap on
+    the notification (TC-36, emulator). No study with users was run.
 11. NFR-11: photos are compressed on capture (1600 px, JPEG quality 75), one AI call per trip and at most
     20 taggings per user per day are enforced server-side; actual AWS cost was not measured.
 
@@ -166,8 +172,9 @@ Status notes (updated per milestone):
 14. FR-6.2: the path comes from this phone's buffer first and from the server when the phone has none
     (DECISIONS #60). With neither, a "No path was recorded in that time window." banner keeps the window
     times (UC-06 2a). Verified on the emulator (TC-38, `docs/screenshots/m5-lost-mode.png`).
-15. NFR-3: on the emulator the window text appeared 390-788 ms after tapping Find it and the places list
-    705-1105 ms after it (TC-38, including up to ~0.4 s of test polling each). The places were the demo
+15. NFR-3: on the emulator the window text appeared 390-809 ms after tapping Find it (seven timed runs)
+    and the places list 705-1171 ms after it (six runs; TC-38, including up to ~0.4 s of test polling
+    each). The places were the demo
     `FakePlaceSearch`; the latency of the real Amazon Location search was not measured.
 16. FR-7.1: A5 queries the window's stops first, then the path every 100 m (at most 10 queries); places
     more than 150 m from every window point are dropped and the distance shown is to the nearest point
@@ -180,6 +187,16 @@ Status notes (updated per milestone):
     stopped"); the top 5 rows show "Estimate: N %" (DECISIONS #75-78). On the emulator the candidates
     were the demo places. A trace that goes silent while the phone is still counts as dwell at its last
     point (up to 30 min), so an unlisted stop can outrank a named place.
+19. FR-2.5: allowed only for ENDED trips (§5.6). The app deletes the trip's local points first, then calls
+    `deleteTripData` (tracker history; the tagging-ledger entry is overwritten so its item names go but
+    it still counts toward the daily cap), deletes the photos (Amplify Storage) and the records
+    (owner-scoped model mutations, then the local copy). A failure stops there and leaves the trip
+    listed for a retry; offline nothing on the server is touched (DECISIONS #81-86). The design-stage
+    API had one Lambda delete everything and return counts (PROMPT §5.5); the Lambda has no access to
+    records or photos, so the app deletes those with the owner's own permissions. Verified with mocked
+    AWS clients (TC-19, Vitest), fakes (TC-19, TC-40) and on the emulator in local mode (TC-38, M8 run).
+20. NFR-10: minSdk 26 (Android 8.0) is set; every device run used one Android 15 (API 35) emulator. No
+    physical device and no API 26 image were tested.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
@@ -194,13 +211,13 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 | NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Partial¹⁵ |
 | NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
 | NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |
-| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Partial⁷ |
+| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Implemented⁷ |
 | NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Partial⁸ |
-| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Planned |
-| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Partial¹⁰ |
-| NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Planned |
+| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Implemented |
+| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Implemented¹⁰ |
+| NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Partial²⁰ |
 | NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Partial¹¹ |
-| NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M8 | Planned |
+| NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M8 | Implemented |
 
 ### 3.4 Business rules
 
@@ -244,6 +261,7 @@ Document how each cell is enforced: AppSync owner rules, identity-scoped S3 path
 | Positions and path | Lambda derives the tracker DeviceId from `event.identity.sub` plus the trip ID; client-supplied user or device IDs are ignored, so a user can only write or read their own device history. |
 | Tag fitcheck (once per trip) | Custom mutation allowed for authenticated users only; the Lambda records a per-`sub` ledger object and returns FITCHECK_ALREADY_TAKEN on a second call. |
 | Answer check, lost case, places | Owner rule on Check and LostCase; `findPlacesAlong` is authenticated-only and returns public place data. |
+| Delete trip | Records and photos through the owner rules above (the app deletes them with the owner's token); `deleteTripData` is authenticated-only and deletes only the history of the DeviceId it derives from `sub` and the caller's own `tagging-ledger/<sub>/` entry. |
 
 ### 3.6 Use cases
 

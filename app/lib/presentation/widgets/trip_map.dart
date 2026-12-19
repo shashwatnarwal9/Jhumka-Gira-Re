@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jhumka_gira_re/core/config.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
@@ -112,6 +113,9 @@ class _TripMapState extends State<TripMap> {
         await _syncHighlight();
         await _syncPins();
       } while (_again && mounted);
+    } on PlatformException {
+      // A call in flight when the screen closed fails on the destroyed map.
+      if (mounted) rethrow;
     } finally {
       _syncing = false;
     }
@@ -237,6 +241,7 @@ class _TripMapState extends State<TripMap> {
   @override
   void dispose() {
     _controller?.onCircleTapped.remove(_onCircleTapped);
+    _styleReady = false; // a sync in flight stops at its next step
     super.dispose();
   }
 
