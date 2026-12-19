@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +9,7 @@ import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/presentation/screens/lost_mode_screen.dart';
+import 'package:jhumka_gira_re/presentation/theme.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
 
@@ -72,18 +75,11 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
               child: Text('No items left to check on this trip.'),
             ),
           for (final item in tracked)
-            SwitchListTile(
-              secondary: ItemThumbnail(item: item, size: 40),
-              title: Text(item.name),
-              subtitle: Text(
-                missing.contains(item.id) ? 'Missing' : 'With me',
-                style: missing.contains(item.id)
-                    ? TextStyle(color: Theme.of(context).colorScheme.error)
-                    : null,
-              ),
-              value: !missing.contains(item.id),
-              onChanged: (withMe) => setState(() {
-                withMe ? missing.remove(item.id) : missing.add(item.id);
+            _CheckRow(
+              item: item,
+              missing: missing.contains(item.id),
+              onChanged: (isMissing) => setState(() {
+                isMissing ? missing.add(item.id) : missing.remove(item.id);
               }),
             ),
         ],
@@ -109,7 +105,8 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     final stay = check.stayMinutes == null
         ? ''
         : ' after ${check.stayMinutes} min';
-    return 'You left $place$left$stay. Switch off anything you no longer have.';
+    return 'You left $place$left$stay. Tap or swipe left on anything you no '
+        'longer have.';
   }
 
   Future<void> _save(Set<String> missing) async {
@@ -170,5 +167,89 @@ class _ChecklistScreenState extends ConsumerState<ChecklistScreen> {
     } else {
       navigator.pop();
     }
+  }
+}
+
+/// An item to confirm: a tap toggles it; a horizontal swipe tilts the card
+/// (±3°) and snaps it to With me (right) or Missing (left).
+class _CheckRow extends StatefulWidget {
+  const _CheckRow({
+    required this.item,
+    required this.missing,
+    required this.onChanged,
+  });
+
+  final Item item;
+  final bool missing;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  State<_CheckRow> createState() => _CheckRowState();
+}
+
+class _CheckRowState extends State<_CheckRow> {
+  double _dx = 0;
+  var _dragging = false;
+
+  void _end(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (_dx > 60 || v > 600) widget.onChanged(false);
+    if (_dx < -60 || v < -600) widget.onChanged(true);
+    setState(() {
+      _dx = 0;
+      _dragging = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final tilt = (_dx / width).clamp(-1.0, 1.0) * 3 * math.pi / 180;
+    final missing = _dx < -20 || (_dx <= 20 && widget.missing);
+    final (badge, fg, bg) = missing
+        ? ('Missing', AppColors.error, AppColors.errorContainer)
+        : ('With me', AppColors.success, AppColors.successContainer);
+    return GestureDetector(
+      onHorizontalDragStart: (_) => setState(() => _dragging = true),
+      onHorizontalDragUpdate: (d) => setState(() => _dx += d.delta.dx),
+      onHorizontalDragEnd: _end,
+      child: AnimatedContainer(
+        duration: _dragging ? Duration.zero : Motion.surfaceEnter,
+        curve: Motion.enter,
+        transformAlignment: Alignment.center,
+        transform: Matrix4.translationValues(_dx, 0, 0)..rotateZ(tilt),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Semantics(
+          toggled: !widget.missing,
+          child: Card(
+            color: missing ? AppColors.errorContainer : Colors.white,
+            child: ListTile(
+              leading: ItemThumbnail(item: widget.item, size: 40),
+              title: Text(widget.item.name),
+              trailing: AnimatedContainer(
+                duration: Motion.stateChange,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: ShapeDecoration(
+                  color: bg,
+                  shape: StadiumBorder(side: BorderSide(color: fg)),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: fg,
+                  ),
+                ),
+              ),
+              onTap: () => widget.onChanged(!widget.missing),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

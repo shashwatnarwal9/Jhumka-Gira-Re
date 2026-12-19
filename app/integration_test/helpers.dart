@@ -51,13 +51,11 @@ final List<Override> devicePhotoOverrides = [
 /// and waits for the trip screen.
 Future<void> openTripScreen(WidgetTester tester) async {
   final start = find.text('Start trip');
-  final resume = find.byIcon(Icons.directions_walk);
+  final resume = find.text('Active Trip');
   await pumpUntilFound(
     tester,
     find.byWidgetPredicate(
-      (w) =>
-          (w is Text && w.data == 'Start trip') ||
-          (w is Icon && w.icon == Icons.directions_walk),
+      (w) => w is Text && (w.data == 'Start trip' || w.data == 'Active Trip'),
     ),
   );
   await pumpFor(tester, const Duration(seconds: 1));

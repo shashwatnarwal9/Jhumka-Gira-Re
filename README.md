@@ -45,7 +45,7 @@ flutter test --coverage                    # unit, application, widget and contr
 dart run tool/coverage_gate.dart           # domain/ line coverage >= 90%
 flutter build apk --debug
 flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
-flutter test integration_test/lost_mode_test.dart -d <device> --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
+flutter test integration_test/lost_mode_test.dart -d <device> --dart-define=BACKEND=fake --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
 ```
 
 Backend (repository root):

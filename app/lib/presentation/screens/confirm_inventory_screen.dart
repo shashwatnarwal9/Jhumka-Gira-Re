@@ -5,6 +5,7 @@ import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
+import 'package:jhumka_gira_re/presentation/widgets/motion.dart';
 
 /// F4 step 2 (BR-4): the user confirms, renames, adds or removes items;
 /// what the AI skipped is listed collapsed (FR-4.3).
@@ -45,46 +46,51 @@ class ConfirmInventoryScreen extends ConsumerWidget {
               child: Text('No items yet. Add what you are carrying.'),
             ),
           for (final (i, draft) in state.drafts.indexed)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextFormField(
-                            key: ValueKey('name-$i-${draft.category.name}'),
-                            initialValue: draft.name,
-                            decoration: const InputDecoration(
-                              labelText: 'Name',
+            PopIn(
+              key: ValueKey('pop-$i-${draft.category.name}'),
+              delay: Duration(milliseconds: 70 * (i < 6 ? i : 6)),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              key: ValueKey('name-$i-${draft.category.name}'),
+                              initialValue: draft.name,
+                              decoration: const InputDecoration(
+                                labelText: 'Name',
+                              ),
+                              onChanged: (name) =>
+                                  notifier.renameDraft(i, name),
                             ),
-                            onChanged: (name) => notifier.renameDraft(i, name),
-                          ),
-                          DropdownButton<ItemCategory>(
-                            value: draft.category,
-                            isExpanded: true,
-                            items: [
-                              for (final c in ItemCategory.values)
-                                DropdownMenuItem(
-                                  value: c,
-                                  child: Text(c.label),
-                                ),
-                            ],
-                            onChanged: (c) {
-                              if (c != null) notifier.setCategory(i, c);
-                            },
-                          ),
-                        ],
+                            DropdownButton<ItemCategory>(
+                              value: draft.category,
+                              isExpanded: true,
+                              items: [
+                                for (final c in ItemCategory.values)
+                                  DropdownMenuItem(
+                                    value: c,
+                                    child: Text(c.label),
+                                  ),
+                              ],
+                              onChanged: (c) {
+                                if (c != null) notifier.setCategory(i, c);
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => notifier.removeDraft(i),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Remove',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => notifier.removeDraft(i),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

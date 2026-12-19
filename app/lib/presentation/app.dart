@@ -9,6 +9,8 @@ import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/home_screen.dart';
+import 'package:jhumka_gira_re/presentation/theme.dart';
+import 'package:jhumka_gira_re/presentation/widgets/motion.dart';
 
 /// Root widget. With a configured backend the Amplify Authenticator (FR-1.1)
 /// guards the app; in fake mode there is no sign-in. A tapped departure
@@ -80,13 +82,66 @@ class _JhumkaAppState extends ConsumerState<JhumkaApp> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = widget.useAuthenticator ? Authenticator.builder() : null;
     final app = MaterialApp(
       navigatorKey: _navigator,
       title: 'Jhumka Gira Re',
-      theme: ThemeData(colorSchemeSeed: Colors.deepOrange),
-      builder: widget.useAuthenticator ? Authenticator.builder() : null,
+      theme: buildTheme(),
+      builder: (context, child) =>
+          JhumkaWipe(child: auth?.call(context, child) ?? child!),
       home: const HomeScreen(),
     );
-    return widget.useAuthenticator ? Authenticator(child: app) : app;
+    return widget.useAuthenticator
+        ? Authenticator(authenticatorBuilder: _authPage, child: app)
+        : app;
   }
+}
+
+/// Sign in and sign up under the app's portrait (Stitch "0. Sign In / Sign
+/// Up"); the other steps (confirm code, reset password) keep the stock UI.
+Widget? _authPage(BuildContext context, AuthenticatorState state) {
+  final (form, prompt, other, step) = switch (state.currentStep) {
+    AuthenticatorStep.signIn => (
+      SignInForm(),
+      'New here?',
+      'Create an account',
+      AuthenticatorStep.signUp,
+    ),
+    AuthenticatorStep.signUp => (
+      SignUpForm(),
+      'Already have an account?',
+      'Sign in',
+      AuthenticatorStep.signIn,
+    ),
+    _ => (null, '', '', AuthenticatorStep.signIn),
+  };
+  if (form == null) return null;
+  return Scaffold(
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Image.asset('assets/images/portrait.png', height: 180),
+          const SizedBox(height: 8),
+          Text(
+            'Jhumka Gira Re',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+          const SizedBox(height: 16),
+          form,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(prompt),
+              TextButton(
+                onPressed: () => state.changeStep(step),
+                child: Text(other),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -12,8 +12,10 @@ import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/friends_screen.dart';
+import 'package:jhumka_gira_re/presentation/theme.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
+import 'package:jhumka_gira_re/presentation/widgets/motion.dart';
 import 'package:jhumka_gira_re/presentation/widgets/open_url.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
@@ -223,8 +225,13 @@ class _Body extends ConsumerWidget {
     final result = await ref
         .read(lostModeControllerProvider(args).notifier)
         .resolve(outcome);
-    if (result case Err(:final error) when context.mounted) {
-      showError(context, error);
+    if (!context.mounted) return;
+    switch (result) {
+      case Err(:final error):
+        showError(context, error);
+      case Ok() when outcome == LostOutcome.found:
+        sparkleBurst(context);
+      case Ok():
     }
   }
 }
@@ -279,7 +286,13 @@ class _Places extends ConsumerWidget {
         for (final (i, c) in places.indexed)
           // FR-8.1: the top 5 carry their A4 estimate (none on
           // snapshots saved before A4, or with no time in the window).
-          PlaceTile(candidate: c, showEstimate: i < 5 && c.estimate > 0),
+          PopIn(
+            delay: Duration(milliseconds: 60 * (i < 8 ? i : 8)),
+            child: PlaceTile(
+              candidate: c,
+              showEstimate: i < 5 && c.estimate > 0,
+            ),
+          ),
       ],
     ),
     AsyncError(:final error) => ListTile(
@@ -329,6 +342,7 @@ class PlaceTile extends ConsumerWidget {
         c.place.isUnlistedStop
             ? Icons.location_on_outlined
             : Icons.storefront_outlined,
+        color: AppColors.primary,
       ),
       title: Text(c.place.title),
       subtitle: Text(
@@ -340,8 +354,9 @@ class PlaceTile extends ConsumerWidget {
       ),
       trailing: tel == null
           ? null
-          : IconButton(
+          : IconButton.filled(
               tooltip: 'Call',
+              color: Colors.white,
               icon: const Icon(Icons.call),
               onPressed: () => _open(context, ref, tel),
             ),

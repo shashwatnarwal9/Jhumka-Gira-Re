@@ -118,6 +118,34 @@ void main() {
     expect(find.textContaining('(left Shop Y, missing)'), findsOneWidget);
   });
 
+  testWidgets('M10 swiping a row left marks it Missing; swiping right marks '
+      'it With me again', (tester) async {
+    await pumpChecklist(tester);
+    await tester.drag(find.text('silver jhumka'), const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Missing'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+
+    await tester.drag(find.text('silver jhumka'), const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Missing'), findsNothing);
+    expect(find.text('All good'), findsOneWidget);
+  });
+
+  testWidgets('M10 a short swipe snaps back and changes nothing', (
+    tester,
+  ) async {
+    await pumpChecklist(tester);
+    await tester.timedDrag(
+      find.text('house keys'),
+      const Offset(-30, 0),
+      const Duration(milliseconds: 500), // slow: no fling
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('With me'), findsNWidgets(2));
+    expect(find.text('All good'), findsOneWidget);
+  });
+
   testWidgets('"Not now" leaves the item missing and closes the checklist', (
     tester,
   ) async {

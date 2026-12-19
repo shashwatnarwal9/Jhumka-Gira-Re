@@ -16,8 +16,10 @@ import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/permission_screen.dart';
+import 'package:jhumka_gira_re/presentation/theme.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
+import 'package:jhumka_gira_re/presentation/widgets/motion.dart';
 import 'package:jhumka_gira_re/presentation/widgets/tracking_pill.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_items_sheet.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
@@ -245,17 +247,21 @@ class _PendingBanner extends StatelessWidget {
   final VoidCallback onAnswer;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Theme.of(context).colorScheme.tertiaryContainer,
-    child: ListTile(
-      leading: const Icon(Icons.help_outline),
-      title: const Text('Still have everything?'),
-      subtitle: Text(
-        'You left ${check.placeName ?? 'a place'} at '
-        '${_hm(check.departedAt)}'
-        '${more > 0 ? ' · $more more to answer' : ''}',
+  Widget build(BuildContext context) => SlideUpIn(
+    child: Card(
+      child: ListTile(
+        leading: const Icon(Icons.help_outline, color: AppColors.primary),
+        title: const Text('Still have everything?'),
+        subtitle: Text(
+          'You left ${check.placeName ?? 'a place'} at '
+          '${_hm(check.departedAt)}'
+          '${more > 0 ? ' · $more more to answer' : ''}',
+        ),
+        trailing: FilledButton(
+          onPressed: onAnswer,
+          child: const Text('Answer'),
+        ),
       ),
-      trailing: FilledButton(onPressed: onAnswer, child: const Text('Answer')),
     ),
   );
 }

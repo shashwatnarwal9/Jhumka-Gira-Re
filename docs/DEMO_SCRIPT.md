@@ -33,7 +33,7 @@ flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 -
 | 0:25 | Talk while the replay walks to the café | Inventory strip with thumbnails; path drawn as fixes arrive. |
 | ~1:40 | Notification: "You just left Cafe X after 1 min. Still have everything?" → **All good** | One tap, the app does not open. This check now says every item was with me at Cafe X. (`m4-departure-notification.png`) |
 | ~3:30 | Notification for Shop Y → tap it → in the checklist tap **silver jhumka, left ear** → **Save** | Dialog "silver jhumka, left ear is missing" → **Find it**. |
-| ~3:35 | Lost Mode | Header "Lost between <time> (left Cafe X, all good) and <time> (left Shop Y, missing)"; the grey path with only the café-to-shop part in red. "It was with me at the café and gone at the shop, so only this stretch matters." (`m5-lost-mode.png`) |
+| ~3:35 | Lost Mode | Header "Lost between <time> (left Cafe X, all good) and <time> (left Shop Y, missing)"; the pale rose path with only the café-to-shop part in crimson. "It was with me at the café and gone at the shop, so only this stretch matters." (`m5-lost-mode.png`) |
 | ~3:40 | Scroll the places | Ranked with "Estimate": in the M7 and M8 emulator runs Shop Y 53 %, Shoe Mart 29 %, Bangle Stand 10 %, Book Stall 5 %, Chai Corner 2 %, Cafe X 1 % (A4: time nearby weighted by distance from the path). (`m7-lost-mode-estimates.png`) |
 | ~3:50 | **Call** on Shop Y | The dialer opens with the number. Nothing is sent or dialled without the tap (BR-7). (`m6-call-dialer.png`) |
 | ~4:00 | **Found it**; back to Home; Stop the trip | The past trip row: "<date, time> · N min · 1.1 km · 2 stays" (FR-2.4). |

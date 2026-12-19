@@ -401,3 +401,59 @@ Format: **decision** - options considered - reason.
      reversed so the newest message stays in view; a pending request never sees a position (the contract
      fixture's INCOMING edge, with Kabir sharing). Accepted: names are copied at request time and not
      updated on rename; a chat keeps only the last 200 messages; no blocking or reporting (LIMITATIONS).
+
+## M10 Stitch UI (2026-12-19)
+
+105. **The theme does most of the work.** One `presentation/theme.dart` turns the Stitch tokens ("Jhumka
+     Rose & Coral": colours, type, radii, motion) into a `ColorScheme` and component themes (buttons,
+     cards, chips, inputs, sheets, dialogs, app bar, bottom bar). Every screen picks it up; screens were
+     only rebuilt where the Stitch layout or a listed animation differs (Home, checklist rows, the
+     tracking pill, the launch).
+106. **Fonts are bundled, not fetched.** Plus Jakarta Sans 700/800, Lato 400/700 and Spline Sans Mono
+     500 as Latin-subset TTFs (Fontsource builds of the Google Fonts files, OFL texts beside them) in
+     `assets/fonts`. No `google_fonts` package: no runtime download, works offline, nothing new to pin.
+107. **All motion is finite.** The sway is one damped 1.8 s swing (on launch and pull to refresh, as the
+     brief says), the tracking pulse is 3 rings when tracking starts, pops and slides run once, the
+     shimmer runs only while tagging. A repeating animation would keep `pumpAndSettle` (used by every
+     widget test) from settling and would cost battery for decoration. When the system asks for reduced
+     motion, all of it is skipped. A ring per location fix is the upgrade if the pill gets the stream.
+108. **The launch wipe waits for the screen.** It starts on the frame after the first and holds the
+     curtain 450 ms before the 700 ms wipe. Seen on the emulator: timed from `initState`, it finished
+     before the first debug frame was drawn, and Android 12+ fades its own splash out over the first
+     frames. In a profile (AOT) build the curtain is then seen sliding off Home. The Android launch
+     background is rose so the system splash leads into it.
+109. **Home deviates from Stitch in three small ways.** The filter chip reads "Past", not "Past trips":
+     the section header keeps that text, and the emulator tests wait for it as the sign that a trip
+     reached history. The "Friends" chip opens the Friends screen (friends are not a filter of trips).
+     Home is a `Column` in a scroll view, not a lazy list, so the history is always built (ponytail
+     comment; a sliver list if histories grow into the hundreds).
+110. **Starting and Lost Mode from Home.** The left hero card says "Start trip" (no trip) or "Active
+     Trip" (opens it); the docked centre button does the same with the tooltip "New trip" or "Open
+     trip", so "Start trip" stays one visible text for NFR-9. The Lost Mode card opens the items sheet
+     of the active or latest trip, where "I lost this" already lives; with no trip it says so.
+111. **Profile tab.** Departure checks, Friends and Sign out (moved from Home's app bar). Stitch's
+     "data deletion" maps to the existing per-trip "Delete trip"; no account-deletion control is added,
+     since the SRS has none.
+112. **Checklist rows.** The switches became cards: a tap still toggles; a horizontal drag tilts the
+     card up to 3° and snaps it to With me (right) or Missing (left) past 60 px or a 600 px/s fling;
+     a shorter drag snaps back unchanged. Each row reports `toggled` to screen readers. The emulator
+     test's finder moved from `SwitchListTile` to `ListTile`.
+113. **Home search** filters past trips by title, date line and item names (each row watches its own
+     items). The active trip is always shown.
+114. **Not built from the brief, and why.** The dashed path and the "Breadcrumb Rewind": maplibre_gl
+     0.22's line annotations have no dash option (only style layers do) and animating the line means
+     redrawing its source every frame; the map colours now follow the tokens instead (path rose, lost
+     stretch crimson, pins emerald / coral / crimson). The curved-wave nav shape: a notched
+     `BottomAppBar` stands in. The confirm-items swipe carousel: the list stays, with pop-in cards.
+     The checkmark morph on "All good" in the departure card: that card has only "Answer"; a one-tap
+     answer there would change FR-5.5.
+115. **Sign in.** With a backend, sign in and sign up show the portrait and the title above Amplify's
+     `SignInForm` / `SignUpForm` (forgot password comes with the form); confirm-code and reset steps
+     keep the stock UI. Seen on the emulator once (a device test that started in Amplify mode with no
+     session): portrait, title, Email, Password, Sign In, "Forgot your password?", "Create an
+     account". Signing in was not tried.
+116. **Device tests run on the fakes.** Since the sandbox deployment `amplify_outputs.dart` holds a real
+     config, so `BACKEND=auto` picks Amplify and the device tests stopped at sign in. They now pass
+     `--dart-define=BACKEND=fake` (README, TEST_REPORT). The test helper resumes a trip through the
+     "Active Trip" card, and the Lost Mode test waits 1 s after the departure banner appears, because
+     a tap during its 260 ms slide lands outside the banner's parent.

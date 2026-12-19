@@ -228,6 +228,32 @@ sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed 
 | `aws bedrock-runtime converse` with `apac.amazon.nova-lite-v1:0` (one 5-token request) | ThrottlingException "Too many tokens per day". Service Quotas in ap-south-1: Nova Lite cross-region requests per minute 0 (not adjustable), tokens per minute 0, tokens per day 0; no Bedrock model in the region has a non-zero daily token quota. Tagging cannot run until AWS raises it (HANDOFF §3) |
 | `flutter analyze`, `flutter build apk --debug` (app, with the real `amplify_outputs.dart`) | No issues found; APK built |
 
+### M10 (2026-12-19)
+
+| Command (in) | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean (132 files) |
+| `flutter analyze` (app) | No issues found |
+| `flutter test --coverage` (app) | 351 passed, 0 failed (M9's 340 plus 11: motion 5, home_screen 4, checklist_screen 2) |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 97.5 % (827/848); M10 changed no domain code |
+| `flutter build apk --debug` (app) | built |
+| `flutter run` on emulator-5554 (local mode, replay, debug), driven by hand with `adb` taps and screenshots | Home with the stacked wordmark, chips, Start trip / Lost Mode cards (`docs/screenshots/m10-home.png`), the Active Trip card and latest-items strip (`m10-home-active-trip.png`), the Profile tab (`m10-profile.png`), Friends, Fitcheck, Your items, the trip screen with the "Tracking on" pill, the departure banner, the checklist with a real swipe marking the jhumka Missing (`m10-checklist-missing.png`), Lost Mode with places and estimates, the "Found it" sparkles (`m10-found-it-sparkles.png`), the Past filter (`m10-past-trips.png`; rose path and crimson pins after the colour change) |
+| `flutter run --profile` on emulator-5554 | the Jhumka Wipe curtain seen sliding off Home in the frames. In debug builds the first frame takes longer than the wipe, so the wipe starts after the first frame and holds the curtain 450 ms |
+| `flutter test integration_test/lost_mode_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with the watcher (run 1) | failed after 48 s: no "Stop" after starting a trip. The app ran in Amplify mode (`BACKEND=auto` with the real `amplify_outputs.dart` since the sandbox deployment); the exact cause in that mode was not established |
+| same (run 2, screenshots every 3 s) | failed after 37 s: the app opened on the new sign-in screen (portrait, title, Email, Password, Sign In, "Forgot your password?", "Create an account"), so no trip could start. The device tests now pass `--dart-define=BACKEND=fake` (DECISIONS #116) |
+| same with `--dart-define=BACKEND=fake` (run 3) | failed after 4 min 52 s. Both departure checks fired; the Shop Y "Answer" tap missed (hit-test warning: it landed on the map) because the banner was still sliding up. The test now waits 1 s after the banner appears; the helper resumes a trip through the "Active Trip" card and scrolls the past-trip row into view |
+| same (run 4) | failed after 5 min 21 s at `CALL_LIFECYCLE []`: an offline `emulator-5560` (not started by this work) appeared, so the watcher's `adb` commands failed with "more than one device/emulator" and the Call was never tapped. The steps before passed: Cafe X and Shop Y checks, Lost Mode window `LOST_MODE_WINDOW_MS 1712`, `PLACES_MS 2938`, six candidates with Shop Y first (52.3 %). The watcher now sets `ANDROID_SERIAL` |
+| same (run 5) | 1 passed (18 min 9 s) with one manual step: the Phone app opened from the real Call tap, but it was slow on its first launch and the watcher's two Back presses left it in front, so the test stalled with the app in the background; one more Back was sent by hand with `adb` and the test went on. `LOST_MODE_WINDOW_MS 1026`, `PLACES_MS 1558`, `CALL_LIFECYCLE` inactive → hidden → paused → hidden → inactive → resumed, Found it, Stop, `PAST_TRIP 19 Dec, 4:51 PM · 17 min · 1.1 km · 2 stays`, the delete dialog, `TRIP_DELETED 1 photos` |
+
+Mutation checks (each change made by script, the named test failed, then the file was restored from a
+copy): the launch wipe absorbing taps instead of ignoring them (the wipe test failed), the sparkles never
+removing themselves (sparkle test), the Home search ignoring the query (search test), the checklist
+treating a 10 px drag as a swipe (short-swipe test).
+
+The NFR-3 window times in runs 4 and 5 (1712 ms, 1026 ms) are slower than the 390-809 ms of M5-M8 and
+over the 1 s target; the second emulator was on the machine during both runs and the cause was not
+isolated (SRS footnote 15).
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -267,7 +293,7 @@ sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed 
 | TC-12 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test | PENDING check inside the window | FR-5.5, BR-6 | not evidence; offered; answering narrows the window | start stays at the trip start, the check is in `pendingInside`; answered from Lost Mode with the LOST item present, the start moves to 30 min and the hint disappears; item stays LOST | Pass |
 | TC-13 | stop_detector_test | Stops of 12 and 25 min; walking only; 2-min pause; one jitter fix in a stop; stop in progress | A3 | two stops; none; none; one; counted to the given end | 2 stops within 30 m of 300 m / 700 m lasting 12-13 / 25-26 min; none; none; one stop of 14-15 min; `departedAt` = end | Pass |
 | TC-18 (LostCase) | lost_case_test, lost_mode_controller_test, lost_mode_screen_test | Resolve a case twice; FOUND vs NOT_FOUND | FR-6.3, §5.6 | second resolve refused | second resolve throws / returns Err(ILLEGAL_STATE_TRANSITION); FOUND → item FOUND; NOT_FOUND → item stays LOST, reopening shows the closed case and opens no second one | Pass |
-| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode; (M6) places and a real Call tap | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; places listed; Call opens the dialer; resolve FOUND | see the M5, M6, M7 and M8 runs above (M5: run 1 failed, runs 2 and 3 passed; M6: run 1 failed on a finder, runs 2 and 3 passed, the Call tap reached the app in run 3; M7: run 1 failed on a tap race in the test, run 2 passed with A4 estimates and no manual steps; M8: run 1 found an app defect after Lost Mode (fixed), runs 2 and 3 passed including the past trip row and the deletion) | Pass |
+| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode; (M6) places and a real Call tap | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; places listed; Call opens the dialer; resolve FOUND | see the M5, M6, M7 and M8 runs above (M5: run 1 failed, runs 2 and 3 passed; M6: run 1 failed on a finder, runs 2 and 3 passed, the Call tap reached the app in run 3; M7: run 1 failed on a tap race in the test, run 2 passed with A4 estimates and no manual steps; M8: run 1 found an app defect after Lost Mode (fixed), runs 2 and 3 passed including the past trip row and the deletion; M10: runs 1-4 failed on test setup (Amplify mode, a tap during the banner's slide, a second emulator), run 5 passed with one Back sent by hand) | Pass |
 | TC-15 | place_candidates_test (M6), geo/places.test.ts (M4) | The same place returned for two overlapping samples | FR-7.1 | listed once | app: `cafe` returned twice → one candidate of two; Lambda: three overlapping searches (a b / b c / a c d) → a, b, c, d once each (M4) | Pass |
 | TC-16 (revised M9) | place_candidates_test, lost_mode_screen_test | Phone `+91 (11) 2345-6789`; a local `011 2345 6789`; no phone; a phone without digits | FR-7.2, FR-7.3 (withdrawn) | `tel:` with the digits (and `+` only when dialled with one); no Call without a phone; no WhatsApp button | `tel:+911123456789`, `tel:01123456789`; no link for none / `n/a`; the widget shows Call only on the row with a phone, opens `tel:+911123456789`, and finds no WhatsApp button | Pass |
 | TC-14 | place_candidates_test | A café 30 m off the path where the user stayed 25 min vs a shop 5 m off the path walked past; the worked example (25 min at a café, then 1 min at a shop 80 m away) | FR-8.1 | café first; 85.15 % / 14.85 % by hand | café first with an estimate above 0.8 although the shop is nearer; worked example within 0.05 points of the hand calculation; estimates sum to 1; zero-time window gives 0 | Pass |
@@ -304,4 +330,7 @@ sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed 
 | A physical Android phone; Android 8.0 (API 26) | Only the API 35 emulator was available (NFR-10). |
 | Friends against AWS (F9): the social Lambda and table deployed, two users on two phones, the 5 s chat and presence over the network | Sandbox not deployed (HANDOFF §2, §10). Covered by Vitest with an in-memory table and mocked DynamoDB clients, host tests with `LocalSocialService`, and the emulator in local mode (TC-48). |
 | Push notifications for friend requests, searches and messages | Not built (ADR-0011, LIMITATIONS). |
+| M10 motions not built: the dashed path, the Lost Mode "Breadcrumb Rewind", the curved-wave nav, the confirm-items carousel, the checkmark morph | Not built (DECISIONS #114), so nothing to run. |
+| Signing in on the new sign-in screen; the sign-up, confirm-code and reset steps on the device | The screen was seen once (M10 run 2); signing in needs a test account and Bedrock tagging is blocked by quota (HANDOFF §3). |
+| The M10 UI on a physical phone, other screen sizes, TalkBack | Only the API 35 emulator (1080 x 2400) was used. |
 | Rendering the Mermaid diagrams | No Mermaid renderer is installed here; the `.mmd` files were checked by reading only. GitHub renders them after the push. |

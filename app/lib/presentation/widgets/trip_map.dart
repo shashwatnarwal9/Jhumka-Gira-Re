@@ -79,13 +79,13 @@ class _TripMapState extends State<TripMap> {
   static const chunk = 50;
   static const _connaughtPlace = LatLng(28.6315, 77.2167);
   static const Map<PinKind, String> _colors = {
-    PinKind.start: '#2E7D32',
-    PinKind.pending: '#F9A825',
-    PinKind.allGood: '#1565C0',
-    PinKind.missing: '#C62828',
-    PinKind.stop: '#6A1B9A',
-    PinKind.friend: '#00838F',
-    PinKind.place: '#EF6C00',
+    PinKind.start: '#C43B70',
+    PinKind.pending: '#E88D5E',
+    PinKind.allGood: '#15803D',
+    PinKind.missing: '#B41340',
+    PinKind.stop: '#9B4D8C',
+    PinKind.friend: '#735F68',
+    PinKind.place: '#C66939',
   };
 
   MapLibreMapController? _controller;
@@ -141,7 +141,7 @@ class _TripMapState extends State<TripMap> {
       final lost = widget.highlight != null;
       final options = LineOptions(
         geometry: geometry,
-        lineColor: lost ? '#9E9E9E' : '#D84315',
+        lineColor: lost ? '#E5CFD9' : '#C43B70',
         lineWidth: lost ? 4 : 5,
         lineOpacity: 0.9,
       );
@@ -179,7 +179,7 @@ class _TripMapState extends State<TripMap> {
       _highlightLine = await c.addLine(
         LineOptions(
           geometry: [for (final p in segment) LatLng(p.lat, p.lng)],
-          lineColor: '#C62828',
+          lineColor: '#B41340',
           lineWidth: 7,
         ),
       );
