@@ -20,7 +20,7 @@ easy-to-lose items (jewellery, watches, glasses, wallets, keys, bags...) as the 
 records the path. Each time the user stays somewhere for 10 minutes or more and then leaves, it asks
 "Still have everything?" (a departure check). When an item is missing, Lost Mode highlights the part of
 the path between the last check where the item was present and the check where it was missing, and
-lists the places along that segment, ranked by likelihood, with one-tap call and WhatsApp.
+lists the places along that segment, ranked by likelihood, with one-tap call.
 
 **In scope (Must):** F1-F7. **Should:** F8. **Out of scope:** more than one fitcheck per trip, tagging
 clothing or footwear, tracking devices with their own finder (AirPods, smartwatches, the phone), iOS, web,
@@ -132,7 +132,7 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | **F7 Places and contact** | | | | |
 | FR-7.1 | List places along the window segment (A5) with name, address and distance from the path | H | M6 | Implemented¹⁶ |
 | FR-7.2 | Call button (`tel:`) when a phone number is available | H | M6 | Implemented¹⁷ |
-| FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Implemented¹⁷ |
+| FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Not implemented²¹ |
 | **F8 Loss probability (Should)** | | | | |
 | FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Implemented¹⁸ |
 
@@ -180,9 +180,8 @@ Status notes (updated per milestone):
     more than 150 m from every window point are dropped and the distance shown is to the nearest point
     (DECISIONS #67, #68). The real search (`findPlacesAlong`, Amazon Location) is tested with mocked
     clients (TC-15, Vitest); the app and the emulator used the demo places.
-17. FR-7.2, FR-7.3: the `tel:` and `wa.me` links are built in the domain (TC-16) and opened in another app
-    (`url_launcher`). On the emulator a real tap on Call opened the Phone app (TC-38). WhatsApp is not
-    installed there, so the `wa.me` link is verified by unit and widget tests only.
+17. FR-7.2: the `tel:` link is built in the domain (TC-16) and opened in the dialer (`url_launcher`). On
+    the emulator a real tap on Call opened the Phone app (TC-38).
 18. FR-8.1: A4 ranks the places and the stops with no place within 60 m ("Unlisted place where you
     stopped"); the top 5 rows show "Estimate: N %" (DECISIONS #75-78). On the emulator the candidates
     were the demo places. A trace that goes silent while the phone is still counts as dwell at its last
@@ -197,6 +196,9 @@ Status notes (updated per milestone):
     AWS clients (TC-19, Vitest), fakes (TC-19, TC-40) and on the emulator in local mode (TC-38, M8 run).
 20. NFR-10: minSdk 26 (Android 8.0) is set; every device run used one Android 15 (API 35) emulator. No
     physical device and no API 26 image were tested.
+21. FR-7.3: built in M6, withdrawn on 2026-12-19 at the owner's request (DECISIONS #92). The WhatsApp
+    button, its `wa.me` link and its message were removed; Call (FR-7.2) stays. TC-16 now checks that
+    no WhatsApp button is shown.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
@@ -274,7 +276,7 @@ Document how each cell is enforced: AppSync owner rules, identity-scoped S3 path
 | UC-05 | Answer departure check | User | Check PENDING | Check ANSWERED with present and missing items |
 | UC-06 | Mark item lost | User | Item in the trip inventory | LostCase, window highlighted |
 | UC-07 | Review ranked places | User | LostCase open | Ranked list |
-| UC-08 | Contact place | User | Place has a phone number | Dialer or WhatsApp opened |
+| UC-08 | Contact place | User | Place has a phone number | Dialer opened |
 | UC-09 | Resolve lost case | User | LostCase open | FOUND or NOT_FOUND |
 | UC-10 | End trip | User | Trip ACTIVE | ENDED, buffer flushed |
 | UC-11 | Delete trip | User | Trip ENDED | All data removed |

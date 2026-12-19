@@ -15,7 +15,7 @@
 |---|---|---|---|
 | Domain unit | `flutter test` (pure Dart code) | A1-A6, geo math, state machines; ≥ 90 % line coverage | `app/test/domain/` |
 | Application | `ProviderContainer` + fakes/mocktail | trip lifecycle, buffer flush and backoff, fitcheck confirm flow, departure check flow with a fake notifier | `app/test/application/` |
-| Widget | `flutter_test` | tracking pill and Stop, confirm sheet, Lost Mode list, Call and WhatsApp URIs | `app/test/presentation/` |
+| Widget | `flutter_test` | tracking pill and Stop, confirm sheet, Lost Mode list, Call URI, no WhatsApp button | `app/test/presentation/` |
 | Lambda unit | Vitest + aws-sdk-client-mock | chunking, pagination, sub-derived DeviceId, AI output validation and retry, places dedupe | `amplify/functions/*/logic.test.ts` |
 | Contract | shared `contracts/fixtures` | Dart parsing and TS output agree, incl. AWSJSON-as-string | `app/test/data/contract_test.dart`, `amplify/functions/*/contract.test.ts` |
 | Integration (optional) | `integration_test` on emulator + sandbox | end-to-end replay trip; owner isolation with two users | `app/integration_test/` |
@@ -41,7 +41,7 @@
 | TC-13 | Synthetic trace with stops of 12 and 25 min → two stops detected | A3 | domain | M5 |
 | TC-14 | Scoring ranks the 25-min café above a shop only walked past | FR-8.1 | domain | M7 |
 | TC-15 | Duplicate places from overlapping samples are deduped | FR-7.1 | Lambda + domain | M4, M6 |
-| TC-16 | WhatsApp link strips non-digits and URL-encodes the message; no phone → button hidden | FR-7.2, FR-7.3 | domain + widget | M6 |
+| TC-16 | Call link keeps the digits (and a leading `+`); no phone → no Call button; no WhatsApp button (FR-7.3 withdrawn) | FR-7.2, FR-7.3 | domain + widget | M6, revised M9 |
 | TC-17 | Stay rules: 9-min stay → no check; 12-min stay then leave → exactly one check and one notification; 40 m jitter → no leave; one fix beyond 75 m → no leave, two consecutive → leave | FR-5.1, FR-5.2, BR-9 | domain + application | M4 |
 | TC-18 | Illegal transitions (ENDED → ACTIVE, FOUND → MISSING) throw | §5.6 | domain | M1, M5 |
 | TC-19 | Delete trip removes photos, records and tracker history (mocked); ACTIVE refused; offline or a failed step deletes nothing more and keeps the trip | FR-2.5, BR-8 | Lambda + application + data | M8 |

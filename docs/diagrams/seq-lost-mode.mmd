@@ -42,7 +42,7 @@ sequenceDiagram
       S-->>LP: places
       LP->>LP: A4: places + unlisted stops, drop > 150 m,<br/>score = Σ dt·e^(−d/40 m), estimate = score / Σ
       LP->>R: save LostCase candidate snapshot
-      LP-->>UI: ranked list, top 5 with "Estimate: N %",<br/>Call (tel:) and WhatsApp (wa.me)
+      LP-->>UI: ranked list, top 5 with "Estimate: N %",<br/>Call (tel:)
     else PLACES_UNAVAILABLE / offline
       LP-->>UI: error + Retry (map stays)
     end

@@ -6,7 +6,7 @@ Take one fitcheck photo when you head out. AI picks out the small things you cou
 rings, watches, glasses, keys, wallet, bag). The app records your path; whenever you leave a place you
 stayed at for 10+ minutes it asks "Still have everything?". If something goes missing, Lost Mode shows the
 stretch of path between the last check where you still had it and the one where you didn't, ranks the
-places along it, and lets you call or WhatsApp them in one tap.
+places along it, and lets you call them in one tap.
 
 Built for AWS WinterHacks: Flutter (Android) + AWS Amplify Gen 2 (Cognito, AppSync/DynamoDB, S3, Lambda,
 Amazon Location Tracker/Places/Maps, Amazon Bedrock Nova Lite).

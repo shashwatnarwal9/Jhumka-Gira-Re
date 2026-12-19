@@ -48,8 +48,6 @@ Final list (M8). Each item says where it comes from and, where there is one, the
   contact buttons.
 - The A4 percentage is a heuristic share of time-near-place weighted by e^(−d/40 m), labelled
   "estimate". It is not a calibrated probability and was not validated on real losses.
-- WhatsApp links (`wa.me`) carry text only; photos cannot be attached. WhatsApp was not installed on the
-  emulator, so the hand-off is tested by unit and widget tests only.
 
 ## Data and sync
 - Records are offline-first: changes queue on the phone and sync later. A record changed on two phones

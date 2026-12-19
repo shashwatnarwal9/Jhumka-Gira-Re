@@ -21,7 +21,7 @@ named so it can be checked and quoted. Numbers are from real runs recorded in `d
   2. Record the path live, without losing points offline (FR-3.1-3.5, NFR-1, NFR-5).
   3. Ask "Still have everything?" when the user leaves a stay of 10 min or more (FR-5.1-5.8, NFR-2).
   4. Compute and highlight the lost window from answered checks within 1 s (FR-6.1-6.3, NFR-3).
-  5. List and rank the places along the window, with one-tap Call and WhatsApp (FR-7.1-7.3, FR-8.1).
+  5. List and rank the places along the window, with one-tap Call (FR-7.1, FR-7.2, FR-8.1).
   6. Keep every user's data private and deletable (NFR-6, NFR-7, BR-5, BR-8).
   7. Leave a software-engineering trail: SRS, design, ADRs, tests traced to requirements, domain line
      coverage of 90 % or more (NFR-8, NFR-12).
@@ -140,7 +140,7 @@ path with the user's own confirmations ("All good" when leaving a place) to boun
   synthesized IAM statements (TEST_REPORT M2, M3, M8), errors never carry AWS messages (Vitest), no
   secrets in git (`.gitignore`: `.env.local`, `amplify_outputs.dart`).
 - **Testing not executed:** `docs/TEST_REPORT.md` "Not executed" (no AWS deployment, no field test, no
-  physical phone, no two-user check, WhatsApp not installed, diagrams not rendered).
+  physical phone, no two-user check, diagrams not rendered).
 
 ## 7. Results and discussion
 

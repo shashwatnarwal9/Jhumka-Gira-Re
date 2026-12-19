@@ -343,3 +343,9 @@ Format: **decision** - options considered - reason.
     the entry is not `done`); the sheet swiped away during a deletion (fixed: it used to pop the home
     route; widget test). Accepted: a record of another trip that can never sync blocks deletion,
     because `refresh()` pushes first (pre-existing sync behaviour; the user sees the failure message).
+
+## M9 Friends, shared searches and chat
+
+92. **WhatsApp removed** (owner request, 2026-12-19). `Place.whatsAppUri`, the WhatsApp button and its
+    message builder are deleted; Call stays. FR-7.3 is marked Not implemented (withdrawn) rather than
+    deleted, so the SRS keeps its history; TC-16 now asserts that no WhatsApp button is shown.

@@ -244,7 +244,7 @@ String lastConfirmedText(LostWindow w) =>
     ? 'Last confirmed at the trip start.'
     : 'Last confirmed at ${_place(w.lastPresent)}.';
 
-/// FR-7.1-7.3, UC-07, UC-08: places along the window with Call and WhatsApp.
+/// FR-7.1, FR-7.2, UC-07, UC-08: places along the window with Call.
 class _Places extends ConsumerWidget {
   const _Places({required this.state, required this.args});
 
@@ -294,7 +294,6 @@ class _Places extends ConsumerWidget {
     required bool showEstimate,
   }) {
     final tel = c.place.telUri;
-    final whatsApp = c.place.whatsAppUri(whatsAppMessage(state, c.place));
     final near = c.nearby.inMinutes >= 1
         ? '${c.nearby.inMinutes} min nearby'
         : 'passed by';
@@ -312,23 +311,13 @@ class _Places extends ConsumerWidget {
           if (showEstimate) 'Estimate: ${percent(c.estimate)}',
         ].join('\n'),
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (tel != null)
-            IconButton(
+      trailing: tel == null
+          ? null
+          : IconButton(
               tooltip: 'Call',
               icon: const Icon(Icons.call),
               onPressed: () => _open(context, ref, tel),
             ),
-          if (whatsApp != null)
-            IconButton(
-              tooltip: 'WhatsApp',
-              icon: const Icon(Icons.chat_outlined),
-              onPressed: () => _open(context, ref, whatsApp),
-            ),
-        ],
-      ),
     );
   }
 
@@ -345,14 +334,3 @@ class _Places extends ConsumerWidget {
 /// FR-8.1: an A4 estimate as a whole percentage, "<1 %" when it rounds to 0.
 String percent(double share) =>
     share < 0.005 ? '<1 %' : '${(share * 100).round()} %';
-
-/// FR-7.3: names the item, the place, the date and the window.
-String whatsAppMessage(LostModeState s, Place place) {
-  final w = s.window;
-  final day = DateFormat('d MMM').format(w.start.toLocal());
-  final when = w.endsNow
-      ? 'after ${_hm(w.start)}'
-      : 'between ${_hm(w.start)} and ${_hm(w.end)}';
-  return 'Hello! I may have lost my ${s.item.name} at ${place.title} on $day '
-      '$when. Has anyone found it? Thank you.';
-}

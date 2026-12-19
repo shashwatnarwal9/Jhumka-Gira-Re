@@ -49,18 +49,6 @@ class Place with ValueEquality {
     );
   }
 
-  /// FR-7.3: `https://wa.me/<digits>?text=<message>`, or null without a
-  /// number. wa.me takes text only (no photos).
-  // ponytail: assumes the number has its country code (Places returns
-  // international numbers); add a default country code if local ones appear.
-  Uri? whatsAppUri(String message) {
-    final digits = _digits;
-    if (digits == null) return null;
-    return Uri.parse(
-      'https://wa.me/$digits?text=${Uri.encodeComponent(message)}',
-    );
-  }
-
   String? get _digits {
     final digits = phone?.replaceAll(RegExp('[^0-9]'), '') ?? '';
     return digits.isEmpty ? null : digits;
