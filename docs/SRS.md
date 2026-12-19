@@ -115,20 +115,20 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-4.3 | Only allowed categories are tagged (BR-10): clothing, footwear, the phone and self-tracked devices are skipped. The confirm screen shows a collapsed "Skipped" list so the user can see what was left out | H | M3 | Implemented |
 | FR-4.4 | The user confirms, renames, adds or removes items before the trip starts (BR-4); manual entry if AI fails or finds nothing | H | M3 | Implemented |
 | FR-4.5 | Exactly one fitcheck session per trip (BR-3); a second attempt returns FITCHECK_ALREADY_TAKEN | H | M3 | Implemented |
-| FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Partial⁹ |
+| FR-4.6 | Each item shows a thumbnail from its source photo in the checklist, the item list and Lost Mode | M | M3 | Implemented⁹ |
 | **F5 Departure checks** | | | | |
 | FR-5.1 | Detect a stay: the user remains within 40 m of one spot for 10 min or more (A6) | H | M4 | Implemented |
 | FR-5.2 | When the user leaves that stay (A6), raise exactly one local notification within 60 s: "You just left <place> after N min. Still have everything?" | H | M4 | Implemented |
 | FR-5.3 | The notification has an "All good" action that records every item as present without opening the app | H | M4 | Implemented |
 | FR-5.4 | Tapping the notification opens a checklist of the inventory; the user marks missing items and saves | H | M4 | Implemented |
-| FR-5.5 | Checks the user hasn't answered stay PENDING and can be answered later from the trip screen; PENDING checks are ignored by Lost Mode | H | M4 | Partial¹² |
+| FR-5.5 | Checks the user hasn't answered stay PENDING and can be answered later from the trip screen; PENDING checks are ignored by Lost Mode | H | M4 | Implemented¹² |
 | FR-5.6 | Marking an item missing offers to open Lost Mode for it immediately | M | M4 | Implemented |
 | FR-5.7 | Each stay is shown on the path as a pin with place name, duration and check result; the trip start pin shows the fitcheck photo | M | M4 | Implemented |
 | FR-5.8 | Settings: stay threshold (default 10 min) and leave distance (default 75 m) | L | M4 | Implemented |
 | **F6 Lost Mode** | | | | |
-| FR-6.1 | Marking an item lost computes the lost window (A2) | H | M5 | Planned |
-| FR-6.2 | Highlight the window's path segment and show "between 4:10 PM (left Café X, all good) and 5:02 PM (left Shop Y, missing)" | H | M5 | Planned |
-| FR-6.3 | Save a LostCase; the user can resolve it as FOUND or NOT_FOUND | M | M5 | Planned |
+| FR-6.1 | Marking an item lost computes the lost window (A2) | H | M5 | Implemented |
+| FR-6.2 | Highlight the window's path segment and show "between 4:10 PM (left Café X, all good) and 5:02 PM (left Shop Y, missing)" | H | M5 | Implemented¹⁴ |
+| FR-6.3 | Save a LostCase; the user can resolve it as FOUND or NOT_FOUND | M | M5 | Implemented |
 | **F7 Places and contact** | | | | |
 | FR-7.1 | List places along the window segment (A5) with name, address and distance from the path | H | M6 | Planned |
 | FR-7.2 | Call button (`tel:`) when a phone number is available | H | M6 | Planned |
@@ -150,18 +150,24 @@ Status notes (updated per milestone):
 8. NFR-7: owner rules, locked `owner` field, sub-derived DeviceId (TC-06) and least-privilege tracker IAM
    are in place; photo ownership (M3) and deletion (M8) follow.
 
-9. FR-4.6: thumbnails show in the trip's item list (M3); the departure checklist (M4) and Lost Mode (M5)
-   use the same widget when they are built.
-10. NFR-9: starting a trip takes three taps (Start trip, Tag my items, Start trip; widget test); the
-    departure check and "I lost this" counts follow in M4/M5.
+9. FR-4.6: the trip's item list (M3), the departure checklist (M4), the items sheet and the Lost Mode
+   header (M5) all use the same thumbnail widget (TC-34, Lost Mode widget test).
+10. NFR-9: starting a trip takes three taps (Start trip, Tag my items, Start trip; widget test); "I lost
+    this" takes three from the trip screen (item, I lost this, Find it; widget test); "All good" is one
+    tap on the notification (TC-36). Final count review in M8.
 11. NFR-11: photos are compressed on capture (1600 px, JPEG quality 75), one AI call per trip and at most
     20 taggings per user per day are enforced server-side; actual AWS cost was not measured.
 
-12. FR-5.5: PENDING checks are kept and answerable from the trip screen (banner, stay chips, pins); that
-    Lost Mode ignores them is A2, built in M5.
+12. FR-5.5: PENDING checks are kept and answerable from the trip screen (banner, stay chips, pins). Lost
+    Mode ignores them as evidence (A2, TC-12) and offers to answer the ones inside the window.
 13. NFR-2: the departure notification is posted as soon as the leave is confirmed (2 fixes beyond the leave
     distance, about 30-40 s after crossing 40 m at walking pace; naming the place is capped at 8 s); the
     60 s budget with the screen locked and the tagging latency still need field measurement.
+14. FR-6.2: the path comes from this phone's buffer first and from the server when the phone has none
+    (DECISIONS #60). With neither, a "No path was recorded in that time window." banner keeps the window
+    times (UC-06 2a). Verified on the emulator (TC-38, `docs/screenshots/m5-lost-mode.png`).
+15. NFR-3: on the emulator the window text appeared 390 ms after tapping Find it (TC-38, including up to
+    ~0.4 s of test polling). Places within 8 s arrive in M6.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
@@ -173,7 +179,7 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 |---|---|---|---|---|
 | NFR-1 | Performance | A new GPS fix appears on the map within 2 s (drawn locally, not after upload) | M2 | Implemented |
 | NFR-2 | Performance | Fitcheck tagging returns within 10 s (p95) on 4G for an image of 400 KB or less. A departure notification appears within 60 s of leaving a stay, even with the screen locked | M3, M4 | Partial¹³ |
-| NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Planned |
+| NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Partial¹⁵ |
 | NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
 | NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |
 | NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Partial⁷ |
@@ -284,8 +290,8 @@ Document how each cell is enforced: AppSync owner rules, identity-scoped S3 path
 
 #### UC-06 Mark item lost (detailed)
 - *Primary actor:* User. *Preconditions:* the item is in the trip's confirmed inventory.
-- *Main scenario:* 1. The user taps "I lost this" on an item (or accepts the Lost Mode offer after marking it missing in a departure check). 2. The app loads the start fitcheck, the answered departure checks and the path (server history, local buffer as fallback). 3. It computes the window (A2). 4. It highlights the segment and shows the time range with the place names of both checks. 5. It saves a LostCase and sets the item to LOST. 6. It requests places along the segment (A5) and ranks them (A4).
-- *Extensions:* 2a. Path unavailable offline: use the local buffer and show a "partial path" banner. 2b. PENDING checks exist inside the trip: show "Answer 2 pending checks to narrow this down" and recompute after the user answers. 3a. No later missing mark: the window ends now, with a "last confirmed at <place>" note. 6a. Places service fails: PLACES_UNAVAILABLE, keep the map and offer retry.
+- *Main scenario:* 1. The user taps "I lost this" on an item (or accepts the Lost Mode offer after marking it missing in a departure check). 2. The app loads the start fitcheck, the answered departure checks and the path (this phone's buffer, server history as fallback). 3. It computes the window (A2). 4. It highlights the segment and shows the time range with the place names of both checks. 5. It saves a LostCase and sets the item to LOST. 6. It requests places along the segment (A5) and ranks them (A4).
+- *Extensions:* 2a. No path on the phone and the server unreachable: show NO_PATH_IN_WINDOW and keep the window times. 2b. PENDING checks exist inside the trip: show "Answer 2 pending checks to narrow this down" and recompute after the user answers. 3a. No later missing mark: the window ends now, with a "last confirmed at <place>" note. 6a. Places service fails: PLACES_UNAVAILABLE, keep the map and offer retry.
 - *Postconditions:* exactly one open LostCase for the item; the item status is LOST.
 
 

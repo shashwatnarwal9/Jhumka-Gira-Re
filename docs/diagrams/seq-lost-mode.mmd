@@ -1,22 +1,37 @@
-%% Lost Mode (UC-06, FR-6.x, FR-7.x, FR-8.1)
+%% Lost Mode (UC-06, UC-09, FR-6.x; places FR-7.x and ranking FR-8.1 follow in M6/M7)
 sequenceDiagram
   actor U as User
+  participant UI as LostModeScreen
   participant LM as LostModeController
   participant R as TripRepository
+  participant B as PositionBuffer
   participant P as PathStore
-  participant S as PlaceSearch
-  U->>LM: "I lost this" (item)
-  LM->>R: checks, items
-  LM->>LM: lost window (A2), pending count
-  LM->>P: getTripPath(window) (local buffer fallback)
-  LM-->>U: highlight segment + "between 4:10 PM (left Cafe X) and 5:02 PM (left Shop Y)"
-  LM->>R: save LostCase, item -> LOST
-  LM->>LM: stops in window (A3), sample points (A5)
-  LM->>S: findPlacesAlong(samples, 80 m)
-  alt places ok
-    S-->>LM: places (deduped by placeId)
-    LM->>LM: rank (A4), top 5 with "estimate" %
-    LM-->>U: ranked list with Call / WhatsApp
-  else PLACES_UNAVAILABLE
-    LM-->>U: keep map, offer retry
+  U->>UI: "I lost this" + Find it (or Find it after marking it missing)
+  UI->>LM: build(tripId, itemId)
+  LM->>R: trip, items, checks
+  LM->>LM: lost window (A2): evidence = start + ANSWERED checks, PENDING ignored
+  alt never confirmed present
+    LM-->>UI: error, nothing saved
   end
+  LM->>R: lostCases(trip)
+  alt no case for the item
+    LM->>R: save LostCase (open), item -> LOST
+  else open case, evidence changed
+    LM->>R: save LostCase with the new window
+  end
+  LM->>B: local path
+  opt local path empty
+    LM->>P: getTripPath(trip)
+  end
+  LM->>LM: segment in window, stops (A3)
+  LM-->>UI: state
+  UI-->>U: "Lost between 4:10 PM (left Cafe X, all good) and 5:02 PM (left Shop Y, missing)", grey path, red segment, pins, stops
+  opt PENDING checks inside the window (2b)
+    U->>UI: Answer
+    UI->>U: checklist incl. the LOST item
+    U->>UI: Save
+    UI->>LM: invalidate -> rebuild (window narrows)
+  end
+  U->>UI: Found it / Not found
+  UI->>LM: resolve(outcome)
+  LM->>R: save LostCase resolved; FOUND -> item FOUND

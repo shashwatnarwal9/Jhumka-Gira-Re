@@ -99,6 +99,27 @@ Observations:
 - That run's `uiautomator` dump failed because Git Bash rewrote `/sdcard/...` into a Windows path
   (`MSYS_NO_PATHCONV=1` fixes it); the second run tapped the action.
 
+### M5 (2026-12-18/19)
+
+| Command (in) | Result |
+|---|---|
+| `flutter analyze` (app) | No issues found |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean |
+| `flutter test --coverage` (app) | 237 passed, 0 failed, counted per file from `flutter test --reporter json`: domain 105 (departure_detector 20, lost_window 11, stop_detector 6, lost_case 4, check 10, item 12, trip 11, inventory_builder 12, geo_math 9, departure_settings 4, item_category 3, path_point 3), application 70 (tracking 19, departure_check_controller 17, fitcheck 13, lost_mode_controller 10, trip 8, session 3), data 27, presentation 30 (lost_mode_screen 9, trip_screen 7, checklist 5, confirm 5, home 2, thumbnail 2), architecture 5 |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 97.5 % (594/609); uncovered: the `props` getters of `LostWindow` and `Stop` and the two M4 lines |
+| `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 245 passed (backend unchanged in M5), synth OK |
+| `flutter test integration_test/lost_mode_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with a watcher granting permissions on install (run 1) | failed after 5 min 10 s: `No pending check at Cafe X`. This run had no diagnostics yet (see below) |
+| same, run 2 (diagnostics added) | 1 passed (4 min 9 s): pending checks at Cafe X and Shop Y; Cafe X answered All good and Shop Y with the jhumka missing, both in the app; Lost Mode header "Lost between 11:30 PM (left Cafe X, all good) and 11:32 PM (left Shop Y, missing)" over the grey path with the window in red (screenshot `docs/screenshots/m5-lost-mode.png`); one open LostCase, item LOST; Found it resolved it FOUND |
+| same, run 3 (timing probe added) | 1 passed (4 min 6 s): `LOST_MODE_WINDOW_MS 390`, i.e. the window text appeared 390 ms after tapping Find it (includes up to ~0.4 s of test polling) |
+
+Observations:
+- Run 1 is not explained: it failed before the wait reported anything, and runs 2 and 3 (same app code,
+  fresh install each time) passed. The permission watcher granted after 57 polls in run 1 and 50-53 in the
+  others. A late POST_NOTIFICATIONS grant on first launch (the M4 issue) is plausible but not shown. On
+  timeout the wait now prints the departures, the tracking state and the fix count.
+- No stop chips appear in the sped-up demo: at ×10 the 15-min Shop Y stay is 90 s of fix time, below A3's
+  3 min (DECISIONS #65). Stops are covered by TC-13 and the Lost Mode widget tests.
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -133,6 +154,12 @@ Observations:
 | TC-26 | departure_check_controller_test, checklist_screen_test | Mark an item missing | FR-5.4, FR-5.6 | item MISSING; Lost Mode offered | MISSING saved; dialog "silver jhumka is missing"; Find it opens Lost Mode | Pass |
 | TC-36 | departure_check_test (emulator) | Replayed demo trip, DWELL_MINUTES=1 | FR-5.1-5.3 | named PENDING check + notification; All good answers it | see the M4 run above | Pass |
 | TC-37 | departure_detector_test | Demo trace through A6 at speeds 1 and 10 | FR-5.1, FR-5.2 | stays named Cafe X and Shop Y | both speeds: [Cafe X, Shop Y] (was [Juice Bar, Shop Y] before the medoid fix) | Pass |
+| TC-10 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test | Present at start, All good leaving Cafe X, missing leaving Shop Y | FR-6.1, BR-6 | window from the Cafe X departure to the Shop Y departure | domain: 40 → 92 min, L = Cafe X, M = Shop Y; controller: case saved with that window, item LOST, keys untouched; screen: header names both checks, red segment shorter than the path, blue and red pins | Pass |
+| TC-11 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test, home_screen_test | No later missing mark | FR-6.1 | ends now on an active trip, at the trip end on an ended one | `endsNow` with end = clock time; ended trip ends at `endedAt`; "Lost since <trip start time> (trip start)" + "Last confirmed at the trip start."; a past trip shows "(trip end)" | Pass |
+| TC-12 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test | PENDING check inside the window | FR-5.5, BR-6 | not evidence; offered; answering narrows the window | start stays at the trip start, the check is in `pendingInside`; answered from Lost Mode with the LOST item present, the start moves to 30 min and the hint disappears; item stays LOST | Pass |
+| TC-13 | stop_detector_test | Stops of 12 and 25 min; walking only; 2-min pause; one jitter fix in a stop; stop in progress | A3 | two stops; none; none; one; counted to the given end | 2 stops within 30 m of 300 m / 700 m lasting 12-13 / 25-26 min; none; none; one stop of 14-15 min; `departedAt` = end | Pass |
+| TC-18 (LostCase) | lost_case_test, lost_mode_controller_test, lost_mode_screen_test | Resolve a case twice; FOUND vs NOT_FOUND | FR-6.3, §5.6 | second resolve refused | second resolve throws / returns Err(ILLEGAL_STATE_TRANSITION); FOUND → item FOUND; NOT_FOUND → item stays LOST, reopening shows the closed case and opens no second one | Pass |
+| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode | FR-6.1-6.3, FR-5.6, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; resolve FOUND | see the M5 runs above (run 1 failed, runs 2 and 3 passed) | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed
@@ -147,3 +174,5 @@ Observations:
 | Real Bedrock tagging, real S3 upload and presigned photo URLs, NFR-2 tagging latency | Sandbox not deployed; Nova Lite request acceptance (temperature 0) to be confirmed on the first call (HANDOFF §3). |
 | Real Cognito sign-in / session persistence (FR-1.1, FR-1.2) | Needs the deployed sandbox (HANDOFF §2). |
 | sqflite store on device (`SqfliteLocalStore`) | Host tests use the in-memory store; sqflite needs a device. |
+| Lost Mode's server-path fallback against AWS (`getTripPath`) | Sandbox not deployed; covered on the host with `FakePathStore` (Ok and offline). |
+| A3 stops in the sped-up device demo | The demo trace is compressed 10× (DECISIONS #65); stops are covered by TC-13 and widget tests. |

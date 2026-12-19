@@ -66,6 +66,7 @@
 | TC-34 | An item shows its source photo as a thumbnail; a manual item shows a placeholder | FR-4.6 | widget | M3 |
 | TC-36 | Emulator: replayed demo trip with DWELL_MINUTES=1 raises a named PENDING departure check and posts the notification; "All good" answers it via the notification action | FR-5.1-5.3 | integration (device) | M4 |
 | TC-37 | A6 on the shipped demo trace (replay speeds 1 and 10) names the stays Cafe X and Shop Y | FR-5.1, FR-5.2 | domain | M4 |
+| TC-38 | Emulator: replayed demo trip; Cafe X answered All good and Shop Y with the jhumka missing in the app; Lost Mode opens with the Cafe X → Shop Y window, a saved open LostCase and the item LOST; Found it resolves it | FR-6.1-6.3, FR-5.6, NFR-3 | integration (device) | M5 |
 | TC-35 | AppSync error types: timeouts/throttling/internal failures are retryable (NETWORK_OFFLINE), never treated as a malformed request that drops data | FR-3.4, NFR-5 | data | M3 |
 | TC-32 | Upload robustness: leftover points flushed at app start; a whole-call VALIDATION_ERROR batch leaves the queue (kept locally) instead of blocking later uploads | FR-3.4, NFR-5 | application | M2 |
 

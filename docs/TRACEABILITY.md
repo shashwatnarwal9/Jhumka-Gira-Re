@@ -23,18 +23,18 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-4.3 | M3 | tag-fitcheck/logic.ts (keepAllowed), data/api_codec.dart (parseTaggingResult), domain/entities/item_category.dart, presentation/screens/confirm_inventory_screen.dart | TC-22, contract_test (BR-10 third line), TC-33 (Skipped collapsed) | Implemented |
 | FR-4.4 | M3 | application/fitcheck_controller.dart (manual entry, edits), presentation/screens/confirm_inventory_screen.dart | TC-08 (Lambda + controller), TC-33 (remove/add/Try again) | Implemented |
 | FR-4.5 | M3 | application/fitcheck_controller.dart, tag-fitcheck/logic.ts (ledger, ADR-0010) | TC-09 (client and Lambda: second call, race, concurrency, daily cap) | Implemented |
-| FR-4.6 | M3 (M4, M5) | presentation/widgets/item_thumbnail.dart, trip screen item strip | TC-34 | Partial |
+| FR-4.6 | M3 (M4, M5) | presentation/widgets/item_thumbnail.dart (item strip, checklist, items sheet, Lost Mode header) | TC-34, lost_mode_screen_test (FR-6.2 case) | Implemented |
 | FR-5.1 | M4 | domain/algorithms/departure_detector.dart (A6: medoid centre, band hysteresis, outside-run replay) | TC-17 (13 detector cases), TC-37 (demo trace), departure_check_controller_test | Implemented |
 | FR-5.2 | M4 | application/departure_check_controller.dart (raise, name, notify), data/local_notifier.dart, amplify/functions/geo/places.ts | departure_check_controller_test (one named check, one notification, offline name, naming timeout), TC-36 (emulator) | Implemented |
 | FR-5.3 | M4 | data/local_notifier.dart (background handler → quick_answers), application/departure_check_controller.dart (applyQuickAnswers) | TC-24, TC-36 (emulator) | Implemented |
 | FR-5.4 | M4 | presentation/screens/checklist_screen.dart, presentation/app.dart (tap routing), application/departure_check_controller.dart (answer) | checklist_screen_test (answer, notification tap, launch), TC-26 | Implemented |
-| FR-5.5 | M4 (M5) | application/departure_check_controller.dart (pending), presentation/screens/trip_screen.dart (banner, chips) | TC-25 (application + widget); A2 part: TC-12 in M5 | Partial |
+| FR-5.5 | M4 (M5) | application/departure_check_controller.dart (pending), presentation/screens/trip_screen.dart (banner, chips), domain/algorithms/lost_window.dart (PENDING not evidence) | TC-25 (application + widget), TC-12 (domain, application, widget) | Implemented |
 | FR-5.6 | M4 | presentation/screens/checklist_screen.dart (offer), presentation/screens/lost_mode_screen.dart | TC-26 (widget: offer → Lost Mode) | Implemented |
 | FR-5.7 | M4 | presentation/widgets/trip_map.dart (pins), presentation/screens/trip_screen.dart (sheets) | trip_screen_test (pins, stay sheet) | Implemented |
 | FR-5.8 | M4 | domain/entities/departure_settings.dart, data/settings_store.dart, application/settings_controller.dart, presentation/screens/settings_screen.dart | departure_settings_test, controller test (dwell 3), home_screen_test (settings screen) | Implemented |
-| FR-6.1 | M5 | domain/algorithms/lost_window.dart, application/lost_mode_controller.dart | TC-10, TC-11, TC-18 | Planned |
-| FR-6.2 | M5 | presentation/screens/lost_mode_screen.dart | TBD (new TC) | Planned |
-| FR-6.3 | M5 | domain/entities/lost_case.dart, application/lost_mode_controller.dart | TBD (new TC) | Planned |
+| FR-6.1 | M5 | domain/algorithms/lost_window.dart, application/lost_mode_controller.dart | TC-10, TC-11, TC-12 (lost_window_test, lost_mode_controller_test), TC-38 | Implemented |
+| FR-6.2 | M5 | presentation/screens/lost_mode_screen.dart, presentation/widgets/trip_map.dart (highlight, fit), domain/algorithms/stop_detector.dart (A3) | lost_mode_screen_test (header, segment, pins, no-path, pending), TC-13, TC-38 (emulator screenshot) | Implemented |
+| FR-6.3 | M5 | domain/entities/lost_case.dart, data/record_trip_repository.dart, application/lost_mode_controller.dart, presentation/widgets/trip_items_sheet.dart | TC-18 (lost_case_test, controller, widget), TC-38 | Implemented |
 | FR-7.1 | M6 | domain/algorithms/place_sampler.dart, amplify/functions/geo/logic.ts | TC-13, TC-15 | Planned |
 | FR-7.2 | M6 | presentation/widgets/place_tile.dart | TC-16 | Planned |
 | FR-7.3 | M6 | domain/algorithms/contact_links.dart, presentation/widgets/place_tile.dart | TC-16 | Planned |
@@ -46,13 +46,13 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 |---|---|---|
 | NFR-1 | tracking_controller_test "NFR-1 drawn before any upload"; TC-29 on emulator | Implemented |
 | NFR-2 | Notification posted at leave confirmation (TC-36); naming capped at 8 s (controller test); latency field measurement pending | Partial |
-| NFR-3 | Lost Mode timing measured in M8 | Planned |
+| NFR-3 | TC-38: window shown 390 ms after Find it (emulator); places timing in M6 | Partial |
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
 | NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |
 | NFR-7 | Owner rules + locked `owner` field (synth), TC-06 (DeviceId from sub), photo owner-sub check + identical not-available answer (Vitest), least-privilege IAM (synth dump); deletion in M8 | Partial |
 | NFR-8 | TC-21 architecture test, coverage gate ≥ 90 % (M1: 100 %) | Implemented |
-| NFR-9 | home_screen_test (start trip in 3 taps); departure and lost counts in M4/M5 | Partial |
+| NFR-9 | home_screen_test (start trip in 3 taps; past trip → I lost this → Find it), lost_mode_screen_test (item → I lost this → Find it), TC-36 (All good in 1 tap); final review in M8 | Partial |
 | NFR-10 | minSdk 26; emulator run | Planned |
 | NFR-11 | photo_picker (1600 px, q75); TC-09 one AI call per trip + daily cap (Vitest); cost not measured | Partial |
 | NFR-12 | This matrix | Planned |
