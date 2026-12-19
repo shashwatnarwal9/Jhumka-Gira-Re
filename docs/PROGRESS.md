@@ -9,8 +9,8 @@
   local history was rewritten afterwards, so the next push is a force push (HANDOFF §1).
 - **Next (owner):** `docs/HANDOFF.md`: push (§1), bootstrap and deploy the sandbox (§2), then the
   post-deploy checks (§10), the field test on a phone (§7) and the report checks (§9).
-- **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); everything AWS-facing is
-  verified offline (Vitest with mocked clients, CDK synth) and with fakes.
+- **Blockers:** the sandbox is deployed (2026-12-19) but the account's Bedrock quotas are 0, so AI
+  tagging fails until AWS raises them (HANDOFF §3); the phone checks against the sandbox are not run.
 
 ## Environment check (2026-12-18)
 
@@ -199,3 +199,10 @@
 - **Not verified:** the social Lambda and table against AWS and two users on two phones (sandbox not
   deployed, HANDOFF §10); push notifications (not built); the chat and presence over a real network.
 - **Decisions:** DECISIONS #92-104, ADR-0011.
+
+### Sandbox deployment (2026-12-19)
+- **Built:** CDK bootstrap of ap-south-1 and the first `npm run sandbox` deploy (owner's approval).
+- **Tests:** the deployed social Lambda answers (empty overview, AUTH_REQUIRED, FORBIDDEN); Bedrock
+  Converse refused with ThrottlingException because every Bedrock quota in the account is 0; the app
+  analyzes and builds with the real outputs.
+- **Not verified:** anything on a phone against the sandbox (none connected); tagging (quota).
