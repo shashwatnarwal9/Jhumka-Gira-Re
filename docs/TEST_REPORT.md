@@ -170,13 +170,26 @@ Observations:
 | Synthesized IAM, geo role (`npm run synth` output) | `geo:BatchUpdateDevicePosition`, `geo:GetDevicePositionHistory`, `geo:BatchDeleteDevicePositionHistory` on the tracker ARN; `s3:PutObject` on `<bucket>/tagging-ledger/*`; `s3:ListBucket` on the bucket with `StringLike s3:prefix tagging-ledger/*`; `geo-places:SearchNearby` on `provider/default` |
 | `flutter test integration_test/lost_mode_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with the watcher (run 1, M5-M8 steps) | failed after 4 min 37 s. The M5-M7 steps passed again (`LOST_MODE_WINDOW_MS 732`, `PLACES_MS 1059`, Shop Y 53.2 %, the real Call tap opened the Phone app, lifecycle paused → resumed). Leaving Lost Mode closed the trip screen underneath while its map was being updated, and the app raised an uncaught `PlatformException` ("Calling getSourceAs when a newer style is loading/has loaded") from `TripMap._syncPins`. Fixed in the app (DECISIONS #90) |
 | same, run 2 | 1 passed (4 min 54 s), no manual steps: `LOST_MODE_WINDOW_MS 809`, `PLACES_MS 1171`; A4 order Shop Y 53.5 %, Shoe Mart 29.1 %, Bangle Stand 9.8 %, Book Stall 4.8 %, Chai Corner 2.2 %, Cafe X 0.7 %; Call opened the Phone app and three Backs brought the app back; Stop, then the past trip row "19 Dec, 7:08 AM · 4 min · 1.1 km · 2 stays" (`docs/screenshots/m8-past-trip.png`); Delete trip → "Delete this trip?" (`docs/screenshots/m8-delete-dialog.png`) → Delete → "Trip deleted"; afterwards the sqflite store had no trip, items, checks or lost cases for it, the position buffer no points, and its photo file was gone (`TRIP_DELETED 1 photos`: the device flow takes no item photo). The sheet's swipe-away guard and the local-time title were committed after this run (host tests cover them) |
-| same, run 3 (the final M8 code, commit `9677c31`) | 1 passed (4 min 48 s), no manual steps: `LOST_MODE_WINDOW_MS 807`, `PLACES_MS 1136`; Shop Y 53.3 %, Shoe Mart 29.1 %, Bangle Stand 9.8 %, Book Stall 4.9 %, Chai Corner 2.2 %, Cafe X 0.7 %; Call opened the Phone app, three Backs brought the app back; "19 Dec, 7:16 AM · 4 min · 1.1 km · 2 stays"; Delete trip removed the records, points and photo file as in run 2 |
+| same, run 3 (the final M8 code, commit `b4ca0ed`) | 1 passed (4 min 48 s), no manual steps: `LOST_MODE_WINDOW_MS 807`, `PLACES_MS 1136`; Shop Y 53.3 %, Shoe Mart 29.1 %, Bangle Stand 9.8 %, Book Stall 4.9 %, Chai Corner 2.2 %, Cafe X 0.7 %; Call opened the Phone app, three Backs brought the app back; "19 Dec, 7:16 AM · 4 min · 1.1 km · 2 stays"; Delete trip removed the records, points and photo file as in run 2 |
 
 Observations:
 - `SqfliteLocalStore` and `SqflitePositionBuffer` run in every device test since M2 (`bootstrap.dart` uses
   them with the fake backend); runs 2 and 3 checked their `deleteTrip` on the device.
 - The window and places timings stay inside NFR-3 (1 s, 8 s) but vary between runs on the same emulator
   (window 390-809 ms, places 705-1171 ms since M5); no load control.
+
+### Housekeeping (2026-12-19)
+
+The first push ran CI on GitHub and it failed (red mark on the commit; the run's log is in the private
+repository and was not read here). The workflow's steps were replayed on fresh clones (Windows host,
+`TZ=UTC` for Node):
+
+| Command (in) | Result |
+|---|---|
+| `npm ci` (fresh clone of the pushed commit) | exit 1: "`npm ci` can only install packages when your package.json and package-lock.json [...] are in sync [...] Missing: @opentelemetry/core@2.0.0 from lock file"; every backend step after it fails |
+| `flutter pub get`, `dart run tool/ensure_outputs.dart`, `dart format`, `flutter analyze`, `flutter test --coverage`, `dart run tool/coverage_gate.dart` (same clone, app) | exit 0 each |
+| `npm install --package-lock-only`, then `npm ci` (fresh clone of the fix) | exit 0 |
+| `npm run check` (same clone) | exit 0: Vitest 265 passed in 8 files, synth OK |
 
 ## Test case table
 
@@ -231,8 +244,8 @@ Observations:
 
 | What | Reason |
 |---|---|
-| `npx ampx sandbox --once` (sandbox deploy) | The AWS account has no CDK bootstrap stack in ap-south-1 (or any region checked). Bootstrapping is an admin-level account change outside PROMPT's resource list; see `docs/HANDOFF.md` §2. Offline `npm run synth` used instead. |
-| CI on GitHub Actions | Runs only after a push (the build never pushes). |
+| `npx ampx sandbox --once` (sandbox deploy) | The AWS account has no CDK bootstrap stack in ap-south-1 (or any region checked). Bootstrapping is an admin-level account change outside the brief's resource list; see `docs/HANDOFF.md` §2. Offline `npm run synth` used instead. |
+| CI on GitHub Actions after the lockfile fix | The first push's run failed; the fresh-clone replay (Housekeeping) found the cause and the fix passes there. The run after the next push has not been seen here (private repository, no GitHub CLI on this machine). |
 | Device / emulator runs (M0, M1) | No emulator was set up before M2. |
 | Field test (real walk, locked screen, airplane mode, battery) | Needs a physical phone outdoors; see TEST_PLAN checklist. |
 | Real AWS round trip of pushPositions/getTripPath | Sandbox not deployed (HANDOFF §2). |

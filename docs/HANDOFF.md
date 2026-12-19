@@ -1,14 +1,17 @@
-# Handoff: steps for the human
+# Handoff: manual steps
 
 Manual steps: things the build could not or must not do on its own. Each item says exactly what to run.
 
 ## 1. Push (never done automatically)
 
+Local history was rewritten on 2026-12-19, so this push replaces `main` on GitHub:
+
 ```sh
-git push origin main --tags
+git push --force origin main
+git push origin --tags
 ```
 
-(Pushes `main` and the `m<N>-done` tags. CI in `.github/workflows/ci.yml` then runs analyze, format,
+(The second command publishes the `m<N>-done` tags. CI in `.github/workflows/ci.yml` then runs analyze, format,
 tests, coverage gate, tsc, eslint, prettier, vitest and the offline synth.)
 
 ## 2. Bootstrap the AWS region once, then deploy the sandbox

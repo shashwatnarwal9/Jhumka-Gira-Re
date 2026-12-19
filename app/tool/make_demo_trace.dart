@@ -4,7 +4,7 @@ import 'dart:math' as math;
 
 /// Generates `assets/demo_traces/bazaar_walk.json`: a ~36 min walk around
 /// Connaught Place's inner circle (New Delhi) with a 12 min café stay and a
-/// 15 min shop stay (the PROMPT demo story). Deterministic.
+/// 15 min shop stay (the demo story). Deterministic.
 ///
 ///   dart run tool/make_demo_trace.dart
 void main() {

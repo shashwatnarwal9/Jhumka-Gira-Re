@@ -71,7 +71,7 @@ class LocalPhotoStore implements PhotoStore {
       key.startsWith('local:') ? key.substring(6) : key;
 }
 
-/// Demo tagging for fake mode: the PROMPT demo story's items.
+/// Demo tagging for fake mode: the demo story's items.
 class FakeTaggingService implements TaggingService {
   const FakeTaggingService();
 

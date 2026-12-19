@@ -1,13 +1,13 @@
 # Report outline
 
-Written in M8 (PROMPT §9). Every fact below is taken from this repository; the file it comes from is
+Written in M8. Every fact below is taken from this repository; the file it comes from is
 named so it can be checked and quoted. Numbers are from real runs recorded in `docs/TEST_REPORT.md`.
 
 ## 1. Introduction
 
 - **Background:** small items (jhumkas, rings, watches, sunglasses, keys) get lost in markets, cafés and
   events; by the time the loss is noticed nobody knows *when* it happened, so nobody knows *where* to go
-  back to (`PROMPT.md` §1, `docs/SRS.md` §1.2).
+  back to (`docs/SRS.md` §1.2).
 - **Problem identification:** location timelines record where you went, not where the item was last with
   you; Bluetooth tags need a tag on the item, which does not fit an earring or a ring (chapter 2).
 - **Problem statement:** given a recorded path and a few moments where the user confirmed what they still
@@ -237,7 +237,7 @@ place-search latency were not measured.
 
   | Design stage | Final | Why |
   |---|---|---|
-  | `deleteTripData` deletes records, photos and history and returns counts (PROMPT §5.5) | The Lambda deletes the tracker history and the ledger's item names; the app deletes records and photos with the owner's permissions; result `{deleted: {history, ledger}}` | Least privilege; the Lambda cannot derive the photo prefix; the tracker reports no count (DECISIONS #83) |
+  | `deleteTripData` deletes records, photos and history and returns counts (original brief) | The Lambda deletes the tracker history and the ledger's item names; the app deletes records and photos with the owner's permissions; result `{deleted: {history, ledger}}` | Least privilege; the Lambda cannot derive the photo prefix; the tracker reports no count (DECISIONS #83) |
   | A4 in a separate `loss_scorer.dart` (class diagram v1) | Inside `candidatesAlong` | One pass computes distance, time nearby and score (#75, ADR-0005 amended) |
   | Candidates are listed places only | Stops with no place within 60 m become "Unlisted place where you stopped" | Small stalls are missing from place data (#76) |
   | A6 stay centre as a mean | Dwell-weighted medoid | One jitter fix dragged the mean ~50 m (#48) |

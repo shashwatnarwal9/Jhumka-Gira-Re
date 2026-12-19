@@ -4,8 +4,9 @@
 
 ## Current state
 
-- **Current milestone:** none; M0-M8 are done and tagged on `main` (not pushed).
-- **Next (human):** `docs/HANDOFF.md`: push (§1), bootstrap and deploy the sandbox (§2), then the
+- **Current milestone:** none; M0-M8 are done and tagged on `main`. `main` was pushed once (2026-12-19);
+  local history was rewritten afterwards, so the next push is a force push (HANDOFF §1).
+- **Next (owner):** `docs/HANDOFF.md`: push (§1), bootstrap and deploy the sandbox (§2), then the
   post-deploy checks (§10), the field test on a phone (§7) and the report checks (§9).
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); everything AWS-facing is
   verified offline (Vitest with mocked clients, CDK synth) and with fakes.
@@ -43,7 +44,7 @@
   `Result`/`AppError`/`Clock`/`AppConfig`/`Log`/`ValueEquality`), Amplify Gen 2 backend (email auth),
   TS toolchain (strict tsc, ESLint, Prettier, Vitest), offline `npm run synth`, CI workflow,
   push-deny settings, contract fixtures, architecture test, coverage gate tool,
-  docs skeleton (SRS seeded from PROMPT §4, ARCHITECTURE, API, ERROR_CODES, CONFIG, TEST_PLAN,
+  docs skeleton (SRS seeded from the product brief, ARCHITECTURE, API, ERROR_CODES, CONFIG, TEST_PLAN,
   TEST_REPORT, TRACEABILITY, DECISIONS, HANDOFF, ADR 0001-0008, 13 Mermaid diagrams).
 - **Requirements:** NFR-8 (TC-21 passing), NFR-12 (matrix skeleton).
 - **Tests:** Flutter 6 passed (architecture 5, smoke 1); Vitest 6 passed (fixtures). Analyze: 0 issues.
@@ -167,3 +168,12 @@
   phone, API 26 and the field test; rendering of the Mermaid diagrams; the chapter-2 links of the report
   outline (found by search, not opened).
 - **Decisions:** DECISIONS #81-91.
+
+### Housekeeping (2026-12-19)
+- **Built:** `package-lock.json` synced with `package.json` (CI's `npm ci` refused the old lockfile);
+  local-only tool files kept out of the repository; README gains the full command list; docs refer to
+  the product brief instead of a file that is no longer in the repository. Local history was rewritten,
+  so the next push replaces `main` on GitHub (HANDOFF §1).
+- **Tests:** fresh-clone replay of the CI steps: before the fix `npm ci` exit 1 and the Flutter steps
+  exit 0; after it `npm ci` and `npm run check` exit 0 (Vitest 265, synth OK).
+- **Not verified:** the GitHub Actions run after the next push.

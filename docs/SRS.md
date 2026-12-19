@@ -1,6 +1,6 @@
 # Software Requirements Specification: Jhumka Gira Re
 
-IEEE 830 structure. Seeded from `PROMPT.md` §4 in M0. The **Status** columns are updated at the end of
+IEEE 830 structure. Seeded from the product brief in M0. The **Status** columns are updated at the end of
 every milestone from real test runs (see `docs/TEST_REPORT.md`); `docs/TRACEABILITY.md` maps each
 requirement to code and test cases.
 
@@ -43,7 +43,7 @@ Bluetooth tag hardware.
 | FR / NFR / BR / UC / TC | Functional requirement / non-functional requirement / business rule / use case / test case. |
 
 ### 1.4 References
-- `PROMPT.md` (product brief and build rules).
+- The product brief (kept outside the repository).
 - IEEE Std 830-1998, Recommended Practice for Software Requirements Specifications.
 - `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ERROR_CODES.md`, `docs/CONFIG.md`, `docs/adr/`.
 
@@ -192,7 +192,7 @@ Status notes (updated per milestone):
     it still counts toward the daily cap), deletes the photos (Amplify Storage) and the records
     (owner-scoped model mutations, then the local copy). A failure stops there and leaves the trip
     listed for a retry; offline nothing on the server is touched (DECISIONS #81-86). The design-stage
-    API had one Lambda delete everything and return counts (PROMPT §5.5); the Lambda has no access to
+    API had one Lambda delete everything and return counts (original brief); the Lambda has no access to
     records or photos, so the app deletes those with the owner's own permissions. Verified with mocked
     AWS clients (TC-19, Vitest), fakes (TC-19, TC-40) and on the emulator in local mode (TC-38, M8 run).
 20. NFR-10: minSdk 26 (Android 8.0) is set; every device run used one Android 15 (API 35) emulator. No

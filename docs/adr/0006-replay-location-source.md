@@ -11,7 +11,7 @@ deterministic.
 GPS; `data/replay_location_source.dart` replays a recorded JSON trace (`assets/demo_traces/`). Select with
 `--dart-define=LOCATION_SOURCE=replay`; `REPLAY_SPEED` divides the delays between points. Replayed fixes
 carry the wall-clock time at which they are emitted, so with `REPLAY_SPEED=10` a 12-minute stay in the
-trace lasts 72 s; demos therefore also set `DWELL_MINUTES=1` (as PROMPT.md suggests).
+trace lasts 72 s; demos therefore also set `DWELL_MINUTES=1` (as the brief suggests).
 
 ## Alternatives
 - Android emulator GPX playback: works for the device but not for unit tests; harder to script.

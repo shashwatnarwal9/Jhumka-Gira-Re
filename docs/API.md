@@ -65,7 +65,7 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
   operation, the photos, the records (server, then local); a failure leaves the trip listed for a retry.
 - Errors: bad `tripId` → VALIDATION_ERROR with no AWS call; throttling → RATE_LIMITED; access denied →
   FORBIDDEN; anything else → NETWORK_OFFLINE (retryable). AWS messages never leave the Lambda.
-- Design-stage difference: PROMPT §5.5 had this operation return counts of deleted photos, records and
+- Design-stage difference: the original brief had this operation return counts of deleted photos, records and
   history. The tracker API reports no count, and the Lambda has no access to records or photos (least
   privilege), so it reports what it did instead.
 
