@@ -1,4 +1,4 @@
-%% Overall architecture (v1, M0; geo → S3 ledger edge added in M8)
+%% Overall architecture (v1, M0; geo → S3 ledger edge added in M8; social Lambda and table in M9)
 flowchart LR
   subgraph Device[Android device]
     App[Flutter app<br/>presentation / application / domain / data]
@@ -17,3 +17,5 @@ flowchart LR
   GeoFn --> Tracker[Amazon Location Tracker]
   GeoFn --> Places[Amazon Location Places<br/>SearchNearby]
   GeoFn -- deleteTripData<br/>ledger entry only --> S3
+  AppSync --> SocialFn[Lambda social<br/>friends, presence,<br/>shared searches, chat]
+  SocialFn -- GetItem, Query,<br/>PutItem, DeleteItem --> SocialDB[(DynamoDB social table<br/>pk/sk, TTL expiresAt)]

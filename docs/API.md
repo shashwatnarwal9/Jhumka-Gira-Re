@@ -24,6 +24,17 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
 | `getTripPath` | query | `tripId: ID!`, `from: AWSDateTime`, `to: AWSDateTime` (default: last 30 days to now) | `{ points: [{ lat, lng, t, accuracy }] }` sorted by `t`, duplicates removed, at most 10,000 points (100 pages) |
 | `findPlacesAlong` | query | `tripId: ID!`, `samplePoints: AWSJSON!` (array of `{ lat, lng }`, max 10), `radiusM: Int` | `{ places: [{ placeId, title, address, lat, lng, phone, categories }] }` deduped by `placeId` |
 | `deleteTripData` | mutation | `tripId: ID!` | `{ deleted: { history: true, ledger: boolean } }` (`ledger` false when the trip was never tagged) |
+| `getSocial` | query | none | `{ profile: { name, code, sharing } \| null, friends: [{ id, name, state, location: { lat, lng, at } \| null }], shares: [{ id, itemName, withName, mine, createdAt }] }` |
+| `setProfile` | mutation | `name: String`, `sharing: Boolean` (omitted or null keeps the current value; the first call needs a name) | `{ profile: { name, code, sharing } }` |
+| `addFriend` | mutation | `code: String!` | `{ friend: { id, name, state, location: null } }` (`state` REQUESTED, or FRIENDS if they had asked you) |
+| `acceptFriend` | mutation | `friendId: ID!` | `{ friend: { id, name, state: "FRIENDS", location } }` |
+| `removeFriend` | mutation | `friendId: ID!` | `{ removed: true }` (also declines or cancels a request) |
+| `setPresence` | mutation | `lat: Float!`, `lng: Float!` | `{ presence: { lat, lng, at } }` (rounded to 3 decimals) |
+| `shareLost` | mutation | `friendId: ID!`, `tripId: ID!`, `snapshot: AWSJSON!` | `{ share: { id } }` |
+| `getShare` | query | `shareId: ID!` | `{ share: { id, mine, ownerName, friendName, createdAt, snapshot, messages: [{ id, mine, name, text, at }] } }` |
+| `sendMessage` | mutation | `shareId: ID!`, `text: String!` | `{ message: { id, mine: true, name, text, at } }` |
+| `endShare` | mutation | `shareId: ID!` | `{ ended: true }` |
+| `deleteTripShares` | mutation | `tripId: ID!` | `{ deleted: <number of searches> }` |
 
 ### Field rules
 - `t` is an ISO-8601 date-time (or epoch milliseconds); `lat`/`lng` are WGS84 degrees; `accuracy` is
@@ -69,9 +80,38 @@ decoded defensively (`app/lib/data/api_codec.dart`). Every result is either the 
   history. The tracker API reports no count, and the Lambda has no access to records or photos (least
   privilege), so it reports what it did instead.
 
+### Friends, presence and shared searches (social Lambda; F9, BR-11, BR-12)
+- One DynamoDB table (`pk`/`sk`, on demand, TTL on `expiresAt`), read and written only by this Lambda
+  (rows in `docs/ARCHITECTURE.md`). Identity only from `event.identity.sub`; any `friendId` or
+  `shareId` is checked against the caller's own rows.
+- **Profile and codes (FR-9.1):** `name` 1 to 40 characters; the first `setProfile` allocates a code of
+  6 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` with a conditional put (a taken code is skipped,
+  5 tries). `addFriend` accepts any case and spacing (the app also drops dashes before sending); an unknown
+  code → FRIEND_CODE_UNKNOWN; your own code, a malformed code, or no name yet → VALIDATION_ERROR. Asking
+  twice changes nothing; adding someone who already asked you accepts their request.
+- **Requests (FR-9.2):** each side has a row with `state` REQUESTED (sender), INCOMING (receiver) or
+  FRIENDS. Only the receiver can accept. `removeFriend` deletes both rows and ends every search between
+  the two.
+- **Presence (FR-9.3, BR-11):** refused (FORBIDDEN) while `sharing` is off; stored rounded to 3 decimals
+  with `expiresAt` 24 h ahead; switching sharing off deletes it. `getSocial` shows a friend's location
+  only on a FRIENDS edge, only while their profile says sharing is on (checked when reading, so a send
+  that raced the switch stays hidden) and only if it is under 24 h old.
+- **Shared searches (FR-9.5, BR-12):** `shareLost` needs a FRIENDS edge (NOT_FRIENDS otherwise). The
+  snapshot keeps only `itemName` (≤ 80), `windowStart`, `windowEnd` (ISO-8601), `path` (≤ 300
+  `{ lat, lng }`) and `places` (≤ 5 `{ placeId ≤ 500, title ≤ 120, address ≤ 200, lat, lng, phone ≤ 40 or
+  null, distanceM, nearbyS, estimate 0..1 }`); anything else is dropped. `getShare`, `sendMessage` and
+  `endShare` answer FORBIDDEN to anyone but the two participants, the same answer as for a search that
+  does not exist.
+- **Chat (FR-9.6):** `text` 1 to 500 characters (trimmed); `getShare` returns the last 200 messages,
+  oldest first. `endShare` (either participant) deletes the search, its messages and both list rows.
+  `deleteTripShares` deletes the caller's own searches of that trip (FR-2.5, BR-8).
+- Errors: VALIDATION_ERROR for bad input with no table write; throttling → RATE_LIMITED; anything else
+  → NETWORK_OFFLINE (retryable). AWS messages never leave the Lambda; the log has the operation, its
+  duration and the error name only (no names, positions or messages).
+
 ### Lambda event shape
 Amplify's `a.handler.function()` resolver passes `{ typeName, fieldName, arguments, identity, source,
-request, prev }` (no `info`); the geo handler routes on `fieldName`.
+request, prev }` (no `info`); the geo and social handlers route on `fieldName`.
 
 ## AI tagging contract (`amplify/functions/tag-fitcheck/logic.ts`)
 

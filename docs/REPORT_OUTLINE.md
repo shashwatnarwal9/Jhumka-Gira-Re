@@ -1,6 +1,6 @@
 # Report outline
 
-Written in M8. Every fact below is taken from this repository; the file it comes from is
+Written in M8, extended in M9. Every fact below is taken from this repository; the file it comes from is
 named so it can be checked and quoted. Numbers are from real runs recorded in `docs/TEST_REPORT.md`.
 
 ## 1. Introduction
@@ -15,7 +15,7 @@ named so it can be checked and quoted. Numbers are from real runs recorded in `d
   to contact them.
 - **Motivation:** everyday users, often in India, carrying small valuables through crowded places
   (`docs/SRS.md` §2.3); the name means "the jhumka fell".
-- **Objectives** (numbered, checkable; status at the end of M8, see 7.5):
+- **Objectives** (numbered, checkable; status at the end of M9, see 7.5):
   1. Build a trip inventory from one fitcheck photo session, AI-tagging only losable categories
      (FR-4.1-4.6, BR-3, BR-10).
   2. Record the path live, without losing points offline (FR-3.1-3.5, NFR-1, NFR-5).
@@ -25,13 +25,17 @@ named so it can be checked and quoted. Numbers are from real runs recorded in `d
   6. Keep every user's data private and deletable (NFR-6, NFR-7, BR-5, BR-8).
   7. Leave a software-engineering trail: SRS, design, ADRs, tests traced to requirements, domain line
      coverage of 90 % or more (NFR-8, NFR-12).
-- **Scope:** `docs/SRS.md` §1.2 (Must F1-F7, Should F8, the out-of-scope list).
+  8. Let friends help: see friends who share on a map, ask a nearby friend to look at the places, and
+     chat about it, without exposing more than a rounded position or one lost window (FR-9.1-9.6,
+     BR-11, BR-12).
+- **Scope:** `docs/SRS.md` §1.2 (Must F1-F7 and F9, Should F8, the out-of-scope list).
 - **Target users:** `docs/SRS.md` §2.3.
 - **Contributions:** departure checks as evidence instead of repeated photos (ADR-0004); the lost window
   over answered checks only (A2, BR-6); a dwell-and-distance place score with unlisted stops (A4,
   DECISIONS #75-78); category allow-list enforced in the prompt and in the Lambda (ADR-0007);
   one-AI-call-per-trip ledger with conditional S3 writes (ADR-0010); offline-first record sync
-  (ADR-0009).
+  (ADR-0009); consent-first, rounded, short-lived friend presence and a shared search that is a copy of
+  one window, not access to the trip (ADR-0011).
 - **Organisation:** chapters 2-8 below.
 
 ## 2. Literature review and existing systems
@@ -82,8 +86,8 @@ path with the user's own confirmations ("All good" when leaving a place) to boun
 - **Authentication and authorization:** owner rules, identity-scoped S3, DeviceId from `sub`
   (`docs/SRS.md` §3.5).
 - **Data flow:** `seq-position-push.mmd`, `seq-fitcheck-tagging.mmd`, `seq-departure-check.mmd`,
-  `seq-lost-mode.mmd`.
-- **Class diagram:** `class.mmd` (redrawn from the code in M8).
+  `seq-lost-mode.mmd`, `seq-ask-friend.mmd` (M9).
+- **Class diagram:** `class.mmd` (redrawn from the code in M8, F9 classes added in M9).
 - **State machines:** `state-trip.mmd`, `state-item.mmd`, `state-check.mmd`.
 - **Algorithms A1-A6 with formulas:** `docs/ARCHITECTURE.md` algorithm table. A4:
   score(c) = Σᵢ dtᵢ · e^(−d(pᵢ, c)/λ), λ = 40 m, dtᵢ = tᵢ₊₁ − tᵢ capped at 30 min (the last point up to
@@ -93,11 +97,11 @@ path with the user's own confirmations ("All good" when leaving a place) to boun
 
 ## 5. Implementation
 
-- **Process:** one branch per milestone, a plan first (`docs/plans/M0.md`-`M8.md`), TDD for the domain
+- **Process:** one branch per milestone, a plan first (`docs/plans/M0.md`-`M9.md`), TDD for the domain
   and the Lambda logic, Conventional Commits, local merge and tag per milestone (`docs/PROGRESS.md`).
 - **Timeline (git tag dates, author time):** first commit 2026-12-18 00:13; `m0-done` 2026-12-18 05:25,
   `m1-done` 05:38, `m2-done` 10:50, `m3-done` 22:19, `m4-done` 22:58; `m5-done` 2026-12-19 05:49,
-  `m6-done` 06:24, `m7-done` 06:43, `m8-done` (this milestone). Regenerate with
+  `m6-done` 06:24, `m7-done` 06:43, `m8-done` 07:21, `m9-done` (this milestone). Regenerate with
   `git log -1 --format=%ad <tag>` for each tag.
 - **Modules and key code excerpts** (one section per module):
   - Domain: `lost_window.dart` `lostWindow` (A2), `place_candidates.dart` `candidatesAlong` (A4),
@@ -108,44 +112,50 @@ path with the user's own confirmations ("All good" when leaving a place) to boun
     (buffer, backoff), `departure_check_controller.dart` `answer`, `lost_mode_controller.dart`.
   - Data: `record_trip_repository.dart` (offline-first sync, ADR-0009), `api_codec.dart` (AWSJSON as a
     string or an object), `local_notifier.dart` (background "All good").
-  - Presentation: `trip_map.dart` (incremental lines, pins), `lost_mode_screen.dart`.
+  - Presentation: `trip_map.dart` (incremental lines, pins), `lost_mode_screen.dart`,
+    `friends_screen.dart` and `share_screen.dart` (M9).
+  - Friends (M9): `friends.dart` (`coarsen`, `friendsByDistance`, `buildShareSnapshot`),
+    `friends_controller.dart` (`PresenceController` throttle, `ShareController` polling),
+    `amplify/functions/social/logic.ts` (`getSocial`, `shareLost`, the participant check).
   - Backend: `amplify/functions/tag-fitcheck/logic.ts` (ledger reserve, one Converse call, BR-10
     filter), `amplify/functions/geo/logic.ts` (`deviceIdFor`, chunked pushes), `places.ts`,
     `delete.ts`.
-- **Lines of code** (`wc -l` at `m8-done`): `app/lib` 7720 without the generated
-  `amplify_outputs.dart` (domain 1910, application 1372, data 1752, presentation 2319, core 261, plus
-  `main.dart` and `bootstrap.dart`);
-  `app/test` 5856; `app/integration_test` 434; `amplify` sources 1456; backend tests 2134.
+- **Lines of code** (`wc -l` at `m9-done`; `m8-done` in brackets): `app/lib` 9556 (7720) without the
+  generated `amplify_outputs.dart` (domain 2359, application 1651, data 2135, presentation 3038, core
+  263, plus `main.dart` and `bootstrap.dart`); `app/test` 6970 (5856); `app/integration_test` 644
+  (434); `amplify` sources 2183 (1456); backend tests 2869 (2134).
 
 ## 6. Testing and validation
 
 - **Strategy:** `docs/TEST_PLAN.md` (failure-weighted, rules proven where they live, deterministic).
 - **Environment:** `docs/TEST_REPORT.md` Environment; commands in `README.md`.
-- **Results summary per test file (M8 final run):**
+- **Results summary per test file (M9 final run):**
 
   | Suite | Files and counts | Total |
   |---|---|---|
-  | Flutter domain | departure_detector 20, place_candidates 15, inventory_builder 12, item 12, lost_window 11, trip 11, check 10, geo_math 9, place_sampler 6, stop_detector 6, departure_settings 4, lost_case 4, item_category 3, path_point 3 | 126 |
-  | Flutter application | tracking 19, departure_check_controller 17, lost_mode_controller 16, fitcheck 13, trip 12, session 3 | 80 |
-  | Flutter data | record_trip_repository 13, contract 12, api_codec 3, replay_location_source 3 | 31 |
-  | Flutter presentation | lost_mode_screen 17, trip_screen 7, home 6, checklist 5, confirm_inventory 5, item_thumbnail 2 | 42 |
+  | Flutter domain | departure_detector 20, place_candidates 15, friends 13, inventory_builder 12, item 12, lost_window 11, trip 11, check 10, geo_math 9, place_sampler 6, stop_detector 6, departure_settings 4, lost_case 4, item_category 3, path_point 3 | 139 |
+  | Flutter application | friends_controller 21, tracking 19, departure_check_controller 17, lost_mode_controller 16, fitcheck 13, trip 12, session 4 | 102 |
+  | Flutter data | contract 19, record_trip_repository 13, replay_location_source 4, api_codec 3 | 39 |
+  | Flutter presentation | lost_mode_screen 17, friends_screen 12, trip_screen 7, home 7, checklist 5, confirm_inventory 5, item_thumbnail 2 | 55 |
   | Flutter architecture | architecture_test 5 | 5 |
-  | Vitest | tag-fitcheck logic 132, geo logic 66, places 28, geo delete 12, geo contract 7, tag-fitcheck contract 7, fixtures 7, data schema 6 | 265 |
-  | Device (emulator) | TC-29 replay trip, TC-30 GPS + foreground service, TC-36 departure check + All good, TC-38 Lost Mode to deletion | 4 tests |
+  | Vitest | tag-fitcheck logic 132, geo logic 66, social logic 47, places 28, geo delete 12, fixtures 10, social contract 10, geo contract 7, tag-fitcheck contract 7, data schema 6, social db 5 | 330 |
+  | Device (emulator) | TC-29 replay trip, TC-30 GPS + foreground service, TC-36 departure check + All good, TC-38 Lost Mode to deletion, TC-47/TC-48 friends, ask a friend and chat | 5 tests |
 
-  Domain line coverage 99.0 % (693/700); `flutter analyze`, `dart format`, tsc, eslint, prettier clean.
-- **Test case table:** `docs/TEST_REPORT.md` (TC-01 to TC-40).
+  Domain line coverage 97.5 % (827/848); `flutter analyze`, `dart format`, tsc, eslint, prettier clean.
+- **Test case table:** `docs/TEST_REPORT.md` (TC-01 to TC-48).
 - **Security validation:** TC-06 (client device and user ids ignored for push, read and delete), TC-20
   offline part (owner-only schema), photo `owner-sub` checks with identical "not available" answers,
-  synthesized IAM statements (TEST_REPORT M2, M3, M8), errors never carry AWS messages (Vitest), no
-  secrets in git (`.gitignore`: `.env.local`, `amplify_outputs.dart`).
+  synthesized IAM statements (TEST_REPORT M2, M3, M8, M9), errors never carry AWS messages (Vitest);
+  friends (M9): positions only to accepted friends while sharing is on and only for 24 h, a shared
+  search only to its two participants (FORBIDDEN, the same answer as for a missing one), identity only
+  from `sub` (TC-43, TC-45, the social contract test); no secrets in git (`.gitignore`: `.env.local`, `amplify_outputs.dart`).
 - **Testing not executed:** `docs/TEST_REPORT.md` "Not executed" (no AWS deployment, no field test, no
   physical phone, no two-user check, diagrams not rendered).
 
 ## 7. Results and discussion
 
 ### 7.1 Implemented features
-F1-F8 per `docs/SRS.md` §3.2; the demo flow is `docs/DEMO_SCRIPT.md`.
+F1-F9 per `docs/SRS.md` §3.2 (FR-7.3, WhatsApp, withdrawn in M9); the demo flow is `docs/DEMO_SCRIPT.md`.
 
 ### 7.2 Walkthrough with screenshots (screenshot list)
 
@@ -154,11 +164,15 @@ F1-F8 per `docs/SRS.md` §3.2; the demo flow is `docs/DEMO_SCRIPT.md`.
 | `m2-replay-trip-map.png` | Live path on the map, "Tracking on" pill, Stop | M2, TC-29 |
 | `m4-departure-notification.png` | "You just left Cafe X after 1 min. Still have everything?" with All good | M4, TC-36 |
 | `m5-lost-mode.png` | Lost Mode header and the red window over the grey path | M5, TC-38 run 2 |
-| `m6-lost-mode-places.png` | Places along the window with Call and WhatsApp (interim order) | M6, TC-38 |
+| `m6-lost-mode-places.png` | Places along the window with Call and WhatsApp (interim order; WhatsApp removed in M9) | M6, TC-38 |
 | `m6-call-dialer.png` | The Phone app opened by a real tap on Call, number filled, no call placed | M6, TC-38 run 3 |
 | `m7-lost-mode-estimates.png` | A4 ranking with "Estimate: N %" | M7, TC-38 run 2 |
 | `m8-past-trip.png` | Past trip row "19 Dec, 7:08 AM · 4 min · 1.1 km · 2 stays" | M8, TC-38 run 2 |
 | `m8-delete-dialog.png` | "Delete this trip?" over the trip's items sheet | M8, TC-38 run 2 |
+| `m9-friends-map.png` | Friends screen: code K7Q2MX, sharing on, Asha's pin "Seen 4 min ago", Kabir accepted | M9, TC-47/TC-48 run 2 |
+| `m9-lost-mode-places.png` | Lost Mode with Call only (no WhatsApp) and the "Ask a friend" button | M9, TC-48 run 2 |
+| `m9-ask-a-friend.png` | "Ask a friend to look": Asha (nearest, seen 4 min ago) first, then Kabir | M9, TC-48 run 2 |
+| `m9-shared-search-chat.png` | Shared search: red window, place pins, "Chat with Asha", the message and Asha's reply | M9, TC-48 run 2 |
 
 Not captured (HANDOFF §9): the fitcheck capture and confirm screens with "Skipped (2)", the checklist,
 the settings screen, and anything on a physical phone.
@@ -194,7 +208,8 @@ the settings screen, and anything on a physical phone.
 | 4 | Met: window in 390-809 ms in every emulator run that timed it (seven) | TC-10-13, TC-38 |
 | 5 | Met with demo places; real place search not run | TC-14-16, TC-38 |
 | 6 | Implemented; two-user AppSync check not run | TC-06, TC-19, TC-20 offline, TC-40 |
-| 7 | Met | TC-21, coverage 99.0 %, this outline |
+| 7 | Met | TC-21, coverage 97.5 %, this outline |
+| 8 | Met in local mode on the emulator (demo friends); two real users on AWS not run | TC-41-48 |
 
 ### 7.6 Performance measurements
 NFR-1 (fix drawn before upload; test), NFR-2 (notification posted at leave confirmation, about 30-40 s
@@ -216,17 +231,20 @@ place-search latency were not measured.
   `shouldPropagateDevicePointerEvents` (#73).
 - A map update in flight when its screen closed crashed into the destroyed map; updates now stop at
   dispose (#90).
+- A position send racing "sharing off" could write after the delete and stay visible to friends;
+  positions are now shown only while the friend's sharing is on, checked when reading (#104).
 - Granting S3 to a function through `defineStorage` creates a stack cycle; grants live in `backend.ts`
   (`docs/ARCHITECTURE.md`).
 - Nova Lite in ap-south-1 is reachable only through the APAC inference profile (`docs/PROGRESS.md`
   environment check).
 
 ## 8. Conclusion and future scope
-- **Conclusion:** F1-F8 are built and tested on the host and on an emulator; the AWS backend is written,
+- **Conclusion:** F1-F9 are built and tested on the host and on an emulator; the AWS backend is written,
   synthesized and tested with mocks but not deployed (HANDOFF §2).
 - **Future scope:** deploy and run the not-executed checks (TC-20 with two users, real tagging, places
   and deletion); a field test on a phone; target SDK 36 for Play; queued deletions while offline; A4
-  calibrated on real losses; conflict handling for edits on two phones; iOS (out of scope today).
+  calibrated on real losses; conflict handling for edits on two phones; push notifications or AppSync
+  subscriptions for friend requests and chat; blocking and reporting users; iOS (out of scope today).
 
 ## Appendices
 - **A. API operations and error codes:** `docs/API.md`, `docs/ERROR_CODES.md`.
@@ -238,6 +256,7 @@ place-search latency were not measured.
   | Design stage | Final | Why |
   |---|---|---|
   | `deleteTripData` deletes records, photos and history and returns counts (original brief) | The Lambda deletes the tracker history and the ledger's item names; the app deletes records and photos with the owner's permissions; result `{deleted: {history, ledger}}` | Least privilege; the Lambda cannot derive the photo prefix; the tracker reports no count (DECISIONS #83) |
+  | WhatsApp button with a prefilled message for places (FR-7.3) | Removed in M9; Call only | The owner's request (#92) |
   | A4 in a separate `loss_scorer.dart` (class diagram v1) | Inside `candidatesAlong` | One pass computes distance, time nearby and score (#75, ADR-0005 amended) |
   | Candidates are listed places only | Stops with no place within 60 m become "Unlisted place where you stopped" | Small stalls are missing from place data (#76) |
   | A6 stay centre as a mean | Dwell-weighted medoid | One jitter fix dragged the mean ~50 m (#48) |

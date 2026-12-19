@@ -1,4 +1,5 @@
-%% ER diagram (v1, M0). Path points live in the Location Tracker, not DynamoDB.
+%% ER diagram (v1, M0; social table in M9). Path points live in the Location Tracker, not DynamoDB.
+%% The social entities are rows of one DynamoDB table owned by the social Lambda (docs/ARCHITECTURE.md §4).
 erDiagram
   TRIP ||--o{ ITEM : has
   TRIP ||--o{ CHECK : has
@@ -55,4 +56,66 @@ erDiagram
     datetime createdAt
     datetime resolvedAt
     enum outcome "FOUND|NOT_FOUND"
+  }
+  PROFILE ||--|| FRIEND_CODE : "holds"
+  PROFILE ||--o{ FRIEND_EDGE : "has (one per side)"
+  PROFILE ||--o| PRESENCE : "shares while on"
+  PROFILE ||--o{ SHARE_ROW : "lists"
+  SHARE ||--|{ SHARE_ROW : "listed for both participants"
+  SHARE ||--o{ MESSAGE : has
+  TRIP ||--o{ SHARE : "shared from (copy)"
+  PROFILE {
+    string pk "USER#sub"
+    string sk "PROFILE"
+    string name
+    string code
+    boolean sharing
+  }
+  FRIEND_CODE {
+    string pk "CODE#code"
+    string sk "CODE"
+    string sub
+  }
+  FRIEND_EDGE {
+    string pk "USER#a"
+    string sk "FRIEND#b"
+    enum state "REQUESTED|INCOMING|FRIENDS"
+    string name
+    datetime since
+  }
+  PRESENCE {
+    string pk "USER#sub"
+    string sk "PRESENCE"
+    float lat "3 decimals"
+    float lng "3 decimals"
+    datetime at
+    int expiresAt "TTL, 24 h"
+  }
+  SHARE {
+    string pk "SHARE#id"
+    string sk "SHARE"
+    string owner
+    string friend
+    string ownerName
+    string friendName
+    id tripId
+    string itemName
+    json snapshot "window, path <= 300, places <= 5"
+    datetime createdAt
+  }
+  SHARE_ROW {
+    string pk "USER#sub"
+    string sk "SHARE#id"
+    string other
+    string withName
+    boolean mine
+    id tripId
+  }
+  MESSAGE {
+    string pk "SHARE#id"
+    string sk "MSG#at#id"
+    string sender
+    string name
+    string text "1-500"
+    datetime at
   }

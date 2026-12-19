@@ -349,3 +349,55 @@ Format: **decision** - options considered - reason.
 92. **WhatsApp removed** (owner request, 2026-12-19). `Place.whatsAppUri`, the WhatsApp button and its
     message builder are deleted; Call stays. FR-7.3 is marked Not implemented (withdrawn) rather than
     deleted, so the SRS keeps its history; TC-16 now asserts that no WhatsApp button is shown.
+93. **Friends live in one DynamoDB table behind one `social` Lambda** (ADR-0011), not in AppSync models:
+    owner rules cannot express "an accepted friend may read my rounded position" or "the two
+    participants may read this search". The table is created in `backend.ts` (`pk`/`sk`, on demand, TTL
+    on `expiresAt`, `RemovalPolicy.DESTROY` like the rest of the sandbox); the table name reaches the
+    Lambda as `SOCIAL_TABLE`.
+94. **Narrow IAM for the social Lambda.** `grantReadWriteData` would add Scan, BatchWriteItem,
+    ConditionCheckItem and more; the Lambda gets `dynamodb:GetItem`, `Query`, `PutItem` and `DeleteItem`
+    on its table only (TransactWriteItems is authorised per Put and Delete). Checked in the synthesized
+    template.
+95. **Optional AppSync arguments may arrive as `null`.** `setProfile(name, sharing)` treats `null` as
+    "keep the current value" (a test was written first and seen failing), and the app omits null
+    variables (`{'name': ?name}`).
+96. **Polling, not push** (ADR-0011): the shared-search screen polls every 5 s while open; Home and the
+    Friends screen refresh on open and resume. A poll that overlaps a send is dropped (a send counter),
+    so a reply in flight never hides the message just sent.
+97. **Presence is a foreground, opt-in reading** (BR-1 note, BR-11). With sharing on, the app reads one
+    position on open or resume (`LocationSource.current()`, low accuracy, 20 s limit) and reuses trip
+    fixes while a trip records; nothing is added to any path and nothing runs in the background outside
+    a trip. It sends only if the permission was already granted (it never prompts for this), rounds to 3
+    decimals, and throttles attempts (not successes) to one per 5 min, so a failing network is not
+    retried on every fix. Turning sharing on sends at once (forced).
+98. **A shared search is a copy** of one lost window: item name (80 characters), window times, the path
+    thinned evenly to 300 points keeping both ends, no timestamps, and the 5 most likely places (titles
+    120, addresses 200, a phone longer than 40 characters dropped, estimates clamped to 0..1). The Lambda
+    applies the same limits and keeps only known fields. Place ids may be up to 500 characters (Places
+    v2 ids are long opaque strings).
+99. **Who to ask first**: accepted friends whose position is under 24 h old, nearest to the likeliest
+    place (the top estimate, or the window's last point when no places were found), then everyone else
+    by name. Pending requests are not listed (the Lambda would refuse them with NOT_FRIENDS anyway).
+100. **Local mode has a demo world** (`LocalSocialService`): Asha (a friend sharing a position 4 min old
+     near the demo route) and Kabir (a pending request); Asha answers the first message in a search
+     after 8 s ("I'm nearby, I'll check <top place>."). Unknown codes give FRIEND_CODE_UNKNOWN, as the
+     Lambda would. It makes the feature demonstrable without a deployed backend.
+101. **The maps reuse `lostMapBuilderProvider`** (the Lost Mode map with pins) for the friends map and
+     the shared search, with two new pin kinds (friend, place); a map with pins and no path fits the
+     pins. No second map widget.
+102. **Signing out forgets friends**: `friendsControllerProvider` and `presenceControllerProvider` are
+     invalidated with the other per-user state, so another account never sees the previous friends or
+     sends a position on their behalf.
+103. **Deleting a trip deletes its shared searches** after its path data and before its photos and
+     records (BR-8); a failure stops there and keeps the trip listed for a retry, like the other steps.
+104. **Self-review for M9.** Found: a position send already past its "sharing on" check could write
+     after "sharing off" deleted the row, leaving the position visible to friends for up to 24 h.
+     `getSocial` now also reads the friend's profile and shows a position only while their sharing is on
+     (BR-11 enforced where it is read; the test was written first and seen failing; the contract fixture
+     gained the friends' profile rows). Traced: a friend removed while a search is open (the next poll
+     gets FORBIDDEN → "This search has ended."); two users adding each other (the second add accepts
+     the first; two adds at the same moment are two transactions, the later one wins and leaves one
+     consistent request); a code collision on allocation (conditional put, next code); the chat list is
+     reversed so the newest message stays in view; a pending request never sees a position (the contract
+     fixture's INCOMING edge, with Kabir sharing). Accepted: names are copied at request time and not
+     updated on rename; a chat keeps only the last 200 messages; no blocking or reporting (LIMITATIONS).

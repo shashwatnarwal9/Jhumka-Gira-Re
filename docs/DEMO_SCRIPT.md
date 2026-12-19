@@ -39,6 +39,20 @@ flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 -
 | ~4:00 | **Found it**; back to Home; Stop the trip | The past trip row: "<date, time> · N min · 1.1 km · 2 stays" (FR-2.4). |
 | optional | Tap the past trip → **Delete trip** → **Delete** | "Delete removes the records, photos, path history and the AI's item names (BR-8)." |
 
+### Friends segment (M9, about 1 minute, local demo world)
+
+Seen on the emulator in the M9 run (`integration_test/friends_test.dart`, `docs/screenshots/m9-*.png`).
+Do it before the trip or after **Found it** (Lost Mode stays reachable from the past trip).
+
+| Do | Say / point at |
+|---|---|
+| Home → **Friends** (people icon, badge "1") → name **Riya** → **Continue** | "Friends see this name. Here is my code, K7Q2MX, to give to friends." |
+| Switch on **Share my location with friends** | "Off by default; rounded to about 110 m, at most every 5 minutes, only to friends who accepted." |
+| Point at the map | Asha's pin, "Seen 4 min ago" (`m9-friends-map.png`). **Accept** Kabir's request. |
+| In Lost Mode → **Ask a friend** (group icon) | The sheet lists Asha first: she is nearest to Shop Y (`m9-ask-a-friend.png`). Tap **Asha**. |
+| Type "Can you check Shop Y? Near the counter." → **Send** | About 8-10 s later: "I'm nearby, I'll check Shop Y." Map with the red window and the place pins, the places with Call (`m9-shared-search-chat.png`). |
+| **End search** → **End search** | "Ending deletes the copy and the chat for both of us." |
+
 To fit 2 minutes on stage, start the trip about 1:40 before you speak and open with the Cafe X
 notification; the fitcheck can be shown on a second, already-started phone or from the screenshots.
 

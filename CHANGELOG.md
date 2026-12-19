@@ -2,6 +2,28 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M9 Friends, shared searches and chat
+- App: a Friends screen (name, friend code, "Share my location with friends" switch, a map of friends
+  who share with "Seen N min ago", requests to accept or decline, friends, searches) reached from a
+  Friends button on Home with a badge for waiting requests (FR-9.1 to FR-9.4); "Ask a friend" in Lost
+  Mode shares a copy of the lost window (item, times, path of at most 300 points, top 5 places) with a
+  friend, nearest to the likeliest place first (FR-9.5); the shared-search screen shows the map, the
+  places with Call and a chat refreshed every 5 s, and either side can end it (FR-9.6). Positions are
+  rounded to 3 decimals and sent at most every 5 min, on open or resume and from trip fixes, only when
+  sharing is on and the permission was already granted (BR-11). Deleting a trip deletes its searches;
+  signing out forgets friends. Local mode has a demo world (Asha shares and answers; Kabir is a request).
+- Backend: `social` Lambda with 11 custom operations over one DynamoDB table (TTL, on demand), IAM
+  limited to GetItem, Query, PutItem and DeleteItem on it; error codes FRIEND_CODE_UNKNOWN and
+  NOT_FRIENDS.
+- Removed: the WhatsApp button and message for places (FR-7.3 withdrawn); Call stays.
+- Fix found in review: a position send racing "sharing off" could stay visible; positions are now shown
+  only while the friend's sharing is on.
+- Tests: TC-41 to TC-48 (Lambda, domain, application, widget, contract), TC-16 revised; an emulator run
+  from the Friends screen through Lost Mode to the chat (`integration_test/friends_test.dart`).
+- Docs: SRS F9, BR-11, BR-12, UC-12 to UC-15; ADR-0011; API, ARCHITECTURE, diagrams, TRACEABILITY,
+  TEST_PLAN, TEST_REPORT, LIMITATIONS, DEMO_SCRIPT.
+- Housekeeping (before M9): `package-lock.json` back in sync so `npm ci` (CI) installs again.
+
 ## M8 Hardening and evidence
 - App: past trips show time, length, distance and stays (FR-2.4); "Delete trip" in an ended trip's
   sheet behind a confirm dialog (FR-2.5): local points first, then the server path history and ledger

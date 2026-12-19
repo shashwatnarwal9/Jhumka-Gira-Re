@@ -1,9 +1,10 @@
-%% Use case diagram (v1, M0). Mermaid has no UML use-case type; actors are stadium nodes.
+%% Use case diagram (v1, M0; UC-12 to UC-15 added in M9). Mermaid has no UML use-case type; actors are stadium nodes.
 flowchart LR
   Visitor([Visitor])
   User([User])
   LocSvc([Location service])
   Detector([Stay detector])
+  Friend([Friend])
   subgraph System[Jhumka Gira Re]
     UC01((UC-01 Sign in))
     UC02((UC-02 Start trip with fitcheck))
@@ -16,11 +17,18 @@ flowchart LR
     UC09((UC-09 Resolve lost case))
     UC10((UC-10 End trip))
     UC11((UC-11 Delete trip))
+    UC12((UC-12 Add a friend))
+    UC13((UC-13 Share location with friends))
+    UC14((UC-14 Ask a friend to look))
+    UC15((UC-15 Chat about a shared search))
   end
   Visitor --> UC01
-  User --> UC02 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11
+  User --> UC02 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15
+  Friend --> UC12 & UC15 & UC08
   LocSvc --> UC03
   Detector --> UC04
   UC06 -. include .-> UC07
   UC05 -. extend: item missing .-> UC06
   UC07 -. extend: has phone .-> UC08
+  UC07 -. extend: ask a friend .-> UC14
+  UC14 -. include .-> UC15

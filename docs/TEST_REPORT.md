@@ -191,6 +191,32 @@ repository and was not read here). The workflow's steps were replayed on fresh c
 | `npm install --package-lock-only`, then `npm ci` (fresh clone of the fix) | exit 0 |
 | `npm run check` (same clone) | exit 0: Vitest 265 passed in 8 files, synth OK |
 
+### M9 (2026-12-19)
+
+| Command (in) | Result |
+|---|---|
+| `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 330 passed in 11 files (tag-fitcheck logic 132, geo logic 66, social logic 47, places 28, geo delete 12, fixtures 10, social contract 10, geo contract 7, tag-fitcheck contract 7, data schema 6, social db 5), synth OK |
+| Synthesized template (`npm run synth` output) | social role: `dynamodb:GetItem`, `dynamodb:Query`, `dynamodb:PutItem`, `dynamodb:DeleteItem` on the social table only; table `PAY_PER_REQUEST`, TTL on `expiresAt` enabled, deletion policy Delete |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean (129 files) |
+| `flutter analyze` (app) | No issues found |
+| `flutter test --coverage --reporter json` (app) | 340 passed, 0 failed, counted per file: domain 139 (friends 13 new), application 102 (friends_controller 21, session_controller 4), data 39 (contract 19, replay_location_source 4), presentation 55 (friends_screen 12, home_screen 7), architecture 5 |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 97.5 % (827/848) |
+| `flutter test integration_test/friends_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay` (local mode, app code of commit `deff168`), run 1 | failed after 56 s: the test looked for "You asked Asha to look", the header at the top of the reversed chat list, which was scrolled off the emulator's screen. The app was right (the widget test finds the header); the expectation was removed from the device test |
+| same, run 2 | 1 passed (1 min 18 s), no manual steps: Friends screen with name Riya and code K7Q2MX, sharing switched on, Asha's pin "Seen 4 min ago", Kabir's request accepted (`docs/screenshots/m9-friends-map.png`); a seeded ended trip in Lost Mode with "Lost between … (left Cafe X, all good) and … (left Shop Y, missing)", Call buttons and no WhatsApp button (`m9-lost-mode-places.png`); "Ask a friend to look" with Asha first (`m9-ask-a-friend.png`); the shared search opened, the message sent, and Asha's demo reply shown 9 s later (`m9-shared-search-chat.png`); End search → back in Lost Mode with no searches left |
+
+Mutation checks (each change made by hand, the named tests failed, then the code was restored and they
+passed): social Lambda without the participant check, without rounding, or with positions for pending
+requests; app without rounding (2 failed), without the 5-minute throttle (3), without the permission
+check (1), deleting a trip while ignoring a failed share deletion (1), sending while sharing is off (1),
+sign-out keeping the friends list (1), the chat clearing the text on a failed send (1), the friends map
+showing every position (caught once the "older than 24 h" widget test was added).
+
+Found in the docs pass: a position send that passed the "sharing on" check could land after "sharing
+off" deleted the row and stay visible to friends for up to 24 h. The test "a send that lands after
+switching off is still not shown" was written first and failed (1 failed of 47); `getSocial` now checks
+the friend's sharing flag when reading; the contract fixture gained the friends' profile rows (Kabir
+sharing, so his INCOMING edge alone hides his position). Vitest then 330 passed (the run above).
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -235,9 +261,17 @@ repository and was not read here). The workflow's steps were replayed on fresh c
 | TC-16 (revised M9) | place_candidates_test, lost_mode_screen_test | Phone `+91 (11) 2345-6789`; a local `011 2345 6789`; no phone; a phone without digits | FR-7.2, FR-7.3 (withdrawn) | `tel:` with the digits (and `+` only when dialled with one); no Call without a phone; no WhatsApp button | `tel:+911123456789`, `tel:01123456789`; no link for none / `n/a`; the widget shows Call only on the row with a phone, opens `tel:+911123456789`, and finds no WhatsApp button | Pass |
 | TC-14 | place_candidates_test | A café 30 m off the path where the user stayed 25 min vs a shop 5 m off the path walked past; the worked example (25 min at a café, then 1 min at a shop 80 m away) | FR-8.1 | café first; 85.15 % / 14.85 % by hand | café first with an estimate above 0.8 although the shop is nearer; worked example within 0.05 points of the hand calculation; estimates sum to 1; zero-time window gives 0 | Pass |
 | TC-19 | geo delete.test.ts, trip_controller_test, record_trip_repository_test | Delete an ENDED trip; ACTIVE; offline; a photo that cannot be deleted; a Lambda call with client ids, bad trip ids, throttling, access denied | FR-2.5, BR-8 | everything of that trip gone and nothing of another; refusals delete nothing more | Lambda: history of `<sub>_<tripId>` deleted, ledger overwritten with `{status: "deleted"}`, no entry → no write, no history → not an error, 6 bad ids refused with zero AWS calls, throttled → RATE_LIMITED with the ledger untouched, no AWS message leaks; app: server history, both photos, server and local records, points and the pending check's notification gone, the other trip kept; ACTIVE → ILLEGAL_STATE_TRANSITION, nothing touched; offline → NETWORK_OFFLINE, server copy kept, unsent points never uploaded, retry works; failed photo → records kept | Pass |
-| TC-20 (offline part) | amplify/data/resource.test.ts | Generated schema | BR-5, NFR-7 | every model owner-only; `owner` read/delete only; custom operations signed-in only | all 6 cases pass (4 models, owner fields, 5 custom operations) | Pass (two-user check: not executed) |
+| TC-20 (offline part) | amplify/data/resource.test.ts | Generated schema | BR-5, NFR-7 | every model owner-only; `owner` read/delete only; custom operations signed-in only | all 6 cases pass (4 models, owner fields, 16 custom operations since M9) | Pass (two-user check: not executed) |
 | TC-39 | home_screen_test | Past trip of 42 min, 1234 m, two stays | FR-2.4 | "· 42 min · 1.2 km · 2 stays" | shown | Pass |
 | TC-40 | home_screen_test, trip_screen_test | Delete trip: Cancel; Delete; offline; sheet swiped away during the deletion; ACTIVE trip's sheet | FR-2.5, NFR-6 | asks first; Cancel keeps; Delete removes; offline keeps and says retry; home stays; no Delete for ACTIVE | as expected in all five cases | Pass |
+| TC-41 | social logic.test.ts, friends_test, friends_controller_test, friends_screen_test | Pick a name; a taken code; codes in another case or spacing; unknown, own and malformed codes; adding before a name | FR-9.1, FR-9.2 | a 6-character code kept on rename; codes unique; refusals | code K7Q2MX kept on rename; a taken code skipped; ` b3n r8t ` finds B3NR8T; FRIEND_CODE_UNKNOWN, VALIDATION_ERROR for own/malformed/no name; the app refuses a malformed code without a call | Pass |
+| TC-42 | social logic.test.ts, friends_controller_test, friends_screen_test | Request, accept, ask back, ask twice, remove, decline | FR-9.2 | consent before friendship; removal ends both sides and their searches | REQUESTED/INCOMING, then FRIENDS on both sides; the sender cannot accept; asking back accepts; twice changes nothing; removal deletes both rows and only the searches between the two | Pass |
+| TC-43 | social logic.test.ts, friends_test, friends_controller_test, friends_screen_test | Presence while off, on, switched off, racing the switch, after 24 h; app throttle and permission | FR-9.3, FR-9.4, BR-11 | refused while off; rounded; friends only; gone when off; at most one send per 5 min, none without permission | FORBIDDEN and nothing stored while off; 28.633421 → 28.633 with a 24 h expiry; a pending request sees none; switch-off deletes it; a late write stays hidden; hidden after 24 h 1 s; one send per 5 min, none when off, none without permission | Pass |
+| TC-44 | friends_test, friends_screen_test, contract_test | Pins and the ask order | FR-9.4, FR-9.5 | accepted + fresh only; nearest first, then by name | pins only for accepted friends under 24 h; nearest-first ordering with stale and missing positions by name; get_social.json parses with no position on the INCOMING edge | Pass |
+| TC-45 | social logic.test.ts, friends_test, contract_test, social contract.test.ts | Share with a friend, a pending request and a stranger; unknown snapshot fields; big snapshots | FR-9.5, BR-12 | friends only; participants only; known fields within limits | NOT_FRIENDS for a pending request; FORBIDDEN for a third user (same as a missing share) with no snapshot; extra fields dropped; path thinned to 300 with both ends kept, top 5 places; the app's snapshot equals the Lambda's fixture | Pass |
+| TC-46 | social logic.test.ts, friends_controller_test, contract_test | Messages, limits, a failed send, ending | FR-9.6 | oldest first; 1 to 500 characters; last 200; failure changes nothing; end deletes everything | oldest first with names and `mine`; empty and 501 characters refused; the last 200 returned; a failed send keeps the state; end removes the share, its messages and both list rows | Pass |
+| TC-47 | friends_screen_test, home_screen_test, friends_test (emulator) | Friends screen states and the Home badge | FR-9.1-9.4 | name first, code, pins, requests, switch, errors, badge | all 7 widget cases and the badge "1" pass; on the emulator the code, the switch, Asha's pin and Kabir's acceptance were seen | Pass |
+| TC-48 | friends_controller_test, friends_screen_test, friends_test (emulator) | Ask a friend from Lost Mode, chat, end | FR-9.5, FR-9.6 | the friend gets the window and places; chat works; end closes it for both | host: the snapshot carries the window, path and places; a failed send keeps the typed text; ending closes it; no friends → how to add some; device: run 1 failed on a test expectation, run 2 passed (reply after 9 s, search ended) | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed
@@ -257,4 +291,6 @@ repository and was not read here). The workflow's steps were replayed on fresh c
 | TC-20 two-user check (user B cannot read user A's trip through AppSync) | Needs two Cognito users on the deployed sandbox (HANDOFF §2, §9). The schema rules are checked offline (TC-20 offline part). |
 | Trip deletion against AWS (`deleteTripData` on the real tracker and bucket, Amplify Storage `remove`, model `delete*` mutations) | Sandbox not deployed; covered by Vitest with mocked clients, host tests with fakes and the emulator in local mode (TC-19, TC-38 M8). |
 | A physical Android phone; Android 8.0 (API 26) | Only the API 35 emulator was available (NFR-10). |
+| Friends against AWS (F9): the social Lambda and table deployed, two users on two phones, the 5 s chat and presence over the network | Sandbox not deployed (HANDOFF §2, §10). Covered by Vitest with an in-memory table and mocked DynamoDB clients, host tests with `LocalSocialService`, and the emulator in local mode (TC-48). |
+| Push notifications for friend requests, searches and messages | Not built (ADR-0011, LIMITATIONS). |
 | Rendering the Mermaid diagrams | No Mermaid renderer is installed here; the `.mmd` files were checked by reading only. GitHub renders them after the push. |

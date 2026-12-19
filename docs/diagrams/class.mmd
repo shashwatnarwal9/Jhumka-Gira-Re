@@ -1,4 +1,4 @@
-%% Class diagram, domain + application layers (redrawn from code in M8).
+%% Class diagram, domain + application layers (redrawn from code in M8; F9 classes added in M9).
 %% Entities are immutable (copyWith, value equality); algorithms are top-level pure functions;
 %% ports are implemented in app/lib/data/ and bound in bootstrap.dart.
 classDiagram
@@ -89,6 +89,46 @@ classDiagram
   PlaceCandidate --> Place
   Item --> ItemCategory
 
+  class SocialOverview {
+    +SocialProfile? profile
+    +List~Friend~ friends
+    +List~ShareSummary~ shares
+    +incomingCount int
+  }
+  class Friend {
+    +String id
+    +String name
+    +FriendState state
+    +FriendLocation? location
+  }
+  class ShareSnapshot {
+    +String itemName
+    +DateTime windowStart
+    +DateTime windowEnd
+    +List~GeoPoint~ path
+    +List~PlaceCandidate~ places
+  }
+  class LostShare {
+    +String id
+    +bool mine
+    +String ownerName
+    +String friendName
+    +ShareSnapshot snapshot
+    +List~ChatMessage~ messages
+  }
+  SocialOverview "1" o-- "*" Friend
+  LostShare --> ShareSnapshot
+  ShareSnapshot --> PlaceCandidate
+  class friends_rules {
+    <<functions>>
+    coarsen(GeoPoint) GeoPoint
+    isFresh(location, now) bool
+    friendsOnMap(friends, now)
+    friendsByDistance(friends, target, now)
+    buildShareSnapshot(...) ShareSnapshot
+    normaliseFriendCode(raw) String?
+  }
+
   class A1_inventory_builder {
     <<functions>>
     mergeNearDuplicates(drafts)
@@ -134,7 +174,7 @@ classDiagram
   }
   class LocationSource {
     <<interface>>
-    check() / request() / positions()
+    check() / request() / positions() / current()
   }
   class PlaceSearch {
     <<interface>>
@@ -143,6 +183,12 @@ classDiagram
   class TaggingService {
     <<interface>>
     tagFitcheck(tripId, fitcheckPhotoKey, itemPhotoKeys)
+  }
+  class SocialService {
+    <<interface>>
+    overview() / setProfile / addFriend / acceptFriend / removeFriend
+    setPresence(point) / shareLost(...) / share(id)
+    sendMessage / endShare / deleteTripShares(tripId)
   }
   class DeviceNotifier {
     <<interface>>
@@ -195,3 +241,27 @@ classDiagram
   LostModeController --> A3_stop_detector
   LostModeController --> A4_A5_places
   LostModeController --> PlaceSearch
+  class FriendsController {
+    <<application>>
+    +setName / setSharing / add / accept / remove
+    +askFriend(args, friendId) Result~String~
+  }
+  class PresenceController {
+    <<application>>
+    +refresh()
+    +update(force)
+  }
+  class ShareController {
+    <<application>>
+    +build() LostShare (polls every 5 s)
+    +send(text) Result~void~
+    +end() Result~void~
+  }
+  FriendsController --> SocialService
+  FriendsController --> friends_rules
+  FriendsController --> LostModeController : window, places
+  PresenceController --> LocationSource
+  PresenceController --> SocialService
+  PresenceController --> TrackingController : trip fixes
+  ShareController --> SocialService
+  TripController --> SocialService : deleteTripShares
