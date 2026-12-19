@@ -190,6 +190,9 @@ Status notes (updated per milestone):
     and the places list 705-1171 ms after it (six runs; TC-38, including up to ~0.4 s of test polling
     each). The places were the demo
     `FakePlaceSearch`; the latency of the real Amazon Location search was not measured.
+    After the M10 UI the two timed M10 runs measured 1712 ms and 1026 ms (window) and 2938 ms and
+    1558 ms (places), over the 1 s target. A second emulator (not started by this work) was on the
+    machine during both; the cause was not isolated.
 16. FR-7.1: A5 queries the window's stops first, then the path every 100 m (at most 10 queries); places
     more than 150 m from every window point are dropped and the distance shown is to the nearest point
     (DECISIONS #67, #68). The real search (`findPlacesAlong`, Amazon Location) is tested with mocked
@@ -240,10 +243,10 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 | NFR-3 | Performance | Lost Mode shows the window within 1 s and places within 8 s | M5, M6 | Partial¹⁵ |
 | NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
 | NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |
-| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Implemented⁷ |
+| NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8, M10 | Implemented⁷ |
 | NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M9 | Partial⁸ |
-| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M9 | Implemented |
-| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Implemented¹⁰ |
+| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M10 | Implemented |
+| NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8, M10 | Implemented¹⁰ |
 | NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Partial²⁰ |
 | NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Partial¹¹ |
 | NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M9 | Implemented |

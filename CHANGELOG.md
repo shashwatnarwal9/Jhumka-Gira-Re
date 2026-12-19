@@ -2,6 +2,24 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M10 Stitch UI
+- App: the whole UI follows the Stitch design system "Jhumka Rose & Coral" (rose `#C43B70`, coral
+  `#E88D5E`, blush background, white cards, Plus Jakarta Sans / Lato / Spline Sans Mono bundled, pill
+  buttons, 20 px cards) through one theme file. Home is rebuilt: rose header with the stacked
+  "Jhumk(a) / Gira (R)e" wordmark and the swaying jhumka, Friends bell with its badge, search over past
+  trips, filter chips (All, Active, Past, Friends), "Start trip" / "Active Trip" and "Lost Mode" hero
+  cards, the latest items, past trips, and a bottom bar with Home, a centre trip button and a Profile tab
+  (departure checks, friends, sign out). Sign in and sign up show the portrait.
+- Motion: launch "Jhumka Wipe" (rose curtain wiped away by the swinging jhumka), ring sway on launch and
+  pull to refresh, spring press and ripple on Open, "Tracking on" radar pulse, the departure check card
+  slides up, a shimmer over the photo while tagging, item cards pop in, checklist rows tilt and snap to
+  With me / Missing on a swipe, Lost Mode places appear staggered, "Found it" bursts rose and coral
+  sparkles. All finite; none when the system asks for reduced motion.
+- Map colours follow the tokens (rose path, crimson lost stretch and missing pins, emerald all-good
+  pins); the Android launch background is rose.
+- Not built: the dashed path and its reverse "rewind" animation, the curved-wave nav shape, the
+  confirm-items carousel (DECISIONS #114).
+
 ## M9 Friends, shared searches and chat
 - App: a Friends screen (name, friend code, "Share my location with friends" switch, a map of friends
   who share with "Seen N min ago", requests to accept or decline, friends, searches) reached from a

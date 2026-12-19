@@ -42,3 +42,21 @@ flutter:
   uses-material-design: true
   assets:
     - assets/demo_traces/
+    - assets/images/
+  # Bundled from Google Fonts (OFL, licences in assets/fonts/); no runtime download.
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: Lato
+      fonts:
+        - asset: assets/fonts/Lato-Regular.ttf
+        - asset: assets/fonts/Lato-Bold.ttf
+          weight: 700
+    - family: SplineSansMono
+      fonts:
+        - asset: assets/fonts/SplineSansMono-Medium.ttf
+          weight: 500

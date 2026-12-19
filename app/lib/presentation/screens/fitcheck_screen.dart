@@ -8,6 +8,7 @@ import 'package:jhumka_gira_re/core/config.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/presentation/screens/confirm_inventory_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
+import 'package:jhumka_gira_re/presentation/widgets/motion.dart';
 import 'package:jhumka_gira_re/presentation/widgets/photo_picker.dart';
 
 /// F4 step 1: one fitcheck photo (camera, required) and up to 5 item photos.
@@ -82,22 +83,25 @@ class _FitcheckScreenState extends ConsumerState<FitcheckScreen> {
               onTap: busy ? null : _takeFitcheck,
               child: Card(
                 clipBehavior: Clip.antiAlias,
-                child: fitcheck == null
-                    ? const Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.photo_camera, size: 48),
-                            Text('Take fitcheck photo'),
-                          ],
+                child: Shimmer(
+                  active: busy,
+                  child: fitcheck == null
+                      ? const Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.photo_camera, size: 48),
+                              Text('Take fitcheck photo'),
+                            ],
+                          ),
+                        )
+                      : Image.file(
+                          File(fitcheck),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Center(child: Text('Fitcheck photo taken')),
                         ),
-                      )
-                    : Image.file(
-                        File(fitcheck),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const Center(child: Text('Fitcheck photo taken')),
-                      ),
+                ),
               ),
             ),
           ),

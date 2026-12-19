@@ -63,6 +63,8 @@ void main() {
       debugPrint('PENDING_CHECK $place');
       // The state can change between pumps: wait for the banner itself.
       await pumpUntilFound(tester, find.text('Answer'));
+      // The banner slides up (M10); a tap mid-slide lands outside its parent.
+      await pumpFor(tester, const Duration(seconds: 1));
     }
 
     await waitForPending('Cafe X');
@@ -75,7 +77,7 @@ void main() {
     await tester.tap(find.text('Answer'));
     // The trip screen's item chip has the same text while the route animates.
     final jhumkaRow = find.widgetWithText(
-      SwitchListTile,
+      ListTile,
       'silver jhumka, left ear',
     );
     await pumpUntilFound(tester, jhumkaRow);
@@ -155,6 +157,7 @@ void main() {
     await pumpUntilFound(tester, row);
     debugPrint('PAST_TRIP ${(row.evaluate().single.widget as Text).data}');
     await pumpFor(tester, const Duration(seconds: 6));
+    await tester.ensureVisible(find.byIcon(Icons.history));
     await tester.tap(find.byIcon(Icons.history));
     await pumpUntilFound(tester, find.text('Delete trip'));
     await tester.ensureVisible(find.text('Delete trip'));
