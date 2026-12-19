@@ -44,11 +44,25 @@
     },
     {
       "pk": "USER#22222222-bbbb-4ccc-8ddd-000000000002",
+      "sk": "PROFILE",
+      "name": "Asha",
+      "code": "B3NR8T",
+      "sharing": true
+    },
+    {
+      "pk": "USER#22222222-bbbb-4ccc-8ddd-000000000002",
       "sk": "PRESENCE",
       "lat": 28.633,
       "lng": 77.217,
       "at": "2026-12-19T11:50:00.000Z",
       "expiresAt": 1798113000
+    },
+    {
+      "pk": "USER#33333333-cccc-4ddd-8eee-000000000003",
+      "sk": "PROFILE",
+      "name": "Kabir",
+      "code": "H4WZ9P",
+      "sharing": true
     },
     {
       "pk": "USER#33333333-cccc-4ddd-8eee-000000000003",

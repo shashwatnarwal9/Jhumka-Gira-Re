@@ -300,6 +300,16 @@ describe('TC-43 location reaches friends only, only rounded, only while on (FR-9
     expect((await getSocial(deps, B)).friends[0].location).toBeNull();
   });
 
+  it('a send that lands after switching off is still not shown', async () => {
+    const { deps, rows } = await trio();
+    await setProfile(deps, A, { sharing: true });
+    await setPresence(deps, A, { lat: 28.6334, lng: 77.2166 });
+    const late = structuredClone(rows.get(`USER#${A}|PRESENCE`)) as Row;
+    await setProfile(deps, A, { sharing: false });
+    rows.set(`USER#${A}|PRESENCE`, late); // the in-flight write wins the race with the delete
+    expect((await getSocial(deps, B)).friends[0].location).toBeNull();
+  });
+
   it('a position older than 24 h is not shown', async () => {
     const { deps, advance } = await trio();
     await setProfile(deps, A, { sharing: true });

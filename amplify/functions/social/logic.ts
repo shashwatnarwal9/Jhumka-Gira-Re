@@ -278,17 +278,19 @@ export const getSocial = async (deps: SocialDeps, sub: string) => {
   const rows = await deps.db.query(user(sub), '');
   const profile = rows.find((r) => r.sk === 'PROFILE');
   const now = deps.now();
-  // ponytail: one read per friend; BatchGetItem if friend lists ever reach the hundreds.
+  // ponytail: two reads per friend; BatchGetItem if friend lists ever reach the hundreds.
   const friends = await Promise.all(
     rows
       .filter((r) => r.sk.startsWith('FRIEND#'))
       .map(async (edge) => {
+        if (edge.state !== 'FRIENDS') return toFriend(edge, null);
         const friendId = edge.sk.slice('FRIEND#'.length);
-        const presence =
-          edge.state === 'FRIENDS'
-            ? await deps.db.get({ pk: user(friendId), sk: 'PRESENCE' })
-            : undefined;
-        return toFriend(edge, freshLocation(presence, now));
+        const [presence, theirs] = await Promise.all([
+          deps.db.get({ pk: user(friendId), sk: 'PRESENCE' }),
+          deps.db.get({ pk: user(friendId), sk: 'PROFILE' }),
+        ]);
+        // BR-11 is checked here too: a send racing "sharing off" can write after the delete.
+        return toFriend(edge, theirs?.sharing === true ? freshLocation(presence, now) : null);
       }),
   );
   const shares: ShareSummary[] = rows
