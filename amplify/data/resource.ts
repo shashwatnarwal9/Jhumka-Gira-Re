@@ -11,7 +11,7 @@ const ownerField = () =>
  * Records are owner-scoped (BR-5): `allow.owner()` stores `<sub>::<username>` in `owner` and filters
  * every read and write by the caller's token. Path points are not here (Location Tracker, ADR-0003).
  */
-const schema = a.schema({
+export const schema = a.schema({
   TripStatus: a.enum(['ACTIVE', 'ENDED']),
   ItemStatus: a.enum(['WITH_ME', 'MISSING', 'LOST', 'FOUND']),
   ItemCategory: a.enum([...ALLOWED_CATEGORIES]),
@@ -112,6 +112,15 @@ const schema = a.schema({
       samplePoints: a.json().required(),
       radiusM: a.integer(),
     })
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(geo)),
+
+  // FR-2.5 / BR-8: the trip's tracker history and tagging-ledger entry (records and photos are
+  // deleted by the owner's app through the owner-scoped model and storage rules).
+  deleteTripData: a
+    .mutation()
+    .arguments({ tripId: a.id().required() })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(geo)),

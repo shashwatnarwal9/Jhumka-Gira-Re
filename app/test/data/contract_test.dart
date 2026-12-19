@@ -21,6 +21,7 @@ void main() {
     'get_trip_path',
     'find_places_along',
     'tag_fitcheck',
+    'delete_trip_data',
   ]) {
     test('$name: AWSJSON string and object decode identically', () {
       final f = fixture(name);

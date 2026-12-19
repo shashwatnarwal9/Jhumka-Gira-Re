@@ -1,0 +1,46 @@
+// TC-20, offline part (BR-5): the synthesized schema leaves every record to its owner. The two-user
+// check against a deployed AppSync API is listed under "Not executed" in docs/TEST_REPORT.md.
+import { describe, expect, it } from 'vitest';
+import { schema } from './resource';
+
+const lines = schema
+  .transform()
+  .schema.split('\n')
+  .map((l) => l.trim());
+
+describe('TC-20 records are owner-only (BR-5)', () => {
+  it.each(['Trip', 'Item', 'Check', 'LostCase'])(
+    '%s can be read and written only by its owner',
+    (model) => {
+      expect(lines.filter((l) => l.startsWith(`type ${model} `))).toEqual([
+        `type ${model} @model @auth(rules: [{allow: owner, ownerField: "owner"}])`,
+      ]);
+    },
+  );
+
+  it('no record can be handed to another account: `owner` is read and delete only', () => {
+    const owners = lines.filter((l) => l.startsWith('owner:'));
+    expect(owners).toHaveLength(4);
+    for (const field of owners) {
+      expect(field).toBe(
+        'owner: String @auth(rules: [{allow: owner, operations: [read, delete], ownerField: "owner"}])',
+      );
+    }
+  });
+
+  it('every custom operation needs a signed-in user (identity comes from the token)', () => {
+    const operations = lines.filter((l) => l.includes('@function('));
+    expect(operations.map((l) => l.slice(0, l.indexOf('(')))).toEqual(
+      expect.arrayContaining([
+        'pushPositions',
+        'getTripPath',
+        'findPlacesAlong',
+        'tagFitcheck',
+        'deleteTripData',
+      ]),
+    );
+    for (const operation of operations) {
+      expect(operation).toMatch(/@auth\(rules: \[\{allow: private\}\]\)$/);
+    }
+  });
+});

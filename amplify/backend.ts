@@ -24,17 +24,34 @@ const tracker = new CfnTracker(locationStack, 'PathTracker', {
   positionFiltering: 'DistanceBased',
 });
 
+const bucket = backend.storage.resources.bucket;
 backend.geo.addEnvironment('TRACKER_NAME', tracker.trackerName);
 backend.geo.addEnvironment('PLACES_RADIUS_M', '80');
+backend.geo.addEnvironment('PHOTO_BUCKET', bucket.bucketName);
 backend.geo.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: [
       'geo:BatchUpdateDevicePosition',
       'geo:GetDevicePositionHistory',
-      // geo:BatchDeleteDevicePositionHistory is added with deleteTripData (M8): the tracker is
-      // shared, so IAM cannot scope a delete to one user.
+      // deleteTripData (BR-8). The tracker is shared, so IAM cannot scope this to one user: the
+      // Lambda only ever names the DeviceId it derives from the caller's sub.
+      'geo:BatchDeleteDevicePositionHistory',
     ],
     resources: [tracker.attrArn],
+  }),
+);
+// deleteTripData overwrites the trip's tagging-ledger entry (ADR-0010): listed first, then written.
+backend.geo.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['s3:PutObject'],
+    resources: [bucket.arnForObjects('tagging-ledger/*')],
+  }),
+);
+backend.geo.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['s3:ListBucket'],
+    resources: [bucket.bucketArn],
+    conditions: { StringLike: { 's3:prefix': 'tagging-ledger/*' } },
   }),
 );
 
@@ -51,7 +68,6 @@ backend.geo.resources.lambda.addToRolePolicy(
 // Fitcheck tagging (BR-3, BR-10). In ap-south-1 Nova Lite is served only through the APAC
 // cross-region inference profile, which may route to the foundation model in any APAC region.
 const MODEL_PROFILE = 'apac.amazon.nova-lite-v1:0';
-const bucket = backend.storage.resources.bucket;
 const tagger = backend.tagFitcheck.resources.lambda;
 const { region, account } = Stack.of(tagger);
 backend.tagFitcheck.addEnvironment('PHOTO_BUCKET', bucket.bucketName);
