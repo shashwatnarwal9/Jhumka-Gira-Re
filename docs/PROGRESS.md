@@ -162,7 +162,7 @@
   Implemented, 2 Partial; NFR 5 Implemented, 7 Partial.
 - **Tests:** Flutter 284 passed (domain 126, application 80, data 31, presentation 42, architecture 5;
   domain 99.0 %); Vitest 265 passed in 8 files; synth OK; emulator TC-38: run 1 found the map defect,
-  run 2 passed with the past trip row and the deletion on the device.
+  runs 2 and 3 (run 3 on the final code) passed with the past trip row and the deletion on the device.
 - **Not verified:** trip deletion and the two-user check against AWS (sandbox not deployed); a physical
   phone, API 26 and the field test; rendering of the Mermaid diagrams; the chapter-2 links of the report
   outline (found by search, not opened).

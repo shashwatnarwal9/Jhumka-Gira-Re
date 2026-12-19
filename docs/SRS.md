@@ -172,8 +172,9 @@ Status notes (updated per milestone):
 14. FR-6.2: the path comes from this phone's buffer first and from the server when the phone has none
     (DECISIONS #60). With neither, a "No path was recorded in that time window." banner keeps the window
     times (UC-06 2a). Verified on the emulator (TC-38, `docs/screenshots/m5-lost-mode.png`).
-15. NFR-3: on the emulator the window text appeared 390-788 ms after tapping Find it and the places list
-    705-1105 ms after it (TC-38, including up to ~0.4 s of test polling each). The places were the demo
+15. NFR-3: on the emulator the window text appeared 390-809 ms after tapping Find it (seven timed runs)
+    and the places list 705-1171 ms after it (six runs; TC-38, including up to ~0.4 s of test polling
+    each). The places were the demo
     `FakePlaceSearch`; the latency of the real Amazon Location search was not measured.
 16. FR-7.1: A5 queries the window's stops first, then the path every 100 m (at most 10 queries); places
     more than 150 m from every window point are dropped and the distance shown is to the nearest point

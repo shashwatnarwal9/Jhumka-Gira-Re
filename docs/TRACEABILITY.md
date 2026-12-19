@@ -46,7 +46,7 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 |---|---|---|
 | NFR-1 | tracking_controller_test "NFR-1 drawn before any upload"; TC-29 on emulator | Implemented |
 | NFR-2 | Notification posted at leave confirmation (TC-36); naming capped at 8 s (controller test); latency field measurement pending | Partial |
-| NFR-3 | TC-38: window shown 390-788 ms and demo places 705-1105 ms after Find it (emulator; window in four runs, places in three); real Amazon Location latency not measured | Partial |
+| NFR-3 | TC-38: window shown 390-809 ms and demo places 705-1171 ms after Find it (emulator; window in seven runs, places in six); real Amazon Location latency not measured | Partial |
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
 | NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice), TC-19 and TC-40 (delete removes everything; refused for ACTIVE; offline keeps the trip) | Implemented |

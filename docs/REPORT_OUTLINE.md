@@ -191,7 +191,7 @@ the settings screen, and anything on a physical phone.
 | 1 | Met with the fake tagger on the device; Bedrock path tested with mocks | TC-07-09, TC-22, TC-23, TC-29 |
 | 2 | Met on the emulator; offline and duplicate-free upload tested on the host | TC-03-05, TC-29, TC-32 |
 | 3 | Met on the emulator; locked-screen latency not measured | TC-17, TC-24-26, TC-36 |
-| 4 | Met: window in 390-809 ms in every emulator run that timed it (six) | TC-10-13, TC-38 |
+| 4 | Met: window in 390-809 ms in every emulator run that timed it (seven) | TC-10-13, TC-38 |
 | 5 | Met with demo places; real place search not run | TC-14-16, TC-38 |
 | 6 | Implemented; two-user AppSync check not run | TC-06, TC-19, TC-20 offline, TC-40 |
 | 7 | Met | TC-21, coverage 99.0 %, this outline |
