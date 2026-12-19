@@ -1,0 +1,115 @@
+{
+  "operation": "getSocial",
+  "now": "2026-12-19T12:00:00.000Z",
+  "event": {
+    "fieldName": "getSocial",
+    "identity": {
+      "sub": "11111111-aaaa-4bbb-8ccc-000000000001",
+      "username": "user-a"
+    },
+    "arguments": {}
+  },
+  "rows": [
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "PROFILE",
+      "name": "Riya",
+      "code": "K7Q2MX",
+      "sharing": true
+    },
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "FRIEND#22222222-bbbb-4ccc-8ddd-000000000002",
+      "state": "FRIENDS",
+      "name": "Asha",
+      "since": "2026-12-18T09:00:00.000Z"
+    },
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "FRIEND#33333333-cccc-4ddd-8eee-000000000003",
+      "state": "INCOMING",
+      "name": "Kabir",
+      "since": "2026-12-19T09:30:00.000Z"
+    },
+    {
+      "pk": "USER#11111111-aaaa-4bbb-8ccc-000000000001",
+      "sk": "SHARE#5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "shareId": "5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "itemName": "silver jhumka, left ear",
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "createdAt": "2026-12-19T11:55:00.000Z",
+      "other": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "withName": "Asha",
+      "mine": true
+    },
+    {
+      "pk": "USER#22222222-bbbb-4ccc-8ddd-000000000002",
+      "sk": "PROFILE",
+      "name": "Asha",
+      "code": "B3NR8T",
+      "sharing": true
+    },
+    {
+      "pk": "USER#22222222-bbbb-4ccc-8ddd-000000000002",
+      "sk": "PRESENCE",
+      "lat": 28.633,
+      "lng": 77.217,
+      "at": "2026-12-19T11:50:00.000Z",
+      "expiresAt": 1798113000
+    },
+    {
+      "pk": "USER#33333333-cccc-4ddd-8eee-000000000003",
+      "sk": "PROFILE",
+      "name": "Kabir",
+      "code": "H4WZ9P",
+      "sharing": true
+    },
+    {
+      "pk": "USER#33333333-cccc-4ddd-8eee-000000000003",
+      "sk": "PRESENCE",
+      "lat": 28.64,
+      "lng": 77.22,
+      "at": "2026-12-19T11:58:00.000Z",
+      "expiresAt": 1798113480
+    }
+  ],
+  "result": {
+    "profile": {
+      "name": "Riya",
+      "code": "K7Q2MX",
+      "sharing": true
+    },
+    "friends": [
+      {
+        "id": "22222222-bbbb-4ccc-8ddd-000000000002",
+        "name": "Asha",
+        "state": "FRIENDS",
+        "location": {
+          "lat": 28.633,
+          "lng": 77.217,
+          "at": "2026-12-19T11:50:00.000Z"
+        }
+      },
+      {
+        "id": "33333333-cccc-4ddd-8eee-000000000003",
+        "name": "Kabir",
+        "state": "INCOMING",
+        "location": null
+      }
+    ],
+    "shares": [
+      {
+        "id": "5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+        "itemName": "silver jhumka, left ear",
+        "withName": "Asha",
+        "mine": true,
+        "createdAt": "2026-12-19T11:55:00.000Z"
+      }
+    ]
+  },
+  "graphql": {
+    "data": {
+      "getSocial": "{\"profile\":{\"name\":\"Riya\",\"code\":\"K7Q2MX\",\"sharing\":true},\"friends\":[{\"id\":\"22222222-bbbb-4ccc-8ddd-000000000002\",\"name\":\"Asha\",\"state\":\"FRIENDS\",\"location\":{\"lat\":28.633,\"lng\":77.217,\"at\":\"2026-12-19T11:50:00.000Z\"}},{\"id\":\"33333333-cccc-4ddd-8eee-000000000003\",\"name\":\"Kabir\",\"state\":\"INCOMING\",\"location\":null}],\"shares\":[{\"id\":\"5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f\",\"itemName\":\"silver jhumka, left ear\",\"withName\":\"Asha\",\"mine\":true,\"createdAt\":\"2026-12-19T11:55:00.000Z\"}]}"
+    }
+  }
+}

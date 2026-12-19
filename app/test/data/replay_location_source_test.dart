@@ -38,6 +38,20 @@ void main() {
     expect(fixes.first.lat, 28.6315);
   });
 
+  test(
+    'FR-9.3 current() is the trace start, then the last replayed fix',
+    () async {
+      final source = ReplayLocationSource(
+        loadTrace: () async => trace,
+        clock: FakeClock(DateTime.utc(2026)),
+        delay: (_) async {},
+      );
+      expect(await source.current(), (lat: 28.6315, lng: 77.2167));
+      await source.positions().toList();
+      expect(await source.current(), (lat: 28.6317, lng: 77.2169));
+    },
+  );
+
   test('is always granted (no permission needed to replay)', () async {
     final source = ReplayLocationSource(
       loadTrace: () async => trace,

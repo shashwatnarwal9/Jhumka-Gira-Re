@@ -15,8 +15,8 @@
 |---|---|---|---|
 | Domain unit | `flutter test` (pure Dart code) | A1-A6, geo math, state machines; ≥ 90 % line coverage | `app/test/domain/` |
 | Application | `ProviderContainer` + fakes/mocktail | trip lifecycle, buffer flush and backoff, fitcheck confirm flow, departure check flow with a fake notifier | `app/test/application/` |
-| Widget | `flutter_test` | tracking pill and Stop, confirm sheet, Lost Mode list, Call and WhatsApp URIs | `app/test/presentation/` |
-| Lambda unit | Vitest + aws-sdk-client-mock | chunking, pagination, sub-derived DeviceId, AI output validation and retry, places dedupe | `amplify/functions/*/logic.test.ts` |
+| Widget | `flutter_test` | tracking pill and Stop, confirm sheet, Lost Mode list, Call URI, no WhatsApp button, Friends and shared-search screens | `app/test/presentation/` |
+| Lambda unit | Vitest + aws-sdk-client-mock | chunking, pagination, sub-derived DeviceId, AI output validation and retry, places dedupe, friends/presence/shared-search rules over an in-memory table | `amplify/functions/*/logic.test.ts` |
 | Contract | shared `contracts/fixtures` | Dart parsing and TS output agree, incl. AWSJSON-as-string | `app/test/data/contract_test.dart`, `amplify/functions/*/contract.test.ts` |
 | Integration (optional) | `integration_test` on emulator + sandbox | end-to-end replay trip; owner isolation with two users | `app/integration_test/` |
 | Static | analyze, format, tsc, eslint, architecture test | style, types, layering | CI + `npm run check` |
@@ -41,7 +41,7 @@
 | TC-13 | Synthetic trace with stops of 12 and 25 min → two stops detected | A3 | domain | M5 |
 | TC-14 | Scoring ranks the 25-min café above a shop only walked past | FR-8.1 | domain | M7 |
 | TC-15 | Duplicate places from overlapping samples are deduped | FR-7.1 | Lambda + domain | M4, M6 |
-| TC-16 | WhatsApp link strips non-digits and URL-encodes the message; no phone → button hidden | FR-7.2, FR-7.3 | domain + widget | M6 |
+| TC-16 | Call link keeps the digits (and a leading `+`); no phone → no Call button; no WhatsApp button (FR-7.3 withdrawn) | FR-7.2, FR-7.3 | domain + widget | M6, revised M9 |
 | TC-17 | Stay rules: 9-min stay → no check; 12-min stay then leave → exactly one check and one notification; 40 m jitter → no leave; one fix beyond 75 m → no leave, two consecutive → leave | FR-5.1, FR-5.2, BR-9 | domain + application | M4 |
 | TC-18 | Illegal transitions (ENDED → ACTIVE, FOUND → MISSING) throw | §5.6 | domain | M1, M5 |
 | TC-19 | Delete trip removes photos, records and tracker history (mocked); ACTIVE refused; offline or a failed step deletes nothing more and keeps the trip | FR-2.5, BR-8 | Lambda + application + data | M8 |
@@ -71,6 +71,14 @@
 | TC-32 | Upload robustness: leftover points flushed at app start; a whole-call VALIDATION_ERROR batch leaves the queue (kept locally) instead of blocking later uploads | FR-3.4, NFR-5 | application | M2 |
 | TC-39 | A past trip row shows time, length, distance and number of stays ("· 42 min · 1.2 km · 2 stays") | FR-2.4 | widget | M8 |
 | TC-40 | Delete trip asks first; Cancel keeps the trip; Delete removes it with "Trip deleted"; offline the trip stays and the user is told to retry; an ACTIVE trip's sheet has no Delete | FR-2.5, NFR-6 | widget | M8 |
+| TC-41 | Picking a name gives a 6-character friend code (rename keeps it, a taken code is skipped); codes match in any case and spacing; an unknown code (FRIEND_CODE_UNKNOWN), one's own code, a malformed code and adding before picking a name are refused | FR-9.1, FR-9.2 | Lambda + domain + application + widget | M9 |
+| TC-42 | A request is REQUESTED for the sender and INCOMING for the receiver; accepting makes both FRIENDS (the sender cannot accept their own); adding someone who already asked accepts; removing deletes both sides and only the searches between the two | FR-9.2 | Lambda + application + widget | M9 |
+| TC-43 | A position is refused while sharing is off, stored rounded to 3 decimals with a 24 h expiry, shown to accepted friends only, deleted when sharing goes off; the app sends at most one per 5 min, never without permission, never while off | FR-9.3, FR-9.4, BR-11 | Lambda + domain + application + widget | M9 |
+| TC-44 | Friends map and ordering: only accepted friends with a position under 24 h old are pins; the ask list puts friends with a fresh position nearest the likeliest place first, then the rest by name | FR-9.4, FR-9.5 | domain + widget + contract | M9 |
+| TC-45 | A shared search: created only with an accepted friend (NOT_FRIENDS), listed for both, readable only by its two participants (anyone else gets FORBIDDEN, as for a missing one); the snapshot keeps only known fields, at most 300 path points and 5 places; the app's snapshot is the one the Lambda accepts | FR-9.5, BR-12 | Lambda + domain + contract | M9 |
+| TC-46 | Chat: messages oldest first with names; 1 to 500 characters; the last 200; a failed send changes nothing; either participant ends the search (share, messages and both list rows go) | FR-9.6 | Lambda + application + contract | M9 |
+| TC-47 | Friends screen: a name first, then the code; pins; requests accepted; the sharing switch; a malformed or unknown code; offline Retry; Home's Friends button shows the number of waiting requests | FR-9.1-9.4 | widget | M9 |
+| TC-48 | Ask a friend from Lost Mode: the sheet lists friends nearest first; the friend gets the map and the places; chat works and a failed send keeps the text; ending closes it for both; emulator run in local mode from the Friends screen through Lost Mode to the chat and End search | FR-9.5, FR-9.6 | application + widget + integration (device) | M9 |
 
 Test names carry the TC ID (e.g. `test('TC-03 discards a fix with 80 m accuracy', ...)`).
 

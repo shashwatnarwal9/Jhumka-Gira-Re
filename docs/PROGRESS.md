@@ -4,7 +4,8 @@
 
 ## Current state
 
-- **Current milestone:** none; M0-M8 are done and tagged on `main`. `main` was pushed once (2026-12-19);
+- **Current milestone:** none; M0-M9 are done and tagged on `main` (M9: friends on the map, ask a friend,
+  chat; WhatsApp removed). `main` was pushed once (2026-12-19);
   local history was rewritten afterwards, so the next push is a force push (HANDOFF §1).
 - **Next (owner):** `docs/HANDOFF.md`: push (§1), bootstrap and deploy the sandbox (§2), then the
   post-deploy checks (§10), the field test on a phone (§7) and the report checks (§9).
@@ -177,3 +178,24 @@
 - **Tests:** fresh-clone replay of the CI steps: before the fix `npm ci` exit 1 and the Flutter steps
   exit 0; after it `npm ci` and `npm run check` exit 0 (Vitest 265, synth OK).
 - **Not verified:** the GitHub Actions run after the next push.
+
+### M9 Friends, shared searches and chat (2026-12-19)
+- **Built:** WhatsApp button and message removed from Lost Mode places (FR-7.3 withdrawn; Call stays).
+  `social` Lambda (11 custom operations, pure `logic.ts` over a `Db` port, `db.ts` for DynamoDB) over one
+  table with TTL and a 4-action IAM grant. App: social entities and rules (`friends.dart`: rounding,
+  freshness, ordering, the share snapshot, code normalisation), `SocialService` port with the Amplify
+  adapter and the `LocalSocialService` demo world, `LocationSource.current()`, `FriendsController`,
+  `PresenceController`, `ShareController`; Friends screen, "Ask a friend" sheet in Lost Mode, the
+  shared-search screen with map, places and chat, the Friends button with a badge on Home; trip deletion
+  also deletes the trip's searches; sign-out forgets friends. Fix found in the docs pass: positions are
+  shown only while the friend's sharing is on (a send could race the switch).
+- **Requirements:** FR-9.1-9.6 Implemented (footnotes 22-24: not against AWS); BR-11, BR-12 Implemented;
+  FR-7.3 Not implemented (withdrawn). Final count: FR 36 Implemented, 2 Partial, 1 Not implemented
+  (withdrawn); NFR 5 Implemented, 7 Partial.
+- **Tests:** Flutter 340 passed (domain 139, application 102, data 39, presentation 55, architecture 5;
+  domain 97.5 %); Vitest 330 passed in 11 files; synth OK (social IAM: GetItem, Query, PutItem,
+  DeleteItem on the table); emulator friends_test: run 1 failed on an off-screen header in the test,
+  run 2 passed (1 min 18 s, reply after 9 s, search ended).
+- **Not verified:** the social Lambda and table against AWS and two users on two phones (sandbox not
+  deployed, HANDOFF §10); push notifications (not built); the chat and presence over a real network.
+- **Decisions:** DECISIONS #92-104, ADR-0011.

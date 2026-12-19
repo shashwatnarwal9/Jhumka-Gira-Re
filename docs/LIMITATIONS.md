@@ -1,6 +1,6 @@
 # Limitations
 
-Final list (M8). Each item says where it comes from and, where there is one, the way out.
+Final list (M8, friends added in M9). Each item says where it comes from and, where there is one, the way out.
 
 ## Not verified in this build
 - **No deployed backend.** The sandbox could not be deployed (the account has no CDK bootstrap stack;
@@ -48,8 +48,6 @@ Final list (M8). Each item says where it comes from and, where there is one, the
   contact buttons.
 - The A4 percentage is a heuristic share of time-near-place weighted by e^(−d/40 m), labelled
   "estimate". It is not a calibrated probability and was not validated on real losses.
-- WhatsApp links (`wa.me`) carry text only; photos cannot be attached. WhatsApp was not installed on the
-  emulator, so the hand-off is tested by unit and widget tests only.
 
 ## Data and sync
 - Records are offline-first: changes queue on the phone and sync later. A record changed on two phones
@@ -60,6 +58,18 @@ Final list (M8). Each item says where it comes from and, where there is one, the
   #85, #91).
 - A deleted trip's ledger entry stays, without item names, so the daily tagging cap still counts it
   (DECISIONS #81).
+
+## Friends, shared searches and chat (M9)
+- **No push notifications.** A friend sees a new request, search or message only when they open the
+  app; the open chat polls every 5 s (ADR-0011). Upgrade path: AppSync subscriptions or FCM.
+- **Presence is coarse and can be old.** Positions are rounded to about 110 m and sent at most every
+  5 min, only while the app is open or a trip records; a friend may see "Seen 3 h ago". Nothing is
+  shown after 24 h.
+- **Names are copied when a request or search is made**; renaming later does not update them.
+- **No blocking or reporting** of users, and a chat keeps only its last 200 messages.
+- **Two real users were not tried.** The social Lambda is verified with Vitest and an in-memory table;
+  the app ran on the emulator against the local demo world (Asha and Kabir), not two phones on AWS.
+- The WhatsApp button for places was removed (FR-7.3 withdrawn); places are called with Call only.
 
 ## Cost
 - Usage is sized for the free tier or hackathon credits (NFR-11); actual AWS cost was not measured.

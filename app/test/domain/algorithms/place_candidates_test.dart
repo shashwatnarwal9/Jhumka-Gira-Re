@@ -184,26 +184,18 @@ void main() {
       expect(cafe.telUri, Uri.parse('tel:+911123456789'));
     });
 
-    test(
-      'TC-16 WhatsApp keeps only the digits and URL-encodes the message',
-      () {
-        final uri = cafe.whatsAppUri('Lost my jhumka & keys? 4:10 PM, 18 Dec')!;
-        expect(uri.scheme, 'https');
-        expect(uri.host, 'wa.me');
-        expect(uri.path, '/911123456789');
-        expect(
-          uri.toString(),
-          'https://wa.me/911123456789?text=Lost%20my%20jhumka%20%26%20keys%3F'
-          '%204%3A10%20PM%2C%2018%20Dec',
-        );
-        expect(
-          uri.queryParameters['text'],
-          'Lost my jhumka & keys? 4:10 PM, 18 Dec',
-        );
-      },
-    );
+    test('TC-16 a local number without + stays as dialled digits', () {
+      const local = Place(
+        placeId: 'l',
+        title: 'Stall',
+        lat: 28.6,
+        lng: 77.2,
+        phone: '011 2345 6789',
+      );
+      expect(local.telUri, Uri.parse('tel:01123456789'));
+    });
 
-    test('TC-16 no phone (or no digits) means no Call or WhatsApp link', () {
+    test('TC-16 no phone (or no digits) means no Call link', () {
       const noPhone = Place(placeId: 'p', title: 'Stall', lat: 28.6, lng: 77.2);
       const junk = Place(
         placeId: 'q',
@@ -214,7 +206,6 @@ void main() {
       );
       for (final p in [noPhone, junk]) {
         expect(p.telUri, isNull);
-        expect(p.whatsAppUri('hi'), isNull);
       }
     });
   });

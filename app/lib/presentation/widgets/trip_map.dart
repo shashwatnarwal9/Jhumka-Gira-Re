@@ -8,9 +8,10 @@ import 'package:jhumka_gira_re/core/config.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
-/// What a map pin stands for (FR-5.7): the trip start, a stay's check, or a
-/// stop inside a lost window (A3).
-enum PinKind { start, pending, allGood, missing, stop }
+/// What a map pin stands for (FR-5.7): the trip start, a stay's check, a
+/// stop inside a lost window (A3), a friend (FR-9.4) or a place on a shared
+/// search (FR-9.5).
+enum PinKind { start, pending, allGood, missing, stop, friend, place }
 
 typedef MapPin = ({String id, double lat, double lng, PinKind kind});
 
@@ -36,7 +37,9 @@ typedef LostMapBuilder =
       List<MapPin> pins,
     );
 
-/// Builds the Lost Mode map (FR-6.2); overridden in widget tests.
+/// Builds a map fitted to `segment`, or to the pins when there is no path:
+/// Lost Mode (FR-6.2), the friends map (FR-9.4) and a shared search
+/// (FR-9.5). Overridden in widget tests.
 final lostMapBuilderProvider = Provider<LostMapBuilder>(
   (ref) =>
       (path, segment, pins) => TripMap(
@@ -81,6 +84,8 @@ class _TripMapState extends State<TripMap> {
     PinKind.allGood: '#1565C0',
     PinKind.missing: '#C62828',
     PinKind.stop: '#6A1B9A',
+    PinKind.friend: '#00838F',
+    PinKind.place: '#EF6C00',
   };
 
   MapLibreMapController? _controller;
@@ -158,7 +163,8 @@ class _TripMapState extends State<TripMap> {
   }
 
   /// Draws the lost window's segment once per new segment and fits the
-  /// camera to it (to the whole path when the window has no points).
+  /// camera to it (to the whole path when the window has no points, to the
+  /// pins when there is no path either).
   Future<void> _syncHighlight() async {
     final c = _controller;
     final segment = widget.highlight;
@@ -178,7 +184,13 @@ class _TripMapState extends State<TripMap> {
         ),
       );
     }
-    final focus = segment.isEmpty ? widget.path : segment;
+    final focus = <({double lat, double lng})>[
+      for (final p in segment.isEmpty ? widget.path : segment)
+        (lat: p.lat, lng: p.lng),
+    ];
+    if (focus.isEmpty) {
+      focus.addAll([for (final p in widget.pins) (lat: p.lat, lng: p.lng)]);
+    }
     if (focus.isEmpty) return;
     // ~50 m margin, so a one-point focus still gives a sane zoom.
     const pad = 0.0005;

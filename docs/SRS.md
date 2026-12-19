@@ -20,12 +20,15 @@ easy-to-lose items (jewellery, watches, glasses, wallets, keys, bags...) as the 
 records the path. Each time the user stays somewhere for 10 minutes or more and then leaves, it asks
 "Still have everything?" (a departure check). When an item is missing, Lost Mode highlights the part of
 the path between the last check where the item was present and the check where it was missing, and
-lists the places along that segment, ranked by likelihood, with one-tap call and WhatsApp.
+lists the places along that segment, ranked by likelihood, with one-tap call. Friends can see each other
+on a map, and the user can ask a nearby friend to go and look at those places and chat with them about
+it (F9, added on 2026-12-19 at the owner's request).
 
-**In scope (Must):** F1-F7. **Should:** F8. **Out of scope:** more than one fitcheck per trip, tagging
+**In scope (Must):** F1-F7, F9. **Should:** F8. **Out of scope:** more than one fitcheck per trip, tagging
 clothing or footwear, tracking devices with their own finder (AirPods, smartwatches, the phone), iOS, web,
-live trip sharing, a community lost-and-found board, voice search, Hindi UI, payments, admin panel,
-Bluetooth tag hardware.
+live trip sharing (F9 shares a rounded position at most every 5 min and a copy of one lost window, never
+the live trip), push notifications for friend requests and messages, a community lost-and-found board,
+voice search, Hindi UI, payments, admin panel, Bluetooth tag hardware.
 
 ### 1.3 Definitions, acronyms, abbreviations
 
@@ -39,6 +42,8 @@ Bluetooth tag hardware.
 | Evidence | The start fitcheck plus every ANSWERED departure check (BR-6). |
 | Lost window | Time interval in which an item was lost: last present evidence to first missing evidence (A2). |
 | Lost Mode | Screen that shows the lost window, the highlighted path segment and ranked places. |
+| Friend code | Six characters (no 0, O, 1 or I) that another user types to send a friend request (FR-9.1). |
+| Shared search | A copy of one lost window (item, times, path, top places) shared with one friend, with its chat (FR-9.5, FR-9.6). |
 | AWSJSON | AppSync scalar carrying JSON, serialized as a string on the wire. |
 | FR / NFR / BR / UC / TC | Functional requirement / non-functional requirement / business rule / use case / test case. |
 
@@ -57,12 +62,13 @@ roles and permissions, and use cases.
 ### 2.1 Product perspective
 A new, self-contained system: a Flutter Android client (layered: presentation, application, domain,
 data) talking to an AWS Amplify Gen 2 backend (Cognito, AppSync GraphQL with DynamoDB models, Lambda
-custom operations, S3, Amazon Location Tracker and Places, Amazon Bedrock). Map tiles come straight
+custom operations, a DynamoDB table for friends and shared searches, S3, Amazon Location Tracker and
+Places, Amazon Bedrock). Map tiles come straight
 from Amazon Location Maps with a restricted API key.
 
 ### 2.2 Product functions
 F1 Authentication, F2 Trip lifecycle, F3 Live tracking, F4 Start fitcheck and inventory, F5 Departure
-checks, F6 Lost Mode, F7 Places and contact, F8 Loss probability (Should).
+checks, F6 Lost Mode, F7 Places and contact, F8 Loss probability (Should), F9 Friends and shared searches.
 
 ### 2.3 User characteristics
 Everyday smartphone users moving through markets, cafés and events, often in India. No technical skill
@@ -84,9 +90,10 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 ### 3.1 External interface requirements
 - **User interfaces:** Material 3 Android screens: sign-in (Amplify Authenticator), home with trip
   history, permission rationale, fitcheck capture, inventory confirmation (with a collapsed "Skipped"
-  list), trip map with "Tracking on" pill and Stop, departure checklist, Lost Mode, settings.
+  list), trip map with "Tracking on" pill and Stop, departure checklist, Lost Mode with "Ask a friend",
+  friends (name, friend code, sharing switch, map, requests), shared search with chat, settings.
 - **Hardware interfaces:** GPS/fused location, camera, notification shade.
-- **Software interfaces:** AppSync GraphQL (model CRUD and 5 custom operations, `docs/API.md`), S3 via
+- **Software interfaces:** AppSync GraphQL (model CRUD and 16 custom operations, `docs/API.md`), S3 via
   Amplify Storage, Cognito via Amplify Auth, Amazon Location Maps style URL.
 - **Communication interfaces:** HTTPS only; GraphQL over HTTPS with Cognito user-pool JWTs.
 
@@ -132,9 +139,16 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | **F7 Places and contact** | | | | |
 | FR-7.1 | List places along the window segment (A5) with name, address and distance from the path | H | M6 | Implemented¹⁶ |
 | FR-7.2 | Call button (`tel:`) when a phone number is available | H | M6 | Implemented¹⁷ |
-| FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Implemented¹⁷ |
+| FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Not implemented²¹ |
 | **F8 Loss probability (Should)** | | | | |
 | FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Implemented¹⁸ |
+| **F9 Friends and shared searches** | | | | |
+| FR-9.1 | The user picks the name friends see and gets a 6-character friend code (no 0/O/1/I) to give to friends | H | M9 | Implemented²² |
+| FR-9.2 | Entering a friend's code sends a request; the other user accepts or declines; either side can remove the friendship, which also ends their shared searches | H | M9 | Implemented²² |
+| FR-9.3 | Location sharing, off by default. When on, the phone sends its position rounded to 3 decimals (about 110 m) at most every 5 min: when the app opens or resumes, and from trip fixes while a trip records. Turning it off deletes the stored position at once; positions older than 24 h are never shown | H | M9 | Implemented²³ |
+| FR-9.4 | Friends map: accepted friends who share are pins on a map, listed with "Seen N min ago" | H | M9 | Implemented²² |
+| FR-9.5 | Ask a friend: from Lost Mode the user picks a friend (nearest to the most likely place first) and shares a snapshot: item name, window times, the window's path (at most 300 points, no timestamps) and the top 5 places with estimates and phone numbers. The friend sees the map and the places and can call them | H | M9 | Implemented²² |
+| FR-9.6 | Chat: the two participants of a shared search exchange text messages (1 to 500 characters), oldest first, refreshed every 5 s while open. Either participant can end the search, which deletes it and its messages; deleting the trip deletes its searches (FR-2.5) | H | M9 | Implemented²⁴ |
 
 Status notes (updated per milestone):
 1. FR-1.1: Authenticator wiring and Cognito email auth are in place and synthesize; a real sign-in needs
@@ -180,9 +194,8 @@ Status notes (updated per milestone):
     more than 150 m from every window point are dropped and the distance shown is to the nearest point
     (DECISIONS #67, #68). The real search (`findPlacesAlong`, Amazon Location) is tested with mocked
     clients (TC-15, Vitest); the app and the emulator used the demo places.
-17. FR-7.2, FR-7.3: the `tel:` and `wa.me` links are built in the domain (TC-16) and opened in another app
-    (`url_launcher`). On the emulator a real tap on Call opened the Phone app (TC-38). WhatsApp is not
-    installed there, so the `wa.me` link is verified by unit and widget tests only.
+17. FR-7.2: the `tel:` link is built in the domain (TC-16) and opened in the dialer (`url_launcher`). On
+    the emulator a real tap on Call opened the Phone app (TC-38).
 18. FR-8.1: A4 ranks the places and the stops with no place within 60 m ("Unlisted place where you
     stopped"); the top 5 rows show "Estimate: N %" (DECISIONS #75-78). On the emulator the candidates
     were the demo places. A trace that goes silent while the phone is still counts as dwell at its last
@@ -197,6 +210,22 @@ Status notes (updated per milestone):
     AWS clients (TC-19, Vitest), fakes (TC-19, TC-40) and on the emulator in local mode (TC-38, M8 run).
 20. NFR-10: minSdk 26 (Android 8.0) is set; every device run used one Android 15 (API 35) emulator. No
     physical device and no API 26 image were tested.
+21. FR-7.3: built in M6, withdrawn on 2026-12-19 at the owner's request (DECISIONS #92). The WhatsApp
+    button, its `wa.me` link and its message were removed; Call (FR-7.2) stays. TC-16 now checks that
+    no WhatsApp button is shown.
+22. F9 (FR-9.1 to FR-9.6): the `social` Lambda is verified with Vitest over an in-memory table and
+    mocked DynamoDB clients (TC-41 to TC-46), the app with `LocalSocialService` (a demo world: Asha, a
+    sharing friend near the demo route who answers in the chat, and Kabir, a pending request), unit,
+    widget and contract tests, and on the Android 15 emulator in local mode (TC-48, M9 run,
+    `docs/screenshots/m9-*.png`). Two users on two phones against the deployed backend were not tried
+    (global note).
+23. FR-9.3: a position is sent only if the location permission was already granted (the app never asks
+    for it just to share), and every attempt counts toward the 5 min, so a failed send waits too. While
+    the app is closed and no trip records, nothing is sent, so friends see the last position with its
+    age ("Seen 2 h ago") until it expires after 24 h.
+24. FR-9.6: the chat polls every 5 s while the shared-search screen is open; there are no push
+    notifications, so the friend sees a new search or message when they open the app (LIMITATIONS).
+    The Lambda returns the last 200 messages.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an
@@ -212,12 +241,12 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
 | NFR-4 | Battery | Distance filter of 10 m or more, batched uploads (every 15 s or 20 points), stay and leave detection driven by incoming fixes rather than polling; measure battery drain over a 60-minute trip | M2 | Partial⁵ |
 | NFR-5 | Reliability | Points survive offline periods and app kills (sqflite buffer); flushing produces no duplicates | M2 | Partial⁶ |
 | NFR-6 | Privacy | Tracking only while a trip is ACTIVE, always with a visible notification and an in-app tracking indicator; Stop is one tap; Delete removes everything | M2, M8 | Implemented⁷ |
-| NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M8 | Partial⁸ |
-| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M8 | Implemented |
+| NFR-7 | Security | Owner-only data access; Lambdas take identity only from `event.identity.sub`; least-privilege IAM; no secrets in git | M1-M9 | Partial⁸ |
+| NFR-8 | Maintainability | `domain/` is pure Dart (no Flutter or AWS imports) with 90% or more line coverage; zero analyzer warnings; one-way layering (Section 5.2) | M0-M9 | Implemented |
 | NFR-9 | Usability | Start trip with fitcheck, answering a departure check, and "I lost this" each take 3 taps or fewer; "All good" takes 1 tap from the notification | M8 | Implemented¹⁰ |
 | NFR-10 | Portability | Android 8.0 (API 26) and later; tested on one physical device and one emulator | M8 | Partial²⁰ |
 | NFR-11 | Cost | Runs within AWS free tier or hackathon credits; photos compressed before upload | M3 | Partial¹¹ |
-| NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M8 | Implemented |
+| NFR-12 | Traceability | Every FR maps to code and at least one test in `docs/TRACEABILITY.md` | M0-M9 | Implemented |
 
 ### 3.4 Business rules
 
@@ -225,15 +254,25 @@ offline CDK synth; the app with fakes, unit/widget tests and an Android 15 emula
   *(Revised: on Android 13+ the notice is only visible when the user allows notifications; the app asks
   for it before tracking and, if refused, still tracks with the in-app pill, the status-bar location icon
   and the system Task Manager entry, and tells the user the notice is hidden. See DECISIONS #29-30.)*
+  *(M9: with "Share my location with friends" on, the app also reads one position when it is opened or
+  brought to the foreground and sends it rounded to friends (FR-9.3, BR-11). It is not added to any path
+  and nothing runs in the background outside a trip. See DECISIONS #97.)*
 - **BR-2** A user has at most one ACTIVE trip.
 - **BR-3** Each trip has exactly one fitcheck session, at the start: one fitcheck photo plus up to 5 item photos. The confirmed result is the trip's inventory, and every later check refers to these same items. This is the only AI call per trip.
 - **BR-4** AI output is only a suggestion. Nothing is saved until the user confirms it.
 - **BR-5** A user can read and write only their own trips, photos, positions, checks and lost cases.
+  F9 adds two narrow exceptions, BR-11 and BR-12.
 - **BR-6** Evidence for an item = the start fitcheck plus every **answered** departure check. Lost window = from the last evidence point where the item was confirmed present to the first later one where it was marked missing. If there is no later missing mark, the window ends at trip end (or now, if still ACTIVE). PENDING checks are not evidence.
-- **BR-7** The app never contacts a place automatically. Calls and messages need a user tap.
-- **BR-8** Deleting a trip deletes its records, its S3 photo and its tracker position history.
+- **BR-7** The app never contacts a place automatically. Calls need a user tap. *(The WhatsApp message
+  was withdrawn in M9, FR-7.3.)*
+- **BR-8** Deleting a trip deletes its records, its S3 photo and its tracker position history, and (M9)
+  the searches shared from it with their messages.
 - **BR-9** A departure check is raised only for a stay of 10 min or more, at most once per stay, and only after the leave is confirmed (A6).
 - **BR-10** Only small, losable items are tracked. **Allowed categories:** EARRINGS, RING, NECKLACE, BANGLE_BRACELET, NOSE_PIN, WATCH (non-smart), EYEWEAR, HAIR_ACCESSORY, WALLET_PURSE, KEYS, BAG, CAP_HAT, SCARF_DUPATTA, UMBRELLA, BOTTLE, POWER_BANK, ID_CARD, OTHER_SMALL_ITEM. **Excluded:** CLOTHING (t-shirts, shirts, tops, kurtas, pants, jeans, skirts, dresses, jackets, sweaters), FOOTWEAR, PHONE, SELF_TRACKED_DEVICE (AirPods and other earbuds, smartwatches, anything with a finder tag). The rule is enforced twice: in the AI prompt and by a server-side filter in the Lambda. The user can still add any item by hand.
+- **BR-11** A user's position reaches only their accepted friends (not pending requests), only while
+  their sharing is on, only rounded to 3 decimals, and never once it is older than 24 h.
+- **BR-12** A shared search can be created only between accepted friends, and only its two participants
+  can read it, write in its chat or end it.
 
 ### 3.5 Roles and permission matrix
 
@@ -248,6 +287,10 @@ Roles: **Visitor** (signed out), **Owner** (signed-in user, on their own data), 
 | Tag fitcheck (AI), once per trip | - | C own | - |
 | Answer departure check | - | U own | - |
 | Create or resolve lost case, read places | - | C R U own | - |
+| Name, friend code, sharing switch | - | C R U own | R the name, once a request exists |
+| Friend requests and friendships | - | C R D own | C a request to them (by code); D by removing it (both sides go) |
+| Position shared with friends | - | C U D own | R only as an accepted friend while sharing is on (BR-11) |
+| Shared search and its chat | - | C R D own, with an accepted friend | R, write messages and end: only the friend it was shared with (BR-12) |
 
 Document how each cell is enforced: AppSync owner rules, identity-scoped S3 paths, and the tracker DeviceId derived from `sub`.
 
@@ -262,6 +305,7 @@ Document how each cell is enforced: AppSync owner rules, identity-scoped S3 path
 | Tag fitcheck (once per trip) | Custom mutation allowed for authenticated users only; the Lambda records a per-`sub` ledger object and returns FITCHECK_ALREADY_TAKEN on a second call. |
 | Answer check, lost case, places | Owner rule on Check and LostCase; `findPlacesAlong` is authenticated-only and returns public place data. |
 | Delete trip | Records and photos through the owner rules above (the app deletes them with the owner's token); `deleteTripData` is authenticated-only and deletes only the history of the DeviceId it derives from `sub` and the caller's own `tagging-ledger/<sub>/` entry. |
+| Friends, positions, shared searches, chat | One `social` Lambda behind authenticated-only custom operations, identity only from `event.identity.sub`. A friend's position is returned only on a FRIENDS edge and only while they share (BR-11). A shared search is returned only to its owner or its friend; anyone else gets FORBIDDEN, the same answer as for a search that does not exist (BR-12); creating one needs a FRIENDS edge (NOT_FRIENDS). Friend codes are unique through a conditional put. The Lambda's IAM role has GetItem, Query, PutItem and DeleteItem on this one table only. |
 
 ### 3.6 Use cases
 
@@ -274,10 +318,14 @@ Document how each cell is enforced: AppSync owner rules, identity-scoped S3 path
 | UC-05 | Answer departure check | User | Check PENDING | Check ANSWERED with present and missing items |
 | UC-06 | Mark item lost | User | Item in the trip inventory | LostCase, window highlighted |
 | UC-07 | Review ranked places | User | LostCase open | Ranked list |
-| UC-08 | Contact place | User | Place has a phone number | Dialer or WhatsApp opened |
+| UC-08 | Contact place | User | Place has a phone number | Dialer opened |
 | UC-09 | Resolve lost case | User | LostCase open | FOUND or NOT_FOUND |
 | UC-10 | End trip | User | Trip ACTIVE | ENDED, buffer flushed |
 | UC-11 | Delete trip | User | Trip ENDED | All data removed |
+| UC-12 | Add a friend | User | Signed in, name picked | Request sent; FRIENDS once the other user accepts |
+| UC-13 | Share location with friends | User | Name picked, location permission granted | Rounded position visible to accepted friends for up to 24 h |
+| UC-14 | Ask a friend to look | User | Lost Mode open; an accepted friend | Shared search with the window, its path and the top places |
+| UC-15 | Chat about a shared search | Owner or the friend | Shared search exists | Messages shown to both, oldest first |
 
 #### UC-04 Raise departure check (detailed)
 - **Primary actor:** Stay detector (system). **Supporting:** Places service, notification system.
@@ -330,4 +378,7 @@ Trip, Check, Item and LostCase records (`docs/ARCHITECTURE.md` ER diagram) in Dy
 AppSync, owner-scoped. Path points live in the Amazon Location Tracker (30-day history retention), not
 DynamoDB. Photos live in S3 under the identity-scoped prefix. A local sqflite database holds the
 position buffer, a cache of the user's trip records and the notification-answer inbox; it is cleared on
-sign-out (FR-1.2).
+sign-out (FR-1.2). Friends, shared positions, shared searches and their messages (F9) live in one
+DynamoDB table that only the `social` Lambda reads and writes (rows in `docs/ARCHITECTURE.md`); a shared
+position expires after 24 h (DynamoDB TTL); a shared search lasts until a participant ends it, the
+friendship is removed or the trip is deleted.

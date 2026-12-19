@@ -7,6 +7,7 @@ import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
 import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
 import 'package:jhumka_gira_re/domain/ports/settings_store.dart';
+import 'package:jhumka_gira_re/domain/ports/social_service.dart';
 import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 import 'package:jhumka_gira_re/domain/ports/trip_repository.dart';
 import 'package:riverpod/misc.dart' show FutureProviderFamily;
@@ -70,4 +71,8 @@ final placeSearchProvider = Provider<PlaceSearch>(
 
 final settingsStoreProvider = Provider<SettingsStore>(
   (ref) => _unbound('settingsStoreProvider'),
+);
+
+final socialServiceProvider = Provider<SocialService>(
+  (ref) => _unbound('socialServiceProvider'),
 );

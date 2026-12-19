@@ -30,14 +30,26 @@ describe('TC-20 records are owner-only (BR-5)', () => {
 
   it('every custom operation needs a signed-in user (identity comes from the token)', () => {
     const operations = lines.filter((l) => l.includes('@function('));
-    expect(operations.map((l) => l.slice(0, l.indexOf('(')))).toEqual(
-      expect.arrayContaining([
+    expect(operations.map((l) => l.slice(0, l.search(/[(:]/))).sort()).toEqual(
+      [
         'pushPositions',
         'getTripPath',
         'findPlacesAlong',
         'tagFitcheck',
         'deleteTripData',
-      ]),
+        // F9 (TC-41 to TC-46): friendship and share participation are checked in the Lambda.
+        'getSocial',
+        'setProfile',
+        'addFriend',
+        'acceptFriend',
+        'removeFriend',
+        'setPresence',
+        'shareLost',
+        'getShare',
+        'sendMessage',
+        'endShare',
+        'deleteTripShares',
+      ].sort(),
     );
     for (const operation of operations) {
       expect(operation).toMatch(/@auth\(rules: \[\{allow: private\}\]\)$/);

@@ -25,6 +25,9 @@ npm run sandbox      # = npx ampx sandbox --once --outputs-format dart --outputs
 ```
 
 This writes `app/lib/amplify_outputs.dart`; the app then uses the real backend instead of the fakes.
+Since M9 the deploy also creates the `social` Lambda and its DynamoDB table (friends, shared searches,
+chat; on demand, so it costs nothing while idle). With the real backend the demo friends (Asha, Kabir)
+are gone: two accounts on two phones add each other by friend code (§10).
 
 ## 3. First real tagging call (after the sandbox deploy)
 
@@ -93,3 +96,10 @@ These are the "Not executed" rows of `docs/TEST_REPORT.md` that only need the de
   --start-time-inclusive <trip start> --end-time-exclusive <now>` returns no positions.
 - **Real services:** the first tagging call (§3), the place search and its latency (NFR-3), and sign-in
   with session persistence (FR-1.1, FR-1.2).
+- **Friends with two users (F9):** A and B each pick a name on the Friends screen; A types B's code,
+  B accepts. With B's sharing on, A sees B's pin within a minute of B opening the app; with it off, A
+  sees "Not sharing their location". A marks an item lost and asks B; B opens the app, sees the search
+  under "Searches" with the map and places, and they exchange messages (each appears within about 5 s
+  while the screen is open). A third account C must never see the search: `getShare(shareId:
+  "<id>")` as C returns FORBIDDEN. End the search, then check that its `SHARE#<id>` rows are gone from
+  the social table.

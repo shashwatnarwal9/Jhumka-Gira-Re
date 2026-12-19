@@ -347,26 +347,15 @@ void main() {
       );
     });
 
-    testWidgets('TC-16 Call and WhatsApp only with a phone; they open tel: '
-        'and wa.me with the item, place, date and window', (tester) async {
+    testWidgets('TC-16 Call only with a phone and it opens tel:; there is no '
+        'WhatsApp button (FR-7.3 withdrawn)', (tester) async {
       places = FakePlaceSearch([stall, cafe]);
       await pumpLostMode(tester);
       expect(find.byTooltip('Call'), findsOneWidget);
-      expect(find.byTooltip('WhatsApp'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsNothing);
 
       await tester.tap(find.byTooltip('Call'));
-      expect(opened.last, Uri.parse('tel:+911123456789'));
-
-      await tester.tap(find.byTooltip('WhatsApp'));
-      final wa = opened.last;
-      expect(wa.host, 'wa.me');
-      expect(wa.path, '/911123456789');
-      final day = DateFormat('d MMM').format(t0.toLocal());
-      expect(
-        wa.queryParameters['text'],
-        'Hello! I may have lost my silver jhumka at Cafe X on $day after '
-        '${hm(0)}. Has anyone found it? Thank you.',
-      );
+      expect(opened, [Uri.parse('tel:+911123456789')]);
     });
 
     testWidgets('UC-06 6a PLACES_UNAVAILABLE keeps the map and offers Retry', (

@@ -1,10 +1,12 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Names, Stack } from 'aws-cdk-lib';
+import { Names, RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnTracker } from 'aws-cdk-lib/aws-location';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { geo } from './functions/geo/resource';
+import { social } from './functions/social/resource';
 import { tagFitcheck } from './functions/tag-fitcheck/resource';
 import { storage } from './storage/resource';
 
@@ -14,6 +16,7 @@ const backend = defineBackend({
   storage,
   geo,
   tagFitcheck,
+  social,
 });
 
 // Path points (ADR-0003). DistanceBased: updates within 30 m of the last stored one are dropped.
@@ -112,4 +115,24 @@ tagger.addToRolePolicy(
     resources: ['arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0'],
     conditions: { StringLike: { 'bedrock:InferenceProfileArn': modelProfileArn } },
   }),
+);
+
+// Friends, positions, shared searches and chat (F9, ADR-0011): one table, keys built in
+// functions/social/logic.ts. DynamoDB's TTL removes positions a day after they stop updating.
+const socialTable = new Table(backend.createStack('social'), 'SocialTable', {
+  partitionKey: { name: 'pk', type: AttributeType.STRING },
+  sortKey: { name: 'sk', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: 'expiresAt',
+  // Deleted with the backend, like the Amplify data tables and the tracker (no orphaned user data).
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+backend.social.addEnvironment('SOCIAL_TABLE', socialTable.tableName);
+// Only what db.ts sends; TransactWriteItems is authorised per Put and Delete inside it.
+socialTable.grant(
+  backend.social.resources.lambda,
+  'dynamodb:GetItem',
+  'dynamodb:Query',
+  'dynamodb:PutItem',
+  'dynamodb:DeleteItem',
 );

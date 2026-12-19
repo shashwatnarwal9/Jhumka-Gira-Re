@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 
@@ -46,6 +47,22 @@ class GeolocatorLocationSource implements LocationSource {
           accuracy: p.accuracy,
         ),
       );
+
+  /// Network accuracy is enough: the position is rounded to about 110 m.
+  @override
+  Future<GeoPoint?> current() async {
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      return (lat: p.latitude, lng: p.longitude);
+    } on Exception {
+      return null; // denied, location off or timed out
+    }
+  }
 
   @override
   Future<void> openSettings() => Geolocator.openAppSettings();

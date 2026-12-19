@@ -1,0 +1,115 @@
+{
+  "operation": "getShare",
+  "event": {
+    "fieldName": "getShare",
+    "identity": {
+      "sub": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "username": "user-b"
+    },
+    "arguments": {
+      "shareId": "5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f"
+    }
+  },
+  "rows": [
+    {
+      "pk": "SHARE#5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "sk": "SHARE",
+      "owner": "11111111-aaaa-4bbb-8ccc-000000000001",
+      "ownerName": "Riya",
+      "friend": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "friendName": "Asha",
+      "tripId": "0b6e2b9e-7f1c-4c1a-9d6f-2f1d3c4b5a60",
+      "createdAt": "2026-12-19T11:55:00.000Z",
+      "snapshot": "{\"itemName\":\"silver jhumka, left ear\",\"windowStart\":\"2026-12-19T07:10:00.000Z\",\"windowEnd\":\"2026-12-19T07:40:00.000Z\",\"path\":[{\"lat\":28.6315,\"lng\":77.2146},{\"lat\":28.6329,\"lng\":77.2158},{\"lat\":28.6334,\"lng\":77.2166}],\"places\":[{\"placeId\":\"demo-shop-y\",\"title\":\"Shop Y\",\"address\":\"Block A, Connaught Place, New Delhi\",\"lat\":28.63342,\"lng\":77.21664,\"phone\":\"+91 11 2345 6789\",\"distanceM\":12,\"nearbyS\":1500,\"estimate\":0.62},{\"placeId\":\"stop:28.63150,77.21460\",\"title\":\"Unlisted stop\",\"address\":\"\",\"lat\":28.6315,\"lng\":77.2146,\"phone\":null,\"distanceM\":0,\"nearbyS\":600,\"estimate\":0.38}]}"
+    },
+    {
+      "pk": "SHARE#5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "sk": "MSG#2026-12-19T11:56:00.000Z#m-1",
+      "id": "m-1",
+      "from": "11111111-aaaa-4bbb-8ccc-000000000001",
+      "text": "Could you look in Shop Y? Near the counter.",
+      "at": "2026-12-19T11:56:00.000Z"
+    },
+    {
+      "pk": "SHARE#5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "sk": "MSG#2026-12-19T11:57:30.000Z#m-2",
+      "id": "m-2",
+      "from": "22222222-bbbb-4ccc-8ddd-000000000002",
+      "text": "On my way, 5 min.",
+      "at": "2026-12-19T11:57:30.000Z"
+    }
+  ],
+  "result": {
+    "share": {
+      "id": "5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f",
+      "mine": false,
+      "ownerName": "Riya",
+      "friendName": "Asha",
+      "createdAt": "2026-12-19T11:55:00.000Z",
+      "snapshot": {
+        "itemName": "silver jhumka, left ear",
+        "windowStart": "2026-12-19T07:10:00.000Z",
+        "windowEnd": "2026-12-19T07:40:00.000Z",
+        "path": [
+          {
+            "lat": 28.6315,
+            "lng": 77.2146
+          },
+          {
+            "lat": 28.6329,
+            "lng": 77.2158
+          },
+          {
+            "lat": 28.6334,
+            "lng": 77.2166
+          }
+        ],
+        "places": [
+          {
+            "placeId": "demo-shop-y",
+            "title": "Shop Y",
+            "address": "Block A, Connaught Place, New Delhi",
+            "lat": 28.63342,
+            "lng": 77.21664,
+            "phone": "+91 11 2345 6789",
+            "distanceM": 12,
+            "nearbyS": 1500,
+            "estimate": 0.62
+          },
+          {
+            "placeId": "stop:28.63150,77.21460",
+            "title": "Unlisted stop",
+            "address": "",
+            "lat": 28.6315,
+            "lng": 77.2146,
+            "phone": null,
+            "distanceM": 0,
+            "nearbyS": 600,
+            "estimate": 0.38
+          }
+        ]
+      },
+      "messages": [
+        {
+          "id": "m-1",
+          "mine": false,
+          "name": "Riya",
+          "text": "Could you look in Shop Y? Near the counter.",
+          "at": "2026-12-19T11:56:00.000Z"
+        },
+        {
+          "id": "m-2",
+          "mine": true,
+          "name": "Asha",
+          "text": "On my way, 5 min.",
+          "at": "2026-12-19T11:57:30.000Z"
+        }
+      ]
+    }
+  },
+  "graphql": {
+    "data": {
+      "getShare": "{\"share\":{\"id\":\"5b0c6a1e-3d2f-4e8a-9b7c-1a2b3c4d5e6f\",\"mine\":false,\"ownerName\":\"Riya\",\"friendName\":\"Asha\",\"createdAt\":\"2026-12-19T11:55:00.000Z\",\"snapshot\":{\"itemName\":\"silver jhumka, left ear\",\"windowStart\":\"2026-12-19T07:10:00.000Z\",\"windowEnd\":\"2026-12-19T07:40:00.000Z\",\"path\":[{\"lat\":28.6315,\"lng\":77.2146},{\"lat\":28.6329,\"lng\":77.2158},{\"lat\":28.6334,\"lng\":77.2166}],\"places\":[{\"placeId\":\"demo-shop-y\",\"title\":\"Shop Y\",\"address\":\"Block A, Connaught Place, New Delhi\",\"lat\":28.63342,\"lng\":77.21664,\"phone\":\"+91 11 2345 6789\",\"distanceM\":12,\"nearbyS\":1500,\"estimate\":0.62},{\"placeId\":\"stop:28.63150,77.21460\",\"title\":\"Unlisted stop\",\"address\":\"\",\"lat\":28.6315,\"lng\":77.2146,\"phone\":null,\"distanceM\":0,\"nearbyS\":600,\"estimate\":0.38}]},\"messages\":[{\"id\":\"m-1\",\"mine\":false,\"name\":\"Riya\",\"text\":\"Could you look in Shop Y? Near the counter.\",\"at\":\"2026-12-19T11:56:00.000Z\"},{\"id\":\"m-2\",\"mine\":true,\"name\":\"Asha\",\"text\":\"On my way, 5 min.\",\"at\":\"2026-12-19T11:57:30.000Z\"}]}}"
+    }
+  }
+}

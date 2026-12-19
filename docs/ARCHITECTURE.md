@@ -6,7 +6,8 @@ Decisions are in `docs/adr/` and `docs/DECISIONS.md`.
 ## 1. Overall architecture (three tiers)
 
 Flutter app → AppSync GraphQL (Cognito user-pool auth) → DynamoDB models plus Lambda custom operations
-→ Bedrock, Amazon Location (Tracker, Places), S3. Map tiles load straight from Amazon Location Maps
+→ Bedrock, Amazon Location (Tracker, Places), S3, and (M9) a DynamoDB table for friends and shared
+searches. Map tiles load straight from Amazon Location Maps
 with a restricted API key.
 
 ```mermaid
@@ -19,6 +20,7 @@ flowchart LR
   Tag --> S3
   AppSync --> Geo[Lambda geo] --> Tracker[Location Tracker]
   Geo --> Places[Location Places]
+  AppSync --> Social[Lambda social] --> SocialTable[(DynamoDB social table)]
 ```
 
 ## 2. Flutter layering (one-way dependencies)
@@ -42,7 +44,7 @@ flowchart LR
 
 Ports defined in `domain/ports/`: `TripRepository` (records), `PathStore` (push/read path),
 `PositionBuffer`, `LocationSource`, `PlaceSearch`, `TaggingService`, `PhotoStore`, `Notifier`,
-`AuthGateway`. `bootstrap.dart` chooses Amplify adapters when `amplify_outputs.dart` is configured,
+`AuthGateway`, `SocialService` (M9). `bootstrap.dart` chooses Amplify adapters when `amplify_outputs.dart` is configured,
 otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource` vs
 `ReplayLocationSource` from `LOCATION_SOURCE`.
 
@@ -50,8 +52,8 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
 
 - `amplify/auth/resource.ts`: Cognito, email + password.
 - `amplify/data/resource.ts`: models Trip, Item, Check, LostCase with `allow.owner()`; custom operations
-  `tagFitcheck`, `pushPositions`, `getTripPath`, `findPlacesAlong`, `deleteTripData` returning `a.json()`,
-  authenticated users only.
+  `tagFitcheck`, `pushPositions`, `getTripPath`, `findPlacesAlong`, `deleteTripData` and (M9) the 11
+  social operations (`docs/API.md`) returning `a.json()`, authenticated users only.
 - `amplify/storage/resource.ts`: `fitchecks/{entity_id}/*` read/write/delete for the owning identity only.
 - `amplify/functions/tag-fitcheck`, `amplify/functions/geo`: `handler.ts` (thin: parse, validate, map
   errors) + `logic.ts` (pure, AWS clients injected, Vitest + aws-sdk-client-mock).
@@ -69,12 +71,30 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
   `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, `PLACES_RADIUS_M`; geo → `geo-places:SearchNearby` on `provider/default`. Granting S3 here (not
   via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency between the data and
   function stacks.
+- `amplify/functions/social` (M9): friends, presence, shared searches and chat over one DynamoDB table
+  created in `backend.ts` (`pk`/`sk` strings, on demand, TTL attribute `expiresAt`, removed with the
+  sandbox). `logic.ts` is pure over a small `Db` port (get, query by prefix, transactional write,
+  put-if-absent); `db.ts` maps it to the DynamoDB document client (paginated queries, writes in
+  TransactWriteItems of 100). IAM: `dynamodb:GetItem`, `Query`, `PutItem` and `DeleteItem` on this table
+  only (verified in the synthesized template). Environment: `SOCIAL_TABLE`.
 - Errors are returned as data `{ error: { code, message } }`; no stack traces leave a Lambda.
 
 ## 4. Data model
 
 See `diagrams/er.mmd`. Records: **Trip**, **Item**, **Check**, **LostCase** (fields in `docs/SRS.md`
 §3.7 and `docs/API.md`). Path points live in the Tracker, keyed by `DeviceId = <sub>_<tripId>`.
+
+Social table (M9, one table, ADR-0011):
+
+| pk | sk | Holds |
+|---|---|---|
+| `USER#<sub>` | `PROFILE` | name, code, sharing |
+| `CODE#<code>` | `CODE` | sub (written with `attribute_not_exists`, so codes are unique) |
+| `USER#<a>` | `FRIEND#<b>` | state REQUESTED / INCOMING / FRIENDS, the other's name, since |
+| `USER#<sub>` | `PRESENCE` | lat, lng (3 decimals), at, expiresAt (24 h, TTL) |
+| `SHARE#<id>` | `SHARE` | owner, friend, both names, tripId, itemName, snapshot, createdAt |
+| `USER#<sub>` | `SHARE#<id>` | list row for each participant (itemName, other, withName, mine, tripId) |
+| `SHARE#<id>` | `MSG#<at>#<id>` | sender, name, text, at |
 
 ## 5. State machines (enforced in `domain/entities`)
 
@@ -123,13 +143,20 @@ action runs in a background isolate and only writes to a sqflite inbox; the main
 - Tracking only while a trip is ACTIVE, with the foreground-service notification and an in-app
   "Tracking on" pill; Stop is one tap (NFR-6, BR-1).
 - The map API key is restricted to map actions; no secrets in git.
+- Friends (M9, BR-11, BR-12): location sharing is off by default; when on, the app sends one position
+  rounded to 3 decimals at most every 5 min (on open or resume, and from trip fixes), never asks for the
+  location permission just for this, and switching it off deletes the stored position. The social Lambda
+  shows a position only to accepted friends and only for 24 h, and a shared search only to its two
+  participants; it logs the operation, duration and error name only. A shared search is a copy of one
+  lost window (at most 300 path points without timestamps and 5 places); friends never get access to
+  the trip itself.
 
 ## 9. Diagram index
 
 | File | Diagram |
 |---|---|
 | `architecture.mmd` | Overall architecture |
-| `use-case.mmd` | Use cases UC-01..UC-11 |
+| `use-case.mmd` | Use cases UC-01..UC-15 |
 | `er.mmd` | ER / data model |
 | `class.mmd` | Class diagram (domain + application) |
 | `state-trip.mmd`, `state-item.mmd`, `state-check.mmd` | State machines |
@@ -137,5 +164,6 @@ action runs in a background isolate and only writes to a sqflite inbox; the main
 | `seq-fitcheck-tagging.mmd` | Sequence: start fitcheck tagging with category filter |
 | `seq-departure-check.mmd` | Sequence: departure check incl. "All good" |
 | `seq-lost-mode.mmd` | Sequence: Lost Mode |
+| `seq-ask-friend.mmd` | Sequence: ask a friend and chat (M9) |
 | `activity-stay-leave.mmd` | Activity: stay and leave detection (A6) |
 | `deployment.mmd` | Deployment: Amplify sandbox and Android device |

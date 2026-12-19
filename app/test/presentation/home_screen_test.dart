@@ -206,6 +206,21 @@ void main() {
     expect(find.text('Count as left once 75 m away'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('TC-47 the Friends button shows how many requests wait', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final badge = tester.widget<Badge>(
+      find.descendant(
+        of: find.byTooltip('Friends'),
+        matching: find.byType(Badge),
+      ),
+    );
+    expect(badge.isLabelVisible, isTrue);
+    expect((badge.label! as Text).data, '1');
+  });
 }
 
 /// Holds the server deletion until [gate] completes.

@@ -16,6 +16,7 @@ import 'package:jhumka_gira_re/data/amplify_path_store.dart';
 import 'package:jhumka_gira_re/data/amplify_photo_store.dart';
 import 'package:jhumka_gira_re/data/amplify_place_search.dart';
 import 'package:jhumka_gira_re/data/amplify_records.dart';
+import 'package:jhumka_gira_re/data/amplify_social_service.dart';
 import 'package:jhumka_gira_re/data/amplify_tagging_service.dart';
 import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/geolocator_location_source.dart';
@@ -81,6 +82,9 @@ Future<void> bootstrap({List<Override> overrides = const []}) async {
         ),
         positionBufferProvider.overrideWithValue(
           SqflitePositionBuffer(local.db),
+        ),
+        socialServiceProvider.overrideWithValue(
+          useAmplify ? const AmplifySocialService() : LocalSocialService(),
         ),
         pathStoreProvider.overrideWithValue(
           useAmplify ? const AmplifyPathStore() : const LocalOnlyPathStore(),

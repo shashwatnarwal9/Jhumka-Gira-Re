@@ -1,15 +1,20 @@
 import 'dart:io';
 
+import 'package:jhumka_gira_re/core/clock.dart';
+import 'package:jhumka_gira_re/core/errors.dart';
 import 'package:jhumka_gira_re/core/result.dart';
+import 'package:jhumka_gira_re/domain/algorithms/friends.dart';
 import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
+import 'package:jhumka_gira_re/domain/entities/social.dart';
 import 'package:jhumka_gira_re/domain/ports/auth_gateway.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
 import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
 import 'package:jhumka_gira_re/domain/ports/place_search.dart';
+import 'package:jhumka_gira_re/domain/ports/social_service.dart';
 import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 
 /// Fake backend adapters used when no Amplify backend is configured
@@ -217,5 +222,207 @@ class FakePlaceSearch implements PlaceSearch {
       }
     }
     return Ok([...found.values]);
+  }
+}
+
+/// Local mode's friends (F9 without a backend), in memory until the app
+/// closes: Asha, an accepted friend sharing a position next to Shop Y, a
+/// request from Kabir, and Asha answering the first message of a search
+/// shared with her. No one else has a friend code here.
+class LocalSocialService implements SocialService {
+  LocalSocialService({Clock clock = const SystemClock()})
+    : _clock = clock,
+      _friends = [
+        Friend(
+          id: 'demo-asha',
+          name: 'Asha',
+          state: FriendState.friends,
+          location: FriendLocation(
+            lat: 28.634,
+            lng: 77.217,
+            at: clock.now().subtract(const Duration(minutes: 4)),
+          ),
+        ),
+        const Friend(
+          id: 'demo-kabir',
+          name: 'Kabir',
+          state: FriendState.incoming,
+        ),
+      ];
+
+  static const _myCode = 'K7Q2MX';
+  final Clock _clock;
+  final List<Friend> _friends;
+  final _shares =
+      <String, ({LostShare share, String friendId, String tripId})>{};
+  SocialProfile? _profile;
+  var _ids = 0;
+
+  @override
+  Future<Result<SocialOverview>> overview() async => Ok(
+    SocialOverview(
+      profile: _profile,
+      friends: [..._friends],
+      shares: [
+        for (final (:share, friendId: _, tripId: _) in _shares.values)
+          ShareSummary(
+            id: share.id,
+            itemName: share.snapshot.itemName,
+            withName: share.friendName,
+            mine: true,
+            createdAt: share.createdAt,
+          ),
+      ],
+    ),
+  );
+
+  @override
+  Future<Result<SocialProfile>> setProfile({
+    String? name,
+    bool? sharing,
+  }) async {
+    final n = name?.trim() ?? _profile?.name ?? '';
+    if (n.isEmpty || n.length > 40) {
+      return Err.of(ErrorCode.validationError, 'Pick a name of 1 to 40.');
+    }
+    return Ok(
+      _profile = SocialProfile(
+        name: n,
+        code: _myCode,
+        sharing: sharing ?? _profile?.sharing ?? false,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<Friend>> addFriend(String code) async {
+    final normal = normaliseFriendCode(code);
+    if (_profile == null || normal == null || normal == _myCode) {
+      return Err.of(ErrorCode.validationError, 'Not a code you can add.');
+    }
+    return Err.of(ErrorCode.friendCodeUnknown);
+  }
+
+  @override
+  Future<Result<Friend>> acceptFriend(String friendId) async {
+    final i = _friends.indexWhere(
+      (f) => f.id == friendId && f.state == FriendState.incoming,
+    );
+    if (i < 0) return Err.of(ErrorCode.validationError, 'No such request.');
+    final f = _friends[i];
+    return Ok(
+      _friends[i] = Friend(id: f.id, name: f.name, state: FriendState.friends),
+    );
+  }
+
+  @override
+  Future<Result<void>> removeFriend(String friendId) async {
+    _friends.removeWhere((f) => f.id == friendId);
+    _shares.removeWhere((_, s) => s.friendId == friendId);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> setPresence(GeoPoint position) async =>
+      _profile?.sharing ?? false
+      ? const Ok(null)
+      : Err.of(ErrorCode.forbidden, 'Location sharing is off.');
+
+  @override
+  Future<Result<String>> shareLost({
+    required String friendId,
+    required String tripId,
+    required ShareSnapshot snapshot,
+  }) async {
+    final me = _profile;
+    final friend = _friends
+        .where((f) => f.id == friendId && f.state == FriendState.friends)
+        .firstOrNull;
+    if (me == null) return Err.of(ErrorCode.validationError, 'No name yet.');
+    if (friend == null) return Err.of(ErrorCode.notFriends);
+    final id = 'demo-share-${++_ids}';
+    _shares[id] = (
+      share: LostShare(
+        id: id,
+        mine: true,
+        ownerName: me.name,
+        friendName: friend.name,
+        createdAt: _clock.now(),
+        snapshot: snapshot,
+      ),
+      friendId: friendId,
+      tripId: tripId,
+    );
+    return Ok(id);
+  }
+
+  /// Messages "sent" in the future (Asha's reply) appear once their time
+  /// comes, like the next poll of a real chat.
+  @override
+  Future<Result<LostShare>> share(String shareId) async {
+    final share = _shares[shareId]?.share;
+    if (share == null) return Err.of(ErrorCode.forbidden);
+    final now = _clock.now();
+    return Ok(
+      share.copyWith(
+        messages: [
+          for (final m in share.messages)
+            if (!m.at.isAfter(now)) m,
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<Result<ChatMessage>> sendMessage(String shareId, String text) async {
+    final entry = _shares[shareId];
+    if (entry == null) return Err.of(ErrorCode.forbidden);
+    final body = text.trim();
+    if (body.isEmpty || body.length > 500) {
+      return Err.of(ErrorCode.validationError, 'A message is 1 to 500.');
+    }
+    final share = entry.share;
+    final now = _clock.now();
+    final message = ChatMessage(
+      id: 'demo-m${++_ids}',
+      mine: true,
+      name: share.ownerName,
+      text: body,
+      at: now,
+    );
+    final place = share.snapshot.places.firstOrNull?.place.title;
+    _shares[shareId] = (
+      share: share.copyWith(
+        messages: [
+          ...share.messages,
+          message,
+          if (!share.messages.any((m) => m.mine))
+            ChatMessage(
+              id: 'demo-m${++_ids}',
+              mine: false,
+              name: share.friendName,
+              text: place == null
+                  ? "I'm nearby, I'll take a look."
+                  : "I'm nearby, I'll check $place.",
+              at: now.add(const Duration(seconds: 8)),
+            ),
+        ],
+      ),
+      friendId: entry.friendId,
+      tripId: entry.tripId,
+    );
+    return Ok(message);
+  }
+
+  @override
+  Future<Result<void>> endShare(String shareId) async {
+    _shares.remove(shareId);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> deleteTripShares(String tripId) async {
+    _shares.removeWhere((_, s) => s.tripId == tripId);
+    return const Ok(null);
   }
 }

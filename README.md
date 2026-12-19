@@ -6,7 +6,8 @@ Take one fitcheck photo when you head out. AI picks out the small things you cou
 rings, watches, glasses, keys, wallet, bag). The app records your path; whenever you leave a place you
 stayed at for 10+ minutes it asks "Still have everything?". If something goes missing, Lost Mode shows the
 stretch of path between the last check where you still had it and the one where you didn't, ranks the
-places along it, and lets you call or WhatsApp them in one tap.
+places along it, and lets you call them in one tap. Friends see each other on a map (only if they
+choose to share), and you can ask a nearby friend to go and look at those places and chat about it.
 
 Built for AWS WinterHacks: Flutter (Android) + AWS Amplify Gen 2 (Cognito, AppSync/DynamoDB, S3, Lambda,
 Amazon Location Tracker/Places/Maps, Amazon Bedrock Nova Lite).
@@ -56,5 +57,5 @@ npm test                 # vitest only
 npm run sandbox          # deploy your personal sandbox; writes app/lib/amplify_outputs.dart
 ```
 
-Status: milestones M0-M8 are done (`docs/PROGRESS.md`); what was tested and what was not is in
+Status: milestones M0-M9 are done (`docs/PROGRESS.md`); what was tested and what was not is in
 `docs/TEST_REPORT.md`; the 2-minute demo is `docs/DEMO_SCRIPT.md`.
