@@ -286,10 +286,10 @@ Format: **decision** - options considered - reason.
     in a long silence therefore makes its end a strong candidate (in the controller fixture it outranks
     a café 20 m off the path). That is A4 as specified ("long dwell dominates"), not a bug.
 79. **Device tests wait for what they tap.** TC-38 run 1 of M7 read the pending check from the controller
-    state and tapped "Answer" before the trip screen had been pumped with the banner. Every tap in the
-    device tests now follows a `pumpUntilFound` of its own target.
+    state and tapped "Answer" before the trip screen had been pumped with the banner. A tap on a widget
+    that appears after a state change now waits for that widget (`pumpUntilFound`).
 80. **Self-review for M7** (no workflow tool in this session). Traced: Σ score = 0 (no division, no
     estimate shown), duplicate stops at one spot (one candidate, #76), a stop exactly 60 m from a place
     (it counts as that place's, the rule is "within 60 m"), an M6 snapshot reopened after M7 (no
-    estimates, #77), and the
-    WhatsApp text for an unlisted stop (no phone, so no button). No new defects.
+    estimates, #77), and the WhatsApp text for an unlisted stop (no phone, so no button). No new
+    defects.
