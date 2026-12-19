@@ -1,8 +1,9 @@
-// M5-M7 exit check on a device: a replayed trip; the Cafe X check is answered
+// M5-M8 exit check on a device: a replayed trip; the Cafe X check is answered
 // "All good" in the app, the Shop Y check with the jhumka missing; Lost Mode
 // opens with the window between the two departures on the real map and the
 // (demo) places along it, ranked by A4; a watcher presses a real Call button
-// (adb tap).
+// (adb tap). Then the trip ends, its history row is read and it is deleted
+// (sqflite records and points, the photo files).
 //
 //   adb uninstall com.jhumkagirare.jhumka_gira_re   # fresh trip database
 //   flutter test integration_test/lost_mode_test.dart -d <device> \
@@ -11,6 +12,8 @@
 //
 // Grant POST_NOTIFICATIONS on install (adb shell pm grant) so the permission
 // dialog does not cover the app.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,5 +143,37 @@ void main() {
     await tester.tap(find.text('Found it'));
     await pumpUntilFound(tester, find.textContaining('Marked found'));
     expect((await repo.lostCases(tripId)).single.outcome, LostOutcome.found);
+
+    // M8 (FR-2.4, FR-2.5): end the trip, read its row, delete it.
+    final trip = (await repo.trips()).single;
+    Navigator.of(
+      tester.element(find.byType(LostModeScreen)),
+    ).popUntil((route) => route.isFirst);
+    await openTripScreen(tester);
+    await tester.tap(find.text('Stop'));
+    final row = find.textContaining(RegExp(r' min · [\d.]+ k?m · \d+ stays?$'));
+    await pumpUntilFound(tester, row);
+    debugPrint('PAST_TRIP ${(row.evaluate().single.widget as Text).data}');
+    await pumpFor(tester, const Duration(seconds: 6));
+    await tester.tap(find.byIcon(Icons.history));
+    await pumpUntilFound(tester, find.text('Delete trip'));
+    await tester.ensureVisible(find.text('Delete trip'));
+    await tester.tap(find.text('Delete trip'));
+    await pumpUntilFound(tester, find.text('Delete this trip?'));
+    debugPrint('DELETE_DIALOG');
+    await pumpFor(tester, const Duration(seconds: 6));
+    await tester.tap(find.text('Delete'));
+    await pumpUntilFound(tester, find.text('Trip deleted'));
+    expect(await repo.trips(), isEmpty);
+    expect(await repo.items(tripId), isEmpty);
+    expect(await repo.checks(tripId), isEmpty);
+    expect(await repo.lostCases(tripId), isEmpty);
+    expect(await container.read(positionBufferProvider).path(tripId), isEmpty);
+    final photos = [?trip.fitcheckPhotoKey, ...trip.itemPhotoKeys];
+    expect(photos, isNotEmpty);
+    for (final key in photos) {
+      expect(File(key.replaceFirst('local:', '')).existsSync(), isFalse);
+    }
+    debugPrint('TRIP_DELETED ${photos.length} photos');
   });
 }
