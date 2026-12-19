@@ -12,6 +12,7 @@ import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/screens/lost_mode_screen.dart';
+import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_items_sheet.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
@@ -131,6 +132,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Last confirmed'), findsNothing);
+    expect(find.byType(ItemThumbnail), findsOneWidget, reason: 'FR-4.6');
     final map = maps.last;
     expect(map.segment, isNotEmpty);
     expect(map.segment.length, lessThan(map.path.length));
