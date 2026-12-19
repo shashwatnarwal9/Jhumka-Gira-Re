@@ -119,6 +119,7 @@ lostPlacesProvider = FutureProvider.autoDispose
       final candidates = candidatesAlong(
         places,
         lost.windowPoints,
+        stops: lost.stops,
         end: lost.window.end,
       );
       final repo = ref.read(tripRepositoryProvider);

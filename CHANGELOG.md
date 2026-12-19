@@ -2,6 +2,15 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M7 Loss probability
+- App: A4 loss score in `candidatesAlong` (score = Σ dt · e^(−d/40 m), dt capped at 30 min, estimate =
+  score / Σ score), replacing the interim order; stops with no place within 60 m listed as "Unlisted
+  place where you stopped"; Lost Mode shows "Estimate: N %" on the top 5 rows; the estimate joins the
+  LostCase snapshot (older snapshots show none).
+- Tests: TC-14 and a hand-checked worked example (85.15 % / 14.85 %), unlisted stops, estimates summing
+  to 1, zero-time windows, old snapshots; TC-38 on the emulator now checks estimates and prints the
+  ranked candidates.
+
 ## M6 Places and contact
 - App: A5 place sampling (stops first, path every 100 m, 10-query budget); place candidates with distance
   from the path and time spent nearby (the interim FR-8.1 order), deduped; `tel:` and `wa.me` links on

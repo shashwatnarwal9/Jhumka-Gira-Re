@@ -140,6 +140,24 @@ Observations:
 - The finder output at the end of run 2's log is the test binding's debug print for the dropped device
   tap, not a failure.
 
+### M7 (2026-12-19)
+
+| Command (in) | Result |
+|---|---|
+| `flutter analyze` (app) | No issues found |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean (118 files) |
+| `flutter test --coverage --reporter json` (app) | 272 passed, 0 failed, counted per file: domain 126 (place_candidates 15, the other domain files as in M6), application 76 (lost_mode_controller 16), data 27, presentation 38 (lost_mode_screen 17), architecture 5 |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 99.0 % (693/700) |
+| `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 245 passed in 6 files (backend unchanged in M7), synth OK |
+| `flutter test integration_test/lost_mode_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with the watcher (run 1) | failed after 1 min 50 s: `tap(find.text('Answer'))` found no widget. The test saw the pending check in the controller state and tapped before the trip screen had been pumped with the banner. The test now waits for the banner itself |
+| same, run 2 | 1 passed (4 min 35 s), no manual steps: `LOST_MODE_WINDOW_MS 788`, `PLACES_MS 1105`; A4 order Shop Y 53.5 % (2.5 m, 99 s nearby), Shoe Mart 29.1 % (9.5 m, 102 s), Bangle Stand 9.8 %, Book Stall 4.8 %, Chai Corner 2.2 %, Cafe X 0.7 % (62 m); "Estimate: N %" on the top rows (`docs/screenshots/m7-lost-mode-estimates.png`); the real tap on Shop Y's Call opened the Phone app, the watcher pressed Back three times and the app came back (lifecycle paused → resumed); Found it resolved the case |
+
+Observations:
+- A4 now lists Shop Y (2.5 m from the path) above Shoe Mart (9.5 m) although Shoe Mart had 3 s more
+  nearby: the distance decay e^(−d/40 m) separates them, as intended.
+- The window and places timings (788 ms, 1105 ms) are higher than in M6 (403 ms, 705 ms) on the same
+  emulator; both stay inside NFR-3 (1 s, 8 s). Single runs; no load control.
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -179,9 +197,10 @@ Observations:
 | TC-12 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test | PENDING check inside the window | FR-5.5, BR-6 | not evidence; offered; answering narrows the window | start stays at the trip start, the check is in `pendingInside`; answered from Lost Mode with the LOST item present, the start moves to 30 min and the hint disappears; item stays LOST | Pass |
 | TC-13 | stop_detector_test | Stops of 12 and 25 min; walking only; 2-min pause; one jitter fix in a stop; stop in progress | A3 | two stops; none; none; one; counted to the given end | 2 stops within 30 m of 300 m / 700 m lasting 12-13 / 25-26 min; none; none; one stop of 14-15 min; `departedAt` = end | Pass |
 | TC-18 (LostCase) | lost_case_test, lost_mode_controller_test, lost_mode_screen_test | Resolve a case twice; FOUND vs NOT_FOUND | FR-6.3, §5.6 | second resolve refused | second resolve throws / returns Err(ILLEGAL_STATE_TRANSITION); FOUND → item FOUND; NOT_FOUND → item stays LOST, reopening shows the closed case and opens no second one | Pass |
-| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode; (M6) places and a real Call tap | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; places listed; Call opens the dialer; resolve FOUND | see the M5 and M6 runs above (M5: run 1 failed, runs 2 and 3 passed; M6: run 1 failed on a finder, runs 2 and 3 passed, the Call tap reached the app in run 3) | Pass |
+| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode; (M6) places and a real Call tap | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; places listed; Call opens the dialer; resolve FOUND | see the M5, M6 and M7 runs above (M5: run 1 failed, runs 2 and 3 passed; M6: run 1 failed on a finder, runs 2 and 3 passed, the Call tap reached the app in run 3; M7: run 1 failed on a tap race in the test, run 2 passed with A4 estimates and no manual steps) | Pass |
 | TC-15 | place_candidates_test (M6), geo/places.test.ts (M4) | The same place returned for two overlapping samples | FR-7.1 | listed once | app: `cafe` returned twice → one candidate of two; Lambda: three overlapping searches (a b / b c / a c d) → a, b, c, d once each (M4) | Pass |
 | TC-16 | place_candidates_test, lost_mode_screen_test | Phone `+91 (11) 2345-6789`, a message with `&`, `?`, `:` and `,`; no phone; a phone without digits | FR-7.2, FR-7.3 | `tel:` with the digits; `wa.me/<digits>` with the text URL-encoded; no buttons without a phone | `tel:+911123456789`; `https://wa.me/911123456789?text=Lost%20my%20jhumka%20%26%20keys%3F%204%3A10%20PM%2C%2018%20Dec`; no links for none / `n/a`; the widget shows Call and WhatsApp only on the row with a phone and opens those URIs with the item, place, date and window | Pass |
+| TC-14 | place_candidates_test | A café 30 m off the path where the user stayed 25 min vs a shop 5 m off the path walked past; the worked example (25 min at a café, then 1 min at a shop 80 m away) | FR-8.1 | café first; 85.15 % / 14.85 % by hand | café first with an estimate above 0.8 although the shop is nearer; worked example within 0.05 points of the hand calculation; estimates sum to 1; zero-time window gives 0 | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed

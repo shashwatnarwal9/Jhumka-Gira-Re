@@ -324,6 +324,12 @@ void main() {
 
     late _CountingPlaces places;
 
+    // The trace also ends with 22 silent minutes at 600 m, a stop with no
+    // place near it, which A4 lists as 'stop'.
+    List<String> ids(List<PlaceCandidate> cs) => [
+      for (final c in cs) c.place.isUnlistedStop ? 'stop' : c.place.placeId,
+    ];
+
     setUp(() async {
       places = _CountingPlaces([
         place('walked past', 100, 30),
@@ -360,17 +366,31 @@ void main() {
       return c;
     }
 
-    test('places along the window are listed by time nearby and saved as '
+    test('places along the window are listed in A4 order and saved as '
         "the case's snapshot", () async {
       final c = container();
       final candidates = await c.read(lostPlacesProvider(args).future);
-      expect(candidates.map((x) => x.place.placeId), ['cafe', 'walked past']);
-      expect(candidates.first.nearby.inMinutes, greaterThanOrEqualTo(30));
+      expect(ids(candidates), ['stop', 'cafe', 'walked past']);
+      expect(candidates[1].nearby.inMinutes, greaterThanOrEqualTo(30));
       expect(places.calls, 1);
       expect(places.lastSamples, isNotEmpty);
       expect(places.lastSamples.length, lessThanOrEqualTo(10));
       final snapshot = (await repo.lostCases('t1')).single.candidates;
-      expect(snapshot.map((j) => j['placeId']), ['cafe', 'walked past']);
+      expect(snapshot.map((j) => j['placeId']), [
+        for (final x in candidates) x.place.placeId,
+      ]);
+    });
+
+    test('A4: stops with no listed place near them are candidates, the '
+        'longest first', () async {
+      places = _CountingPlaces([place('walked past', 100, 30)]);
+      final c = container();
+      final candidates = await c.read(lostPlacesProvider(args).future);
+      expect(ids(candidates), ['stop', 'stop', 'walked past']);
+      // The 30-min stay at 300 m, then the 22 silent minutes at 600 m.
+      expect(candidates.first.place.lng, lessThan(candidates[1].place.lng));
+      expect(candidates.first.place.telUri, isNull);
+      expect(candidates.first.estimate, greaterThan(0.5));
     });
 
     test('UC-06 6a PLACES_UNAVAILABLE is shown, not retried on its own; '
@@ -391,7 +411,7 @@ void main() {
       expect(places.calls, 1, reason: 'no automatic retry');
       c.invalidate(lostPlacesProvider(args));
       final candidates = await c.read(lostPlacesProvider(args).future);
-      expect(candidates, hasLength(2));
+      expect(candidates, hasLength(3));
       expect(places.calls, 2);
     });
 
@@ -405,7 +425,7 @@ void main() {
       expect(places.calls, 1);
       final saved = (await repo.lostCases('t1')).single;
       expect(saved.outcome, LostOutcome.found);
-      expect(saved.candidates, hasLength(2));
+      expect(saved.candidates, hasLength(3));
     });
 
     test('a resolved case shows its snapshot without searching', () async {
@@ -418,7 +438,7 @@ void main() {
         ..invalidate(lostModeControllerProvider(args))
         ..invalidate(lostPlacesProvider(args));
       final candidates = await c.read(lostPlacesProvider(args).future);
-      expect(candidates.map((x) => x.place.placeId), ['cafe', 'walked past']);
+      expect(ids(candidates), ['stop', 'cafe', 'walked past']);
       expect(places.calls, 1);
     });
 
@@ -442,9 +462,9 @@ void main() {
         expect(narrowed.window.start, min(30));
         final candidates = await c.read(lostPlacesProvider(args).future);
         expect(places.calls, 2);
-        // The stay at 300 m ended at 34 min, so after 30 min only its end
-        // remains in the window.
-        expect(candidates.first.place.placeId, 'cafe');
+        // After 30 min only the walk away from the 300 m stay and the end
+        // at 600 m remain: 'walked past' is now 212 m away and dropped.
+        expect(ids(candidates), ['stop', 'cafe']);
       },
     );
   });

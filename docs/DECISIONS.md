@@ -268,3 +268,28 @@ Format: **decision** - options considered - reason.
     snapshot save (that snapshot is lost and the closed case later shows "No places found"; accepted,
     the two saves are milliseconds apart), and numbers without a leading `+` (no country code is
     guessed, #71). No new defects.
+
+## M7 (2026-12-19)
+
+75. **A4 lives in `candidatesAlong`** (`place_candidates.dart`), which already dedupes the places and drops
+    the far ones, instead of a separate `loss_scorer.dart`: one pass over the window computes the
+    distance, the time nearby and the score. ADR-0005 amended.
+76. **Unlisted stops**: a stop (A3) with no place within 60 m of its centre becomes a candidate with id
+    `stop:<arrival time>`, the title "Unlisted place where you stopped", no address and no phone (so no
+    Call or WhatsApp). An earlier unlisted stop counts as a place, so two stops at the same spot give
+    one candidate.
+77. **Estimates on screen**: every candidate stays listed (FR-7.1); the top 5 show "Estimate: N %"
+    (whole percent, "<1 %" when it rounds to 0). A zero estimate is not shown: snapshots saved before
+    A4 have none, and a window with no time in it has nothing to divide.
+78. **Silence is dwell**: with the 10 m distance filter a phone that is still sends no fixes, so the
+    last point before a silence carries that time (capped at 30 min) in A4 as in A3. A trace that ends
+    in a long silence therefore makes its end a strong candidate (in the controller fixture it outranks
+    a café 20 m off the path). That is A4 as specified ("long dwell dominates"), not a bug.
+79. **Device tests wait for what they tap.** TC-38 run 1 of M7 read the pending check from the controller
+    state and tapped "Answer" before the trip screen had been pumped with the banner. Every tap in the
+    device tests now follows a `pumpUntilFound` of its own target.
+80. **Self-review for M7** (no workflow tool in this session). Traced: Σ score = 0 (no division, no
+    estimate shown), duplicate stops at one spot (one candidate, #76), a stop exactly 60 m from a place
+    (it counts as that place's, the rule is "within 60 m"), an M6 snapshot reopened after M7 (no
+    estimates, #77), and the
+    WhatsApp text for an unlisted stop (no phone, so no button). No new defects.

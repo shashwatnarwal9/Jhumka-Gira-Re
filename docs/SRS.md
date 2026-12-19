@@ -134,7 +134,7 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 | FR-7.2 | Call button (`tel:`) when a phone number is available | H | M6 | Implemented¹⁷ |
 | FR-7.3 | WhatsApp button opens `wa.me/<digits>` with a prefilled message (item, time window, date). Text only: wa.me cannot attach images | M | M6 | Implemented¹⁷ |
 | **F8 Loss probability (Should)** | | | | |
-| FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Partial¹⁸ |
+| FR-8.1 | Rank candidate places and unmatched stops with A4; show a percentage labelled "estimate". Until this is built, sort candidates by time spent nearby | M | M7 | Implemented¹⁸ |
 
 Status notes (updated per milestone):
 1. FR-1.1: Authenticator wiring and Cognito email auth are in place and synthesize; a real sign-in needs
@@ -166,8 +166,8 @@ Status notes (updated per milestone):
 14. FR-6.2: the path comes from this phone's buffer first and from the server when the phone has none
     (DECISIONS #60). With neither, a "No path was recorded in that time window." banner keeps the window
     times (UC-06 2a). Verified on the emulator (TC-38, `docs/screenshots/m5-lost-mode.png`).
-15. NFR-3: on the emulator the window text appeared 390-409 ms after tapping Find it and the places list
-    705-753 ms after it (TC-38, including up to ~0.4 s of test polling each). The places were the demo
+15. NFR-3: on the emulator the window text appeared 390-788 ms after tapping Find it and the places list
+    705-1105 ms after it (TC-38, including up to ~0.4 s of test polling each). The places were the demo
     `FakePlaceSearch`; the latency of the real Amazon Location search was not measured.
 16. FR-7.1: A5 queries the window's stops first, then the path every 100 m (at most 10 queries); places
     more than 150 m from every window point are dropped and the distance shown is to the nearest point
@@ -176,8 +176,10 @@ Status notes (updated per milestone):
 17. FR-7.2, FR-7.3: the `tel:` and `wa.me` links are built in the domain (TC-16) and opened in another app
     (`url_launcher`). On the emulator a real tap on Call opened the Phone app (TC-38). WhatsApp is not
     installed there, so the `wa.me` link is verified by unit and widget tests only.
-18. FR-8.1: until A4 lands (M7), places are ordered by time spent within 80 m of the path, then by
-    distance (DECISIONS #68); no percentage is shown yet.
+18. FR-8.1: A4 ranks the places and the stops with no place within 60 m ("Unlisted place where you
+    stopped"); the top 5 rows show "Estimate: N %" (DECISIONS #75-78). On the emulator the candidates
+    were the demo places. A trace that goes silent while the phone is still counts as dwell at its last
+    point (up to 30 min), so an unlisted stop can outrank a named place.
 
 **Global note:** no requirement has been exercised against deployed AWS services (the sandbox could not
 be deployed, see `docs/HANDOFF.md` §2). Backend logic is verified with Vitest + mocked AWS clients and an

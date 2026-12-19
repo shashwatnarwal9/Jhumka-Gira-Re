@@ -1,4 +1,4 @@
-%% Lost Mode (UC-06 to UC-09, FR-6.x, FR-7.x; A4 ranking (FR-8.1) replaces the interim order in M7)
+%% Lost Mode (UC-06 to UC-09, FR-6.x, FR-7.x, FR-8.1)
 sequenceDiagram
   actor U as User
   participant UI as LostModeScreen
@@ -40,9 +40,9 @@ sequenceDiagram
     LP->>S: findPlacesAlong(samples, 80 m)
     alt places ok
       S-->>LP: places
-      LP->>LP: candidates: dedupe, drop > 150 m, order by time nearby
+      LP->>LP: A4: places + unlisted stops, drop > 150 m,<br/>score = Σ dt·e^(−d/40 m), estimate = score / Σ
       LP->>R: save LostCase candidate snapshot
-      LP-->>UI: list with Call (tel:) and WhatsApp (wa.me)
+      LP-->>UI: ranked list, top 5 with "Estimate: N %",<br/>Call (tel:) and WhatsApp (wa.me)
     else PLACES_UNAVAILABLE / offline
       LP-->>UI: error + Retry (map stays)
     end

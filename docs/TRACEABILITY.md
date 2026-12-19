@@ -38,7 +38,7 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-7.1 | M6 | domain/algorithms/place_sampler.dart (A5), domain/algorithms/place_candidates.dart, application/lost_mode_controller.dart (`lostPlacesProvider`), amplify/functions/geo/places.ts | place_sampler_test, place_candidates_test, TC-15 (Vitest + app), lost_mode_controller_test (places group), lost_mode_screen_test (F7 group), TC-38 (demo places, `docs/screenshots/m6-lost-mode-places.png`) | Implemented |
 | FR-7.2 | M6 | domain/entities/place_candidate.dart (`telUri`), presentation/screens/lost_mode_screen.dart, presentation/widgets/open_url.dart | TC-16 (domain + widget), TC-38 (a real tap on Call opened the Phone app with the number, `docs/screenshots/m6-call-dialer.png`) | Implemented |
 | FR-7.3 | M6 | domain/entities/place_candidate.dart (`whatsAppUri`), presentation/screens/lost_mode_screen.dart (`whatsAppMessage`) | TC-16 (domain + widget) | Implemented |
-| FR-8.1 | M6 (interim order), M7 | domain/algorithms/place_candidates.dart (time nearby); loss_scorer.dart in M7 | place_candidates_test (order); TC-14 in M7 | Partial |
+| FR-8.1 | M7 (interim order in M6) | domain/algorithms/place_candidates.dart (A4 in `candidatesAlong`, unlisted stops), application/lost_mode_controller.dart (window stops to A4), presentation/screens/lost_mode_screen.dart ("Estimate: N %" on the top 5) | place_candidates_test (A4 group: worked example, TC-14, unlisted stops, sum to 1, zero time, old snapshot), lost_mode_controller_test (A4 stops), lost_mode_screen_test (FR-8.1 rows, old snapshot, percent), TC-38 | Implemented |
 
 ## Non-functional requirements and rules
 
@@ -46,7 +46,7 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 |---|---|---|
 | NFR-1 | tracking_controller_test "NFR-1 drawn before any upload"; TC-29 on emulator | Implemented |
 | NFR-2 | Notification posted at leave confirmation (TC-36); naming capped at 8 s (controller test); latency field measurement pending | Partial |
-| NFR-3 | TC-38: window shown 390-409 ms and demo places 705-753 ms after Find it (emulator); real Amazon Location latency not measured | Partial |
+| NFR-3 | TC-38: window shown 390-788 ms and demo places 705-1105 ms after Find it (emulator; window in four runs, places in three); real Amazon Location latency not measured | Partial |
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
 | NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |
