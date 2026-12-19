@@ -199,6 +199,9 @@ Format: **decision** - options considered - reason.
 58. **Settings ranges**: dwell 1-60 min (slider 1-30), leave distance 50-300 m (slider 50-200); corrupt
     stored values fall back to the defaults; changes apply from the next trip; defaults come from
     `DWELL_MINUTES` / `LEAVE_DISTANCE_M`.
+
+## M5 (2026-12-19)
+
 59. **A3 is stay-point detection** (Li et al. 2008), not the running-centroid clustering first drafted in
     the M5 plan. The centroid version failed TC-13: its centre drifted 30 m along the walk, and a 2-min
     pause plus the walk through a 100 m-wide cluster passed as a 3-min stop. Now a cluster is the run of
@@ -230,3 +233,38 @@ Format: **decision** - options considered - reason.
     item missing (a second Lost Mode screen; the first one recomputes on return), "All good" quick
     answers (they never include LOST items), and `ref` use after async gaps. No new defects; the A3 rework
     (#59) came from the red tests.
+
+## M6 (2026-12-19)
+
+67. **A5 budget**: stop centres first, then the window polyline every 100 m (start, every step, the end if
+    more than 50 m past the last sample), thinned evenly to the 10 queries; a sample within 40 m of an
+    earlier one is dropped. ponytail: 10 searches of 80 m leave gaps on windows longer than ~1.6 km.
+68. **Interim FR-8.1 order** until A4 (M7): time spent within 80 m of the place (each window point's time
+    to the next, capped at 30 min, the last one up to the window end), then distance from the path.
+    Places more than 150 m from every window point are dropped (A4's rule, applied already).
+69. **Places live in their own provider**, keyed on the window through `selectAsync`. The window shows
+    at once and places follow (NFR-3: 1 s vs 8 s). Resolving the case does not search again; a new window
+    (answered pending check) does. Neither places nor Lost Mode use Riverpod 3's automatic retry (ten
+    tries by default): a places try is up to 10 billed searches and Lost Mode's refusals are final. Retry
+    is the user's button (UC-06 6a).
+70. **Candidate snapshot**: saved into the open LostCase after each successful search. A resolved case
+    shows its snapshot without searching. Resolving re-reads the case first, so the snapshot is never
+    overwritten by the copy Lost Mode loaded before the search finished.
+71. **Contact links**: `tel:` keeps a leading `+` only when the number had one. `wa.me` takes the digits
+    only and the text encoded with `Uri.encodeComponent` (spaces as `%20`, not form-style `+`). Numbers are
+    assumed international (Places returns them that way). ponytail: no default country code for local
+    numbers.
+72. **Opening links** goes through `openUrlProvider` (`launchUrl`, external application). No `<queries>`
+    manifest entry is needed because `canLaunchUrl` is never called; a `false` result shows "No app on
+    this phone can open that."
+73. **Device taps in integration tests**: Flutter's live test binding drops device pointer events by
+    default, so TC-38 turns `shouldPropagateDevicePointerEvents` on only around the Call step and off
+    again before the test ends (the binding checks that). The tap is `adb shell input tap` at the
+    button's physical pixels, a real input event through the hit test. The test asserts the app went
+    `paused` and came back `resumed`, i.e. another app covered it.
+74. **Self-review for M6** (no workflow tool in this session). Traced: a search finishing after the case
+    was resolved (the snapshot goes into the resolved case, the outcome is kept), a new window during a
+    search (the provider runs again for it), a resolve whose read and save straddle the search's
+    snapshot save (that snapshot is lost and the closed case later shows "No places found"; accepted,
+    the two saves are milliseconds apart), and numbers without a leading `+` (no country code is
+    guessed, #71). No new defects.

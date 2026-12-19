@@ -40,7 +40,7 @@
 | TC-12 | PENDING checks are ignored; answering one recomputes the window | FR-5.5, BR-6 | domain + application | M5 |
 | TC-13 | Synthetic trace with stops of 12 and 25 min → two stops detected | A3 | domain | M5 |
 | TC-14 | Scoring ranks the 25-min café above a shop only walked past | FR-8.1 | domain | M7 |
-| TC-15 | Duplicate places from overlapping samples are deduped | FR-7.1 | Lambda | M6 |
+| TC-15 | Duplicate places from overlapping samples are deduped | FR-7.1 | Lambda + domain | M4, M6 |
 | TC-16 | WhatsApp link strips non-digits and URL-encodes the message; no phone → button hidden | FR-7.2, FR-7.3 | domain + widget | M6 |
 | TC-17 | Stay rules: 9-min stay → no check; 12-min stay then leave → exactly one check and one notification; 40 m jitter → no leave; one fix beyond 75 m → no leave, two consecutive → leave | FR-5.1, FR-5.2, BR-9 | domain + application | M4 |
 | TC-18 | Illegal transitions (ENDED → ACTIVE, FOUND → MISSING) throw | §5.6 | domain | M1, M5 |
@@ -66,7 +66,7 @@
 | TC-34 | An item shows its source photo as a thumbnail; a manual item shows a placeholder | FR-4.6 | widget | M3 |
 | TC-36 | Emulator: replayed demo trip with DWELL_MINUTES=1 raises a named PENDING departure check and posts the notification; "All good" answers it via the notification action | FR-5.1-5.3 | integration (device) | M4 |
 | TC-37 | A6 on the shipped demo trace (replay speeds 1 and 10) names the stays Cafe X and Shop Y | FR-5.1, FR-5.2 | domain | M4 |
-| TC-38 | Emulator: replayed demo trip; Cafe X answered All good and Shop Y with the jhumka missing in the app; Lost Mode opens with the Cafe X → Shop Y window, a saved open LostCase and the item LOST; Found it resolves it | FR-6.1-6.3, FR-5.6, NFR-3 | integration (device) | M5 |
+| TC-38 | Emulator: replayed demo trip; Cafe X answered All good and Shop Y with the jhumka missing in the app; Lost Mode opens with the Cafe X → Shop Y window, a saved open LostCase and the item LOST; (M6) the demo places along the window are listed and a real Call opens the dialer; Found it resolves it | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | integration (device) | M5, M6 |
 | TC-35 | AppSync error types: timeouts/throttling/internal failures are retryable (NETWORK_OFFLINE), never treated as a malformed request that drops data | FR-3.4, NFR-5 | data | M3 |
 | TC-32 | Upload robustness: leftover points flushed at app start; a whole-call VALIDATION_ERROR batch leaves the queue (kept locally) instead of blocking later uploads | FR-3.4, NFR-5 | application | M2 |
 

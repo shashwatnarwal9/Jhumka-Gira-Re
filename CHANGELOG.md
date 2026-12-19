@@ -2,6 +2,15 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M6 Places and contact
+- App: A5 place sampling (stops first, path every 100 m, 10-query budget); place candidates with distance
+  from the path and time spent nearby (the interim FR-8.1 order), deduped; `tel:` and `wa.me` links on
+  places; `lostPlacesProvider` (keyed on the window, no automatic retry, candidate snapshot saved on the
+  LostCase, resolved cases shown from the snapshot); Lost Mode lists places with Call and WhatsApp
+  (message with item, place, date and window), loading, Retry and empty states.
+- Tests: TC-15 (app side), TC-16, A5 and candidate unit tests, places controller and widget tests, TC-38
+  extended with places and a real Call on the emulator.
+
 ## M5 Lost Mode
 - App: A2 lost window (evidence = start fitcheck + answered checks; pending checks inside the window
   reported), A3 stop detection (stay points with a jitter skip; medoid shared with A6), LostCase entity

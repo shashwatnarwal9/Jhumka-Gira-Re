@@ -35,10 +35,10 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 | FR-6.1 | M5 | domain/algorithms/lost_window.dart, application/lost_mode_controller.dart | TC-10, TC-11, TC-12 (lost_window_test, lost_mode_controller_test), TC-38 | Implemented |
 | FR-6.2 | M5 | presentation/screens/lost_mode_screen.dart, presentation/widgets/trip_map.dart (highlight, fit), domain/algorithms/stop_detector.dart (A3) | lost_mode_screen_test (header, segment, pins, no-path, pending), TC-13, TC-38 (emulator screenshot) | Implemented |
 | FR-6.3 | M5 | domain/entities/lost_case.dart, data/record_trip_repository.dart, application/lost_mode_controller.dart, presentation/widgets/trip_items_sheet.dart | TC-18 (lost_case_test, controller, widget), TC-38 | Implemented |
-| FR-7.1 | M6 | domain/algorithms/place_sampler.dart, amplify/functions/geo/logic.ts | TC-13, TC-15 | Planned |
-| FR-7.2 | M6 | presentation/widgets/place_tile.dart | TC-16 | Planned |
-| FR-7.3 | M6 | domain/algorithms/contact_links.dart, presentation/widgets/place_tile.dart | TC-16 | Planned |
-| FR-8.1 | M7 | domain/algorithms/loss_scorer.dart | TC-14 | Planned |
+| FR-7.1 | M6 | domain/algorithms/place_sampler.dart (A5), domain/algorithms/place_candidates.dart, application/lost_mode_controller.dart (`lostPlacesProvider`), amplify/functions/geo/places.ts | place_sampler_test, place_candidates_test, TC-15 (Vitest + app), lost_mode_controller_test (places group), lost_mode_screen_test (F7 group), TC-38 (demo places, `docs/screenshots/m6-lost-mode-places.png`) | Implemented |
+| FR-7.2 | M6 | domain/entities/place_candidate.dart (`telUri`), presentation/screens/lost_mode_screen.dart, presentation/widgets/open_url.dart | TC-16 (domain + widget), TC-38 (a real tap on Call opened the Phone app with the number, `docs/screenshots/m6-call-dialer.png`) | Implemented |
+| FR-7.3 | M6 | domain/entities/place_candidate.dart (`whatsAppUri`), presentation/screens/lost_mode_screen.dart (`whatsAppMessage`) | TC-16 (domain + widget) | Implemented |
+| FR-8.1 | M6 (interim order), M7 | domain/algorithms/place_candidates.dart (time nearby); loss_scorer.dart in M7 | place_candidates_test (order); TC-14 in M7 | Partial |
 
 ## Non-functional requirements and rules
 
@@ -46,7 +46,7 @@ Status is only **Implemented** when the listed tests pass in a real run recorded
 |---|---|---|
 | NFR-1 | tracking_controller_test "NFR-1 drawn before any upload"; TC-29 on emulator | Implemented |
 | NFR-2 | Notification posted at leave confirmation (TC-36); naming capped at 8 s (controller test); latency field measurement pending | Partial |
-| NFR-3 | TC-38: window shown 390 ms after Find it (emulator); places timing in M6 | Partial |
+| NFR-3 | TC-38: window shown 390-409 ms and demo places 705-753 ms after Find it (emulator); real Amazon Location latency not measured | Partial |
 | NFR-4 | distanceFilter 10 m (geolocator settings), 20-point and backoff tests; battery field test not executed | Partial |
 | NFR-5 | TC-04, TC-32, getTripPath de-duplication (Vitest); app-kill survival not executed | Partial |
 | NFR-6 | trip_screen_test (pill, Stop, notifications-off warning), TC-30 (FGS + notice); delete in M8 | Partial |

@@ -120,6 +120,26 @@ Observations:
 - No stop chips appear in the sped-up demo: at ×10 the 15-min Shop Y stay is 90 s of fix time, below A3's
   3 min (DECISIONS #65). Stops are covered by TC-13 and the Lost Mode widget tests.
 
+### M6 (2026-12-19)
+
+| Command (in) | Result |
+|---|---|
+| `flutter analyze` (app) | No issues found |
+| `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean (118 files) |
+| `flutter test --coverage --reporter json` (app) | 261 passed, 0 failed, counted per file: domain 120 (departure_detector 20, item 12, inventory_builder 12, lost_window 11, trip 11, check 10, geo_math 9, place_candidates 9, place_sampler 6, stop_detector 6, departure_settings 4, lost_case 4, item_category 3, path_point 3), application 75 (tracking 19, departure_check_controller 17, lost_mode_controller 15, fitcheck 13, trip 8, session 3), data 27, presentation 34 (lost_mode_screen 13, trip_screen 7, checklist 5, confirm 5, home 2, thumbnail 2), architecture 5 |
+| `dart run tool/coverage_gate.dart` (app) | domain/ line coverage 99.0 % (676/683); below 100 %: stop_detector 92.6 %, departure_detector 96.3 %, lost_window 97.8 %, check 99.2 % |
+| `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 245 passed in 6 files (backend unchanged in M6), synth OK |
+| `flutter test integration_test/lost_mode_test.dart -d emulator-5554 --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1` with the watcher (run 1) | failed after 3 min 45 s: the finder for "silver jhumka, left ear" matched both the checklist row and the trip screen's item chip during the route transition. The test now looks for the `SwitchListTile` |
+| same, run 2 | 1 passed (4 min 32 s): `LOST_MODE_WINDOW_MS 409`, `PLACES_MS 753`, demo places listed with Shop Y. The watcher's `adb shell input tap` on Call never reached the app: integration tests drop device pointer events unless `shouldPropagateDevicePointerEvents` is set (the binding printed "Some possible finders for the widgets at Offset(315.4, 582.9)" instead of tapping) |
+| same, run 3 (device taps propagated during the Call step; app lifecycle recorded) | 1 passed (6 min 34 s): `LOST_MODE_WINDOW_MS 403`, `PLACES_MS 705`. The real tap on Shop Y's Call opened `com.google.android.dialer` with +910000000002 filled in and no call placed (`docs/screenshots/m6-call-dialer.png`); the test asserted the app went paused and came back resumed. The watcher's one Back only closed the dialpad; two more Backs were sent by hand, and the watcher now repeats Back until the app is in front. Found it then resolved the case FOUND |
+
+Observations:
+- With the interim order, Shoe Mart (9 m from the path) is listed above Shop Y (2 m): both show "1 min
+  nearby" in the sped-up demo and the time nearby differs by seconds
+  (`docs/screenshots/m6-lost-mode-places.png`). A4 (M7) weighs distance.
+- The finder output at the end of run 2's log is the test binding's debug print for the dropped device
+  tap, not a failure.
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -159,7 +179,9 @@ Observations:
 | TC-12 | lost_window_test, lost_mode_controller_test, lost_mode_screen_test | PENDING check inside the window | FR-5.5, BR-6 | not evidence; offered; answering narrows the window | start stays at the trip start, the check is in `pendingInside`; answered from Lost Mode with the LOST item present, the start moves to 30 min and the hint disappears; item stays LOST | Pass |
 | TC-13 | stop_detector_test | Stops of 12 and 25 min; walking only; 2-min pause; one jitter fix in a stop; stop in progress | A3 | two stops; none; none; one; counted to the given end | 2 stops within 30 m of 300 m / 700 m lasting 12-13 / 25-26 min; none; none; one stop of 14-15 min; `departedAt` = end | Pass |
 | TC-18 (LostCase) | lost_case_test, lost_mode_controller_test, lost_mode_screen_test | Resolve a case twice; FOUND vs NOT_FOUND | FR-6.3, §5.6 | second resolve refused | second resolve throws / returns Err(ILLEGAL_STATE_TRANSITION); FOUND → item FOUND; NOT_FOUND → item stays LOST, reopening shows the closed case and opens no second one | Pass |
-| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode | FR-6.1-6.3, FR-5.6, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; resolve FOUND | see the M5 runs above (run 1 failed, runs 2 and 3 passed) | Pass |
+| TC-38 | lost_mode_test (emulator) | Replayed demo trip; answers in the app; Lost Mode; (M6) places and a real Call tap | FR-6.1-6.3, FR-5.6, FR-7.1, FR-7.2, NFR-3 | window Cafe X → Shop Y; open case; item LOST; window within 1 s; places listed; Call opens the dialer; resolve FOUND | see the M5 and M6 runs above (M5: run 1 failed, runs 2 and 3 passed; M6: run 1 failed on a finder, runs 2 and 3 passed, the Call tap reached the app in run 3) | Pass |
+| TC-15 | place_candidates_test (M6), geo/places.test.ts (M4) | The same place returned for two overlapping samples | FR-7.1 | listed once | app: `cafe` returned twice → one candidate of two; Lambda: three overlapping searches (a b / b c / a c d) → a, b, c, d once each (M4) | Pass |
+| TC-16 | place_candidates_test, lost_mode_screen_test | Phone `+91 (11) 2345-6789`, a message with `&`, `?`, `:` and `,`; no phone; a phone without digits | FR-7.2, FR-7.3 | `tel:` with the digits; `wa.me/<digits>` with the text URL-encoded; no buttons without a phone | `tel:+911123456789`; `https://wa.me/911123456789?text=Lost%20my%20jhumka%20%26%20keys%3F%204%3A10%20PM%2C%2018%20Dec`; no links for none / `n/a`; the widget shows Call and WhatsApp only on the row with a phone and opens those URIs with the item, place, date and window | Pass |
 | TC-21 | architecture_test | Forbidden imports (Flutter/AWS in domain/core, data from presentation, outward deps) are reported; real `lib/` has none | NFR-8 | violations listed; real tree clean | 4 synthetic cases report the expected violations; real tree: 0 violations | Pass |
 
 ## Not executed
@@ -176,3 +198,5 @@ Observations:
 | sqflite store on device (`SqfliteLocalStore`) | Host tests use the in-memory store; sqflite needs a device. |
 | Lost Mode's server-path fallback against AWS (`getTripPath`) | Sandbox not deployed; covered on the host with `FakePathStore` (Ok and offline). |
 | A3 stops in the sped-up device demo | The demo trace is compressed 10× (DECISIONS #65); stops are covered by TC-13 and widget tests. |
+| Real place search (`findPlacesAlong` → Amazon Location) and its latency (NFR-3, places within 8 s) | Sandbox not deployed (HANDOFF §2). The emulator used the demo `FakePlaceSearch`; the Lambda logic is covered by Vitest with mocked clients (TC-15). |
+| WhatsApp hand-off (`wa.me`) on a device | WhatsApp is not installed on the emulator; the link and the message are verified by TC-16 (unit and widget). |

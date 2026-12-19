@@ -4,10 +4,10 @@
 
 ## Current state
 
-- **Current milestone:** M6 Places and contact (branch `m6-places-contact`)
-- **Next:** M6 plan; A5 place sampling (TDD); places along the window in Lost Mode (FakePlaceSearch /
-  findPlacesAlong), PLACES_UNAVAILABLE with retry; Call (`tel:`) and WhatsApp (`wa.me`) buttons; LostCase
-  candidates snapshot; TC-15 (UI side), TC-16.
+- **Current milestone:** M7 Loss probability (branch `m7-loss-probability`)
+- **Next:** M7 plan; A4 loss score in `candidatesAlong` (TDD, TC-14 and a worked example), unmatched
+  stops as candidates, "Estimate: N %" on the top 5 rows; TC-38 on the emulator again with the watcher
+  that repeats Back.
 - **Blockers:** sandbox deploy needs a one-time CDK bootstrap (HANDOFF §2); using offline synth + fakes.
 
 ## Environment check (2026-12-18)
@@ -32,7 +32,7 @@
 | M3 Fitcheck and tagging | Done | `m3-done` |
 | M4 Departure checks | Done | `m4-done` |
 | M5 Lost Mode | Done | `m5-done` |
-| M6 Places and contact | Planned | |
+| M6 Places and contact | Done | `m6-done` |
 | M7 Loss probability | Planned | |
 | M8 Hardening and evidence | Planned | |
 
@@ -123,3 +123,16 @@
   after one unexplained first-run failure.
 - **Not verified:** the server-path fallback against AWS; stop chips in the sped-up demo.
 - **Decisions:** DECISIONS #59-66.
+
+### M6 Places and contact (2026-12-19)
+- **Built:** A5 place sampling (stops first, path every 100 m, 10 queries), place candidates (deduped,
+  distance from the path, time nearby, 150 m drop, interim FR-8.1 order), `tel:` / `wa.me` links,
+  `lostPlacesProvider` (keyed on the window, no automatic retry, snapshot saved on the LostCase), Lost
+  Mode places list with Call and WhatsApp, loading / Retry / empty states.
+- **Requirements:** FR-7.1-7.3 Implemented; FR-8.1 Partial (interim order); NFR-3 Partial (window
+  390-409 ms, demo places 705-753 ms on the emulator; real place search not measured).
+- **Tests:** Flutter 261 passed (domain 99.0 %); Vitest 245 passed; synth OK; emulator TC-38: run 1
+  failed on an ambiguous finder, runs 2 and 3 passed; in run 3 a real tap on Call opened the Phone app.
+- **Not verified:** real Amazon Location place search and its latency; WhatsApp on a device (not
+  installed on the emulator); in run 3 two of the three Backs out of the Phone app were sent by hand.
+- **Decisions:** DECISIONS #67-74.
