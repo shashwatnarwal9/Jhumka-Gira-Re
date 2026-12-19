@@ -39,6 +39,9 @@ abstract interface class LocalStore {
 
   Future<void> markSynced(StoredRecord sent);
 
+  /// Every record of the trip, synced or not.
+  Future<void> deleteTrip(String tripId);
+
   Future<void> clear();
 }
 
@@ -113,6 +116,10 @@ class MemoryLocalStore implements LocalStore {
       rev: row.rev,
     );
   }
+
+  @override
+  Future<void> deleteTrip(String tripId) async =>
+      _rows.removeWhere((_, row) => row.tripId == tripId);
 
   @override
   Future<void> clear() async => _rows.clear();

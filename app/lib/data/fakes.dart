@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
@@ -38,6 +40,9 @@ class LocalOnlyPathStore implements PathStore {
     DateTime? from,
     DateTime? to,
   }) async => const Ok([]);
+
+  @override
+  Future<Result<void>> deleteTripData(String tripId) async => const Ok(null);
 }
 
 /// Keeps photos on the device; keys are `local:<path>`.
@@ -52,8 +57,18 @@ class LocalPhotoStore implements PhotoStore {
   }) async => Ok('local:$localPath');
 
   @override
-  Future<Result<Uri>> viewUrl(String key) async =>
-      Ok(Uri.file(key.startsWith('local:') ? key.substring(6) : key));
+  Future<Result<Uri>> viewUrl(String key) async => Ok(Uri.file(_path(key)));
+
+  /// The app's compressed copy (picker files live in the app cache).
+  @override
+  Future<Result<void>> delete(String key) async {
+    final file = File(_path(key));
+    if (file.existsSync()) await file.delete();
+    return const Ok(null);
+  }
+
+  static String _path(String key) =>
+      key.startsWith('local:') ? key.substring(6) : key;
 }
 
 /// Demo tagging for fake mode: the PROMPT demo story's items.

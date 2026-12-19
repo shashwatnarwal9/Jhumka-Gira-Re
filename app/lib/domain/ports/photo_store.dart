@@ -11,4 +11,7 @@ abstract interface class PhotoStore {
 
   /// A short-lived URL to display a photo (presigned, or a local file).
   Future<Result<Uri>> viewUrl(String key);
+
+  /// BR-8. Deleting a photo that is already gone succeeds.
+  Future<Result<void>> delete(String key);
 }

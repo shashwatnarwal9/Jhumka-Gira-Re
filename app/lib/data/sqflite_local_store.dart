@@ -122,6 +122,10 @@ class SqfliteLocalStore implements LocalStore {
   );
 
   @override
+  Future<void> deleteTrip(String tripId) =>
+      db.delete('records', where: 'trip_id = ?', whereArgs: [tripId]);
+
+  @override
   Future<void> clear() => db.delete('records');
 
   Future<Map<String, Object?>?> _row(

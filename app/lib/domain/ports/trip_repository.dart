@@ -40,4 +40,8 @@ abstract interface class TripRepository {
 
   /// Removes every locally cached record (sign-out, FR-1.2).
   Future<void> clearLocal();
+
+  /// FR-2.5: the trip and all its records, on the server first, then here.
+  /// An Err leaves everything in place.
+  Future<Result<void>> deleteTrip(String tripId);
 }

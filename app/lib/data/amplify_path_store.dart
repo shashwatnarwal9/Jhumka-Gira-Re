@@ -8,7 +8,8 @@ import 'package:jhumka_gira_re/data/api_codec.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
 
-/// [PathStore] over the `pushPositions` / `getTripPath` custom operations.
+/// [PathStore] over the `pushPositions` / `getTripPath` / `deleteTripData`
+/// custom operations.
 class AmplifyPathStore implements PathStore {
   const AmplifyPathStore();
 
@@ -45,6 +46,16 @@ class AmplifyPathStore implements PathStore {
       },
     );
     return parsePath(decodeOperationResult(data['getTripPath']));
+  });
+
+  @override
+  Future<Result<void>> deleteTripData(String tripId) => _guard(() async {
+    final data = await runGraphQL(
+      r'mutation D($tripId: ID!) { deleteTripData(tripId: $tripId) }',
+      variables: {'tripId': tripId},
+      mutation: true,
+    );
+    decodeOperationResult(data['deleteTripData']);
   });
 
   static Future<Result<T>> _guard<T>(Future<T> Function() body) async {
