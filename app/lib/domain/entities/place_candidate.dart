@@ -36,6 +36,9 @@ class Place with ValueEquality {
 
   GeoPoint get geo => (lat: lat, lng: lng);
 
+  /// A4: a stop on the path with no listed place near it (no phone).
+  bool get isUnlistedStop => placeId.startsWith('stop:');
+
   /// FR-7.2: a `tel:` link, or null without a usable number.
   Uri? get telUri {
     final digits = _digits;
@@ -85,32 +88,40 @@ class Place with ValueEquality {
   ];
 }
 
-/// A place along a lost window (FR-7.1): how far it is from the path and how
-/// long the user spent near it. Stored as the LostCase's candidate snapshot.
+/// A place along a lost window (FR-7.1): how far it is from the path, how
+/// long the user spent near it and its A4 estimate (FR-8.1). Stored as the
+/// LostCase's candidate snapshot.
 @immutable
 class PlaceCandidate with ValueEquality {
   const PlaceCandidate({
     required this.place,
     required this.distanceM,
     required this.nearby,
+    required this.estimate,
   });
 
   factory PlaceCandidate.fromJson(Json json) => PlaceCandidate(
     place: Place.fromJson(json),
     distanceM: json.number('distanceM'),
     nearby: Duration(seconds: json.number('nearbyS').round()),
+    // Snapshots saved before A4 (M6) have no estimate.
+    estimate: json.numberOrNull('estimate') ?? 0,
   );
 
   final Place place;
   final double distanceM;
   final Duration nearby;
 
+  /// A4 (FR-8.1): this candidate's share of all the scores, 0..1.
+  final double estimate;
+
   Json toJson() => {
     ...place.toJson(),
     'distanceM': distanceM,
     'nearbyS': nearby.inSeconds,
+    'estimate': estimate,
   };
 
   @override
-  List<Object?> get props => [place, distanceM, nearby];
+  List<Object?> get props => [place, distanceM, nearby, estimate];
 }

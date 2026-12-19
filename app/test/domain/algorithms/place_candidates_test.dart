@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jhumka_gira_re/domain/algorithms/place_candidates.dart';
+import 'package:jhumka_gira_re/domain/algorithms/stop_detector.dart';
+import 'package:jhumka_gira_re/domain/entities/path_point.dart';
 import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 
 import '../../helpers/trace.dart';
@@ -20,7 +22,7 @@ void main() {
     ..walk(300);
   final end = trace.now;
 
-  group('place candidates (FR-7.1, interim FR-8.1 order)', () {
+  group('place candidates (FR-7.1)', () {
     test('the place where the user stayed comes first, with its time nearby '
         'and its distance from the path', () {
       final candidates = candidatesAlong(
@@ -75,6 +77,97 @@ void main() {
         end: end,
       ).single;
       expect(PlaceCandidate.fromJson(c.toJson()), c);
+    });
+  });
+
+  group('A4 loss score (FR-8.1)', () {
+    PathPoint pt(double east, int minutes) {
+      final p = at(east);
+      return PathPoint(
+        lat: p.lat,
+        lng: p.lng,
+        t: t0.add(Duration(minutes: minutes)),
+        accuracy: 5,
+      );
+    }
+
+    Stop stopAt(double east) => Stop(
+      centre: at(east),
+      arrivedAt: t0,
+      departedAt: t0.add(const Duration(minutes: 10)),
+    );
+
+    test('worked example: 25 min at the cafe, then 1 min at the shop 80 m '
+        'away', () {
+      // score = Σ dt · exp(-d / 40 m) over the window points:
+      //   cafe: 1500 s · e^0  + 60 s · e^-2 = 1508.12
+      //   shop: 1500 s · e^-2 + 60 s · e^0  =  263.00
+      // estimate = score / Σ score = 85.15 % and 14.85 %.
+      final candidates = candidatesAlong(
+        [place('shop', 80), place('cafe', 0)],
+        [pt(0, 0), pt(80, 25)],
+        end: t0.add(const Duration(minutes: 26)),
+      );
+      expect(candidates.map((c) => c.place.placeId), ['cafe', 'shop']);
+      expect(candidates.first.estimate, closeTo(0.8515, 0.0005));
+      expect(candidates.last.estimate, closeTo(0.1485, 0.0005));
+    });
+
+    test('TC-14 a 25-min cafe ranks above a shop only walked past, even '
+        'one nearer the path', () {
+      final walk = Trace(t0)
+        ..fix(0)
+        ..walk(300)
+        ..still(const Duration(minutes: 25))
+        ..walk(300);
+      final candidates = candidatesAlong(
+        [place('shop', 100, 5), place('cafe', 300, 30)],
+        walk.fixes,
+        end: walk.now,
+      );
+      expect(candidates.map((c) => c.place.placeId), ['cafe', 'shop']);
+      expect(candidates.last.distanceM, lessThan(candidates.first.distanceM));
+      expect(candidates.first.estimate, greaterThan(0.8));
+    });
+
+    test('a stop with no place within 60 m is a candidate without a phone; '
+        'a stop with one is not', () {
+      final candidates = candidatesAlong(
+        [place('cafe', 300, 20)],
+        trace.fixes,
+        stops: [stopAt(300), stopAt(600)],
+        end: end,
+      );
+      final unlisted = candidates.where((c) => c.place.isUnlistedStop);
+      expect(unlisted, hasLength(1));
+      expect(unlisted.single.distanceM, closeTo(0, 1));
+      expect(unlisted.single.place.telUri, isNull);
+      expect(candidates, hasLength(2));
+    });
+
+    test('estimates add up to 1', () {
+      final candidates = candidatesAlong(
+        [place('a', 100, 30), place('b', 300, 20), place('c', 500, 10)],
+        trace.fixes,
+        stops: [stopAt(600)],
+        end: end,
+      );
+      final sum = candidates.fold<double>(0, (s, c) => s + c.estimate);
+      expect(sum, closeTo(1, 1e-9));
+    });
+
+    test('a window with no time in it gives estimates of 0, not NaN', () {
+      final c = candidatesAlong([place('cafe', 0)], [pt(0, 0)], end: t0);
+      expect(c.single.estimate, 0);
+    });
+
+    test('a snapshot saved before A4 (no estimate) decodes as 0', () {
+      final json = candidatesAlong(
+        [place('cafe', 300, 20)],
+        trace.fixes,
+        end: end,
+      ).single.toJson()..remove('estimate');
+      expect(PlaceCandidate.fromJson(json).estimate, 0);
     });
   });
 
