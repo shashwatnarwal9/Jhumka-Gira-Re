@@ -196,6 +196,7 @@ repository and was not read here). The workflow's steps were replayed on fresh c
 | Command (in) | Result |
 |---|---|
 | `npm run check` (root, from `/E/...`) | exit 0: tsc, eslint, prettier, Vitest 330 passed in 11 files (tag-fitcheck logic 132, geo logic 66, social logic 47, places 28, geo delete 12, fixtures 10, social contract 10, geo contract 7, tag-fitcheck contract 7, data schema 6, social db 5), synth OK |
+| `npm ci`, then `TZ=UTC npm run check` (fresh clone of `m9-friends` at `cd0602f`, as CI runs it) | exit 0 each: 1065 packages installed from the lockfile; Vitest 330 passed, synth OK |
 | Synthesized template (`npm run synth` output) | social role: `dynamodb:GetItem`, `dynamodb:Query`, `dynamodb:PutItem`, `dynamodb:DeleteItem` on the social table only; table `PAY_PER_REQUEST`, TTL on `expiresAt` enabled, deletion policy Delete |
 | `dart format --output=none --set-exit-if-changed lib test tool integration_test` (app) | clean (129 files) |
 | `flutter analyze` (app) | No issues found |
