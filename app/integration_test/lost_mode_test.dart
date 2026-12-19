@@ -1,6 +1,7 @@
-// M5 exit check on a device: a replayed trip; the Cafe X check is answered
+// M5/M6 exit check on a device: a replayed trip; the Cafe X check is answered
 // "All good" in the app, the Shop Y check with the jhumka missing; Lost Mode
-// opens with the window between the two departures on the real map.
+// opens with the window between the two departures on the real map and the
+// (demo) places along it; a watcher presses a real Call button (adb tap).
 //
 //   adb uninstall com.jhumkagirare.jhumka_gira_re   # fresh trip database
 //   flutter test integration_test/lost_mode_test.dart -d <device> \
@@ -9,7 +10,7 @@
 //
 // Grant POST_NOTIFICATIONS on install (adb shell pm grant) so the permission
 // dialog does not cover the app.
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -66,8 +67,14 @@ void main() {
 
     await waitForPending('Shop Y');
     await tester.tap(find.text('Answer'));
-    await pumpUntilFound(tester, find.text('silver jhumka, left ear'));
-    await tester.tap(find.text('silver jhumka, left ear'));
+    // The trip screen's item chip has the same text while the route animates.
+    final jhumkaRow = find.widgetWithText(
+      SwitchListTile,
+      'silver jhumka, left ear',
+    );
+    await pumpUntilFound(tester, jhumkaRow);
+    await pumpFor(tester, const Duration(seconds: 1));
+    await tester.tap(jhumkaRow);
     await pumpUntilFound(tester, find.text('Save'));
     await tester.tap(find.text('Save'));
     await pumpUntilFound(tester, find.text('Find it'));
@@ -77,6 +84,10 @@ void main() {
     await pumpUntilFound(tester, find.textContaining('(left Shop Y, missing)'));
     debugPrint('LOST_MODE_WINDOW_MS ${shown.elapsedMilliseconds}');
     expect(find.byType(LostModeScreen), findsOneWidget);
+    // NFR-3 / FR-7.1: places along the window (demo places in fake mode).
+    await pumpUntilFound(tester, find.byTooltip('Call'));
+    debugPrint('PLACES_MS ${shown.elapsedMilliseconds}');
+    expect(find.text('Shop Y'), findsOneWidget);
     expect(find.textContaining('(left Cafe X, all good)'), findsOneWidget);
 
     final tripId = departure().tripId!;
@@ -92,6 +103,28 @@ void main() {
     );
     // Time for the map tiles and an external screenshot.
     await pumpFor(tester, const Duration(seconds: 20));
+
+    // FR-7.2 on the device: the watcher taps the first Call button for real
+    // (adb input tap) at these physical pixels, screenshots the dialer and
+    // presses Back. Live tests drop device taps unless told otherwise.
+    final binding = IntegrationTestWidgetsFlutterBinding.instance;
+    final lifecycle = <AppLifecycleState>[];
+    final listener = AppLifecycleListener(onStateChange: lifecycle.add);
+    binding.shouldPropagateDevicePointerEvents = true;
+    final call = tester.getCenter(find.byTooltip('Call').first);
+    final dpr = tester.view.devicePixelRatio;
+    debugPrint(
+      'PLACES_SHOWN ${(call.dx * dpr).round()} ${(call.dy * dpr).round()}',
+    );
+    await pumpFor(tester, const Duration(seconds: 25));
+    binding.shouldPropagateDevicePointerEvents = false;
+    listener.dispose();
+    debugPrint('CALL_LIFECYCLE $lifecycle');
+    // The dialer covered the app (paused), then Back brought it back.
+    expect(
+      lifecycle,
+      containsAllInOrder([AppLifecycleState.paused, AppLifecycleState.resumed]),
+    );
 
     await tester.tap(find.text('Found it'));
     await pumpUntilFound(tester, find.textContaining('Marked found'));

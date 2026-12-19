@@ -36,6 +36,33 @@ class Place with ValueEquality {
 
   GeoPoint get geo => (lat: lat, lng: lng);
 
+  /// FR-7.2: a `tel:` link, or null without a usable number.
+  Uri? get telUri {
+    final digits = _digits;
+    if (digits == null) return null;
+    return Uri(
+      scheme: 'tel',
+      path: phone!.trim().startsWith('+') ? '+$digits' : digits,
+    );
+  }
+
+  /// FR-7.3: `https://wa.me/<digits>?text=<message>`, or null without a
+  /// number. wa.me takes text only (no photos).
+  // ponytail: assumes the number has its country code (Places returns
+  // international numbers); add a default country code if local ones appear.
+  Uri? whatsAppUri(String message) {
+    final digits = _digits;
+    if (digits == null) return null;
+    return Uri.parse(
+      'https://wa.me/$digits?text=${Uri.encodeComponent(message)}',
+    );
+  }
+
+  String? get _digits {
+    final digits = phone?.replaceAll(RegExp('[^0-9]'), '') ?? '';
+    return digits.isEmpty ? null : digits;
+  }
+
   Json toJson() => {
     'placeId': placeId,
     'title': title,
@@ -56,4 +83,34 @@ class Place with ValueEquality {
     phone,
     categories,
   ];
+}
+
+/// A place along a lost window (FR-7.1): how far it is from the path and how
+/// long the user spent near it. Stored as the LostCase's candidate snapshot.
+@immutable
+class PlaceCandidate with ValueEquality {
+  const PlaceCandidate({
+    required this.place,
+    required this.distanceM,
+    required this.nearby,
+  });
+
+  factory PlaceCandidate.fromJson(Json json) => PlaceCandidate(
+    place: Place.fromJson(json),
+    distanceM: json.number('distanceM'),
+    nearby: Duration(seconds: json.number('nearbyS').round()),
+  );
+
+  final Place place;
+  final double distanceM;
+  final Duration nearby;
+
+  Json toJson() => {
+    ...place.toJson(),
+    'distanceM': distanceM,
+    'nearbyS': nearby.inSeconds,
+  };
+
+  @override
+  List<Object?> get props => [place, distanceM, nearby];
 }

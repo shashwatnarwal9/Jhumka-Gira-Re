@@ -9,13 +9,15 @@ import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/algorithms/lost_window.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
+import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
+import 'package:jhumka_gira_re/presentation/widgets/open_url.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
-/// Lost Mode for one item (F6, UC-06, UC-09): when and where on the path it
-/// was lost; places to call follow in M6.
+/// Lost Mode for one item (F6, F7, UC-06 to UC-09): when and where on the
+/// path it was lost, and the places along that part to call.
 class LostModeScreen extends ConsumerWidget {
   const LostModeScreen({required this.tripId, required this.itemId, super.key});
 
@@ -93,6 +95,7 @@ class _Body extends ConsumerWidget {
             ),
           ),
         Expanded(
+          flex: 4,
           child: ref.watch(lostMapBuilderProvider)(
             state.path,
             state.segment,
@@ -120,6 +123,10 @@ class _Body extends ConsumerWidget {
               ],
             ),
           ),
+        Expanded(
+          flex: 5,
+          child: _Places(state: state, args: args),
+        ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -236,3 +243,98 @@ String lastConfirmedText(LostWindow w) =>
     w.lastPresent.type == CheckType.startFitcheck
     ? 'Last confirmed at the trip start.'
     : 'Last confirmed at ${_place(w.lastPresent)}.';
+
+/// FR-7.1-7.3, UC-07, UC-08: places along the window with Call and WhatsApp.
+class _Places extends ConsumerWidget {
+  const _Places({required this.state, required this.args});
+
+  final LostModeState state;
+  final LostModeArgs args;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(lostPlacesProvider(args))) {
+        AsyncData(value: final places) when places.isEmpty => const ListTile(
+          leading: Icon(Icons.storefront_outlined),
+          title: Text('No places found near this part of your path.'),
+        ),
+        AsyncData(value: final places) => ListView(
+          children: [
+            for (final c in places) _placeTile(context, ref, c),
+          ],
+        ),
+        AsyncError(:final error) => ListTile(
+          leading: const Icon(Icons.cloud_off),
+          title: Text(
+            (error is AppError ? error.code : ErrorCode.placesUnavailable)
+                .userMessage,
+          ),
+          trailing: TextButton(
+            onPressed: () => ref.invalidate(lostPlacesProvider(args)),
+            child: const Text('Retry'),
+          ),
+        ),
+        _ => const ListTile(
+          leading: SizedBox.square(
+            dimension: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          title: Text('Finding places along this part of your path...'),
+        ),
+      };
+
+  Widget _placeTile(BuildContext context, WidgetRef ref, PlaceCandidate c) {
+    final tel = c.place.telUri;
+    final whatsApp = c.place.whatsAppUri(whatsAppMessage(state, c.place));
+    final near = c.nearby.inMinutes >= 1
+        ? '${c.nearby.inMinutes} min nearby'
+        : 'passed by';
+    return ListTile(
+      leading: const Icon(Icons.storefront_outlined),
+      title: Text(c.place.title),
+      subtitle: Text(
+        [
+          if (c.place.address.isNotEmpty) c.place.address,
+          '${c.distanceM.round()} m from your path · $near',
+        ].join('\n'),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (tel != null)
+            IconButton(
+              tooltip: 'Call',
+              icon: const Icon(Icons.call),
+              onPressed: () => _open(context, ref, tel),
+            ),
+          if (whatsApp != null)
+            IconButton(
+              tooltip: 'WhatsApp',
+              icon: const Icon(Icons.chat_outlined),
+              onPressed: () => _open(context, ref, whatsApp),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref, Uri uri) async {
+    final opened = await ref.read(openUrlProvider)(uri);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No app on this phone can open that.')),
+      );
+    }
+  }
+}
+
+/// FR-7.3: names the item, the place, the date and the window.
+String whatsAppMessage(LostModeState s, Place place) {
+  final w = s.window;
+  final day = DateFormat('d MMM').format(w.start.toLocal());
+  final when = w.endsNow
+      ? 'after ${_hm(w.start)}'
+      : 'between ${_hm(w.start)} and ${_hm(w.end)}';
+  return 'Hello! I may have lost my ${s.item.name} at ${place.title} on $day '
+      '$when. Has anyone found it? Thank you.';
+}

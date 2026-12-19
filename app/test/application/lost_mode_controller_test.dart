@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jhumka_gira_re/application/departure_check_controller.dart';
 import 'package:jhumka_gira_re/application/lost_mode_controller.dart';
@@ -6,11 +7,14 @@ import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
+import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
+import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
+import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/trace.dart';
@@ -305,4 +309,171 @@ void main() {
       },
     );
   });
+
+  group('Lost Mode places (UC-06 step 6, UC-07)', () {
+    Place place(String id, double east, double north) {
+      final p = at(east, north);
+      return Place(
+        placeId: id,
+        title: id,
+        lat: p.lat,
+        lng: p.lng,
+        phone: '+91 11 2345 678${id.length}',
+      );
+    }
+
+    late _CountingPlaces places;
+
+    setUp(() async {
+      places = _CountingPlaces([
+        place('walked past', 100, 30),
+        place('cafe', 300, 20),
+        place('far away', 300, 400),
+      ]);
+      await seed(checks: [departure('Chai Corner', 30)]);
+      await recordPath();
+    });
+
+    ProviderContainer container({bool appRetry = false}) {
+      final c = appRetry
+          // The app's container keeps Riverpod's default retry.
+          ? ProviderContainer.test(
+              overrides: fakeAppOverrides(
+                clock: clock,
+                repository: repo,
+                buffer: buffer,
+                pathStore: server,
+                places: places,
+              ),
+            )
+          : testContainer(
+              clock: clock,
+              repository: repo,
+              buffer: buffer,
+              pathStore: server,
+              places: places,
+            );
+      addTearDown(c.dispose);
+      c
+        ..listen(lostModeControllerProvider(args), (_, _) {})
+        ..listen(lostPlacesProvider(args), (_, _) {});
+      return c;
+    }
+
+    test('places along the window are listed by time nearby and saved as '
+        "the case's snapshot", () async {
+      final c = container();
+      final candidates = await c.read(lostPlacesProvider(args).future);
+      expect(candidates.map((x) => x.place.placeId), ['cafe', 'walked past']);
+      expect(candidates.first.nearby.inMinutes, greaterThanOrEqualTo(30));
+      expect(places.calls, 1);
+      expect(places.lastSamples, isNotEmpty);
+      expect(places.lastSamples.length, lessThanOrEqualTo(10));
+      final snapshot = (await repo.lostCases('t1')).single.candidates;
+      expect(snapshot.map((j) => j['placeId']), ['cafe', 'walked past']);
+    });
+
+    test('UC-06 6a PLACES_UNAVAILABLE is shown, not retried on its own; '
+        'Retry recovers', () async {
+      places.failures = 1;
+      final c = container(appRetry: true);
+      await expectLater(
+        c.read(lostPlacesProvider(args).future),
+        throwsA(
+          isA<AppError>().having(
+            (e) => e.code,
+            'code',
+            ErrorCode.placesUnavailable,
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(places.calls, 1, reason: 'no automatic retry');
+      c.invalidate(lostPlacesProvider(args));
+      final candidates = await c.read(lostPlacesProvider(args).future);
+      expect(candidates, hasLength(2));
+      expect(places.calls, 2);
+    });
+
+    test('resolving keeps the snapshot and does not search again', () async {
+      final c = container();
+      await c.read(lostPlacesProvider(args).future);
+      await c
+          .read(lostModeControllerProvider(args).notifier)
+          .resolve(LostOutcome.found);
+      await c.read(lostPlacesProvider(args).future);
+      expect(places.calls, 1);
+      final saved = (await repo.lostCases('t1')).single;
+      expect(saved.outcome, LostOutcome.found);
+      expect(saved.candidates, hasLength(2));
+    });
+
+    test('a resolved case shows its snapshot without searching', () async {
+      final c = container();
+      await c.read(lostPlacesProvider(args).future);
+      await c
+          .read(lostModeControllerProvider(args).notifier)
+          .resolve(LostOutcome.notFound);
+      c
+        ..invalidate(lostModeControllerProvider(args))
+        ..invalidate(lostPlacesProvider(args));
+      final candidates = await c.read(lostPlacesProvider(args).future);
+      expect(candidates.map((x) => x.place.placeId), ['cafe', 'walked past']);
+      expect(places.calls, 1);
+    });
+
+    test(
+      'answering a pending check narrows the window and searches again',
+      () async {
+        final c = container();
+        await c.read(lostPlacesProvider(args).future);
+        await c
+            .read(departureCheckControllerProvider.notifier)
+            .answer(
+              tripId: 't1',
+              checkId: 'Chai Corner',
+              missingItemIds: const {},
+              includeItemIds: const {'jhumka'},
+            );
+        c.invalidate(lostModeControllerProvider(args));
+        final narrowed = await c.read(
+          lostModeControllerProvider(args).future,
+        );
+        expect(narrowed.window.start, min(30));
+        final candidates = await c.read(lostPlacesProvider(args).future);
+        expect(places.calls, 2);
+        // The stay at 300 m ended at 34 min, so after 30 min only its end
+        // remains in the window.
+        expect(candidates.first.place.placeId, 'cafe');
+      },
+    );
+  });
+}
+
+/// Finds [places] within 80 m of any sample; fails [failures] times first.
+class _CountingPlaces implements PlaceSearch {
+  _CountingPlaces(this.places);
+
+  final List<Place> places;
+  int failures = 0;
+  int calls = 0;
+  List<GeoPoint> lastSamples = const [];
+
+  @override
+  Future<Result<List<Place>>> findPlacesAlong({
+    required String tripId,
+    required List<GeoPoint> samplePoints,
+    int? radiusM,
+  }) async {
+    calls++;
+    lastSamples = samplePoints;
+    if (failures > 0) {
+      failures--;
+      return Err.of(ErrorCode.placesUnavailable);
+    }
+    return Ok([
+      for (final p in places)
+        if (samplePoints.any((s) => distanceM(s, p.geo) <= 80)) p,
+    ]);
+  }
 }

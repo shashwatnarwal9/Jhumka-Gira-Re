@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:jhumka_gira_re/core/errors.dart';
+import 'package:jhumka_gira_re/core/result.dart';
+import 'package:jhumka_gira_re/data/fakes.dart';
 import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
@@ -10,9 +13,12 @@ import 'package:jhumka_gira_re/domain/entities/item.dart';
 import 'package:jhumka_gira_re/domain/entities/item_category.dart';
 import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
+import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
+import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 import 'package:jhumka_gira_re/presentation/screens/lost_mode_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
+import 'package:jhumka_gira_re/presentation/widgets/open_url.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_items_sheet.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_map.dart';
 
@@ -31,6 +37,8 @@ void main() {
     ({List<PathPoint> path, List<PathPoint> segment, List<MapPin> pins})
   >
   maps;
+  late List<Uri> opened;
+  PlaceSearch? places;
 
   Check departure(String id, int departedMin) => Check.departure(
     id: id,
@@ -47,6 +55,8 @@ void main() {
     buffer = MemoryPositionBuffer();
     server = FakePathStore();
     maps = [];
+    opened = [];
+    places = null;
     await repo.saveTrip(
       Trip.start(id: 't1', at: t0, currentActive: null).valueOrNull!,
     );
@@ -85,8 +95,13 @@ void main() {
         repository: repo,
         buffer: buffer,
         pathStore: server,
+        places: places,
         idPrefix: 'case',
       ),
+      openUrlProvider.overrideWithValue((uri) async {
+        opened.add(uri);
+        return true;
+      }),
       lostMapBuilderProvider.overrideWithValue((path, segment, pins) {
         maps.add((path: path, segment: segment, pins: pins));
         return const SizedBox.expand();
@@ -275,4 +290,104 @@ void main() {
     );
     expect(find.text('Found it'), findsNothing);
   });
+
+  group('F7 places along the window', () {
+    Place place(String title, double east, double north, {String? phone}) {
+      final p = at(east, north);
+      return Place(
+        placeId: title,
+        title: title,
+        lat: p.lat,
+        lng: p.lng,
+        address: '$title, Connaught Place',
+        phone: phone,
+      );
+    }
+
+    final cafe = place('Cafe X', 300, 20, phone: '+91 11 2345 6789');
+    final stall = place('Bangle Stand', 100, 30);
+
+    testWidgets('FR-7.1 places show distance from the path and time nearby, '
+        'longest stay first', (tester) async {
+      places = FakePlaceSearch([stall, cafe]);
+      await pumpLostMode(tester);
+      expect(
+        find.text(
+          'Cafe X, Connaught Place\n20 m from your path · 22 min nearby',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('from your path · 2 min nearby'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('Cafe X')).dy,
+        lessThan(tester.getTopLeft(find.text('Bangle Stand')).dy),
+      );
+    });
+
+    testWidgets('TC-16 Call and WhatsApp only with a phone; they open tel: '
+        'and wa.me with the item, place, date and window', (tester) async {
+      places = FakePlaceSearch([stall, cafe]);
+      await pumpLostMode(tester);
+      expect(find.byTooltip('Call'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Call'));
+      expect(opened.last, Uri.parse('tel:+911123456789'));
+
+      await tester.tap(find.byTooltip('WhatsApp'));
+      final wa = opened.last;
+      expect(wa.host, 'wa.me');
+      expect(wa.path, '/911123456789');
+      final day = DateFormat('d MMM').format(t0.toLocal());
+      expect(
+        wa.queryParameters['text'],
+        'Hello! I may have lost my silver jhumka at Cafe X on $day after '
+        '${hm(0)}. Has anyone found it? Thank you.',
+      );
+    });
+
+    testWidgets('UC-06 6a PLACES_UNAVAILABLE keeps the map and offers Retry', (
+      tester,
+    ) async {
+      final flaky = _FlakyPlaces([cafe]);
+      places = flaky;
+      await pumpLostMode(tester);
+      expect(
+        find.text("Couldn't load nearby places. Try again."),
+        findsOneWidget,
+      );
+      expect(maps, isNotEmpty, reason: 'the map stays');
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cafe X'), findsOneWidget);
+      expect(flaky.calls, 2);
+    });
+
+    testWidgets('no places nearby says so', (tester) async {
+      places = const FakePlaceSearch([]);
+      await pumpLostMode(tester);
+      expect(
+        find.text('No places found near this part of your path.'),
+        findsOneWidget,
+      );
+    });
+  });
+}
+
+/// Fails the first call with PLACES_UNAVAILABLE, then returns [places].
+class _FlakyPlaces implements PlaceSearch {
+  _FlakyPlaces(this.places);
+
+  final List<Place> places;
+  int calls = 0;
+
+  @override
+  Future<Result<List<Place>>> findPlacesAlong({
+    required String tripId,
+    required List<({double lat, double lng})> samplePoints,
+    int? radiusM,
+  }) async => ++calls == 1 ? Err.of(ErrorCode.placesUnavailable) : Ok(places);
 }
