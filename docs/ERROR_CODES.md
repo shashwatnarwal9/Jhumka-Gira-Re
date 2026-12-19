@@ -26,3 +26,5 @@ defined once in `app/lib/core/errors.dart`.
 | PLACES_UNAVAILABLE | Lambda, app | Couldn't load nearby places. Try again. | Keep the map; Retry button. |
 | NETWORK_OFFLINE | data, Lambda | You're offline. We'll sync when you're back online. | Work from local cache; buffer and retry with backoff. Lambdas also use it for transient service errors (retryable). Deleting a trip is not queued: the sheet says "Couldn't delete this trip. Check your connection and try again." and the trip stays listed. |
 | RATE_LIMITED | Lambda (Bedrock/Location throttling, daily tagging cap) | Too many requests. Try again in a minute. | Back off and retry; the tagging slot is released, so "Try again" works. |
+| FRIEND_CODE_UNKNOWN | Lambda (social) | No one has that friend code. Check it and try again. | Ask the friend to read their code again (no 0, O, 1 or I). |
+| NOT_FRIENDS | Lambda (social) | You can only share with friends who accepted your request. | Wait for them to accept, or pick another friend. |

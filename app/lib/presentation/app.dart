@@ -4,6 +4,7 @@ import 'package:amplify_authenticator/amplify_authenticator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jhumka_gira_re/application/departure_check_controller.dart';
+import 'package:jhumka_gira_re/application/friends_controller.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
@@ -38,10 +39,16 @@ class _JhumkaAppState extends ConsumerState<JhumkaApp> {
     );
     // "All good" taps are recorded in the background; apply them as soon as
     // the user is back in the app (a 10 s poll covers the rest of a trip).
+    // Friends' requests and this phone's position are refreshed too (FR-9.3).
     _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(
-        ref.read(departureCheckControllerProvider.notifier).applyQuickAnswers(),
-      ),
+      onResume: () {
+        unawaited(
+          ref
+              .read(departureCheckControllerProvider.notifier)
+              .applyQuickAnswers(),
+        );
+        unawaited(ref.read(presenceControllerProvider).refresh());
+      },
     );
   }
 

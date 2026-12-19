@@ -10,9 +10,11 @@ import 'package:jhumka_gira_re/data/local_store.dart';
 import 'package:jhumka_gira_re/data/position_buffer.dart';
 import 'package:jhumka_gira_re/data/record_trip_repository.dart';
 import 'package:jhumka_gira_re/data/settings_store.dart';
+import 'package:jhumka_gira_re/domain/algorithms/geo_math.dart';
 import 'package:jhumka_gira_re/domain/algorithms/inventory_builder.dart';
 import 'package:jhumka_gira_re/domain/entities/departure_settings.dart';
 import 'package:jhumka_gira_re/domain/entities/path_point.dart';
+import 'package:jhumka_gira_re/domain/entities/social.dart';
 import 'package:jhumka_gira_re/domain/ports/location_source.dart';
 import 'package:jhumka_gira_re/domain/ports/notifier.dart';
 import 'package:jhumka_gira_re/domain/ports/path_store.dart';
@@ -20,6 +22,7 @@ import 'package:jhumka_gira_re/domain/ports/photo_store.dart';
 import 'package:jhumka_gira_re/domain/ports/place_search.dart';
 import 'package:jhumka_gira_re/domain/ports/position_buffer.dart';
 import 'package:jhumka_gira_re/domain/ports/settings_store.dart';
+import 'package:jhumka_gira_re/domain/ports/social_service.dart';
 import 'package:jhumka_gira_re/domain/ports/tagging_service.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
@@ -97,6 +100,10 @@ class FakeLocationSource implements LocationSource {
   LocationAccess afterRequest;
   int requests = 0;
   bool settingsOpened = false;
+
+  /// What [current] answers (null: no fix).
+  GeoPoint? here = (lat: 28.6334, lng: 77.2166);
+  int currentCalls = 0;
   final _controller = StreamController<PathPoint>.broadcast();
 
   bool get listening => _controller.hasListener;
@@ -114,6 +121,12 @@ class FakeLocationSource implements LocationSource {
 
   @override
   Stream<PathPoint> positions() => _controller.stream;
+
+  @override
+  Future<GeoPoint?> current() async {
+    currentCalls++;
+    return here;
+  }
 
   @override
   Future<void> openSettings() async => settingsOpened = true;
@@ -273,6 +286,74 @@ class ScriptedTaggingService implements TaggingService {
   }
 }
 
+/// The local demo friends service, recording the calls tests check and
+/// failing the ones named in [failing] with that code.
+class FakeSocialService extends LocalSocialService {
+  FakeSocialService({super.clock});
+
+  final failing = <String, ErrorCode>{};
+  final calls = <String>[];
+  final presence = <GeoPoint>[];
+  final shared = <ShareSnapshot>[];
+
+  Future<Result<T>> _call<T>(String name, Future<Result<T>> Function() run) {
+    calls.add(name);
+    if (failing[name] case final code?) return Future.value(Err.of(code));
+    return run();
+  }
+
+  @override
+  Future<Result<SocialOverview>> overview() =>
+      _call('overview', super.overview);
+
+  @override
+  Future<Result<SocialProfile>> setProfile({String? name, bool? sharing}) =>
+      _call('setProfile', () => super.setProfile(name: name, sharing: sharing));
+
+  @override
+  Future<Result<Friend>> addFriend(String code) =>
+      _call('addFriend', () => super.addFriend(code));
+
+  @override
+  Future<Result<void>> setPresence(GeoPoint position) {
+    presence.add(position);
+    return _call('setPresence', () => super.setPresence(position));
+  }
+
+  @override
+  Future<Result<String>> shareLost({
+    required String friendId,
+    required String tripId,
+    required ShareSnapshot snapshot,
+  }) {
+    shared.add(snapshot);
+    return _call(
+      'shareLost',
+      () => super.shareLost(
+        friendId: friendId,
+        tripId: tripId,
+        snapshot: snapshot,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<LostShare>> share(String shareId) =>
+      _call('share', () => super.share(shareId));
+
+  @override
+  Future<Result<ChatMessage>> sendMessage(String shareId, String text) =>
+      _call('sendMessage', () => super.sendMessage(shareId, text));
+
+  @override
+  Future<Result<void>> endShare(String shareId) =>
+      _call('endShare', () => super.endShare(shareId));
+
+  @override
+  Future<Result<void>> deleteTripShares(String tripId) =>
+      _call('deleteTripShares', () => super.deleteTripShares(tripId));
+}
+
 /// Overrides wiring the app in fake mode, with deterministic time and ids.
 List<Override> fakeAppOverrides({
   required FakeClock clock,
@@ -285,6 +366,7 @@ List<Override> fakeAppOverrides({
   PhotoStore? photos,
   PlaceSearch? places,
   SettingsStore? settings,
+  SocialService? social,
   String idPrefix = 'trip',
 }) => [
   clockProvider.overrideWithValue(clock),
@@ -303,6 +385,9 @@ List<Override> fakeAppOverrides({
   settingsStoreProvider.overrideWithValue(
     settings ?? MemorySettingsStore(const DepartureSettings()),
   ),
+  socialServiceProvider.overrideWithValue(
+    social ?? LocalSocialService(clock: clock),
+  ),
 ];
 
 /// A container wired like the app in fake mode, with deterministic time/ids.
@@ -317,6 +402,7 @@ ProviderContainer testContainer({
   PhotoStore? photos,
   PlaceSearch? places,
   SettingsStore? settings,
+  SocialService? social,
   List<Override> extra = const [],
 }) => ProviderContainer.test(
   retry: (_, _) => null,
@@ -332,6 +418,7 @@ ProviderContainer testContainer({
       photos: photos,
       places: places,
       settings: settings,
+      social: social,
     ),
     ...extra,
   ],

@@ -32,7 +32,9 @@ enum ErrorCode {
   noPathInWindow('No path was recorded in that time window.'),
   placesUnavailable("Couldn't load nearby places. Try again."),
   networkOffline("You're offline. We'll sync when you're back online."),
-  rateLimited('Too many requests. Try again in a minute.');
+  rateLimited('Too many requests. Try again in a minute.'),
+  friendCodeUnknown('No one has that friend code. Check it and try again.'),
+  notFriends('You can only share with friends who accepted your request.');
 
   const ErrorCode(this.userMessage);
 

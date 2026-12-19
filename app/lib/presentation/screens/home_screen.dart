@@ -1,27 +1,66 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:jhumka_gira_re/application/friends_controller.dart';
 import 'package:jhumka_gira_re/application/session_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/result.dart';
 import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/trip.dart';
 import 'package:jhumka_gira_re/presentation/screens/fitcheck_screen.dart';
+import 'package:jhumka_gira_re/presentation/screens/friends_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/settings_screen.dart';
 import 'package:jhumka_gira_re/presentation/screens/trip_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/trip_items_sheet.dart';
 
-class HomeScreen extends ConsumerWidget {
+/// Shown once signed in: opening it refreshes friends and, while sharing is
+/// on, sends a position (FR-9.3).
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ref.read(presenceControllerProvider).refresh()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => const _Home();
+}
+
+class _Home extends ConsumerWidget {
+  const _Home();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trips = ref.watch(tripControllerProvider);
     final active = trips.value?.active;
+    final requests =
+        ref.watch(friendsControllerProvider).value?.incomingCount ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Jhumka Gira Re'),
         actions: [
+          IconButton(
+            tooltip: 'Friends',
+            icon: Badge(
+              isLabelVisible: requests > 0,
+              label: Text('$requests'),
+              child: const Icon(Icons.people_outline),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const FriendsScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Departure check settings',
             icon: const Icon(Icons.tune),

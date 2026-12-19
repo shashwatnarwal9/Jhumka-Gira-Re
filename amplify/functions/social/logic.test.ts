@@ -122,6 +122,15 @@ describe('TC-41 name and friend code (FR-9.1)', () => {
     expect(renamed.profile).toEqual({ name: 'Asha K', code: 'K7Q2MX', sharing: false });
   });
 
+  it('a null name or sharing keeps the current value (optional arguments may arrive as null)', async () => {
+    const { deps } = setup();
+    await setProfile(deps, A, { name: 'Riya', sharing: true });
+    expect((await setProfile(deps, A, { name: null, sharing: null })).profile).toMatchObject({
+      name: 'Riya',
+      sharing: true,
+    });
+  });
+
   it('a code someone already holds is skipped, so codes stay unique', async () => {
     const { deps } = setup(['K7Q2MX', 'K7Q2MX', 'B3NR8T']);
     expect(await name(deps, A, 'Asha')).toBe('K7Q2MX');

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jhumka_gira_re/application/friends_controller.dart';
 import 'package:jhumka_gira_re/application/session_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
 import 'package:jhumka_gira_re/core/errors.dart';
@@ -25,6 +26,21 @@ void main() {
     expect(await repo.trips(), isEmpty);
     expect(remote.records, hasLength(1), reason: 'synced before clearing');
   });
+
+  test(
+    'sign-out forgets the friends list: the next account loads its own',
+    () async {
+      final social = FakeSocialService(clock: FakeClock(t0));
+      final c = testContainer(clock: FakeClock(t0), social: social);
+      await c.read(friendsControllerProvider.future);
+      expect(social.calls.where((call) => call == 'overview'), hasLength(1));
+
+      expect((await c.read(sessionControllerProvider).signOut()).isOk, isTrue);
+      await c.read(friendsControllerProvider.future);
+
+      expect(social.calls.where((call) => call == 'overview'), hasLength(2));
+    },
+  );
 
   test('sign-out refuses to drop unsynced changes unless confirmed', () async {
     final remote = FakeRemoteRecords()..offline = true;

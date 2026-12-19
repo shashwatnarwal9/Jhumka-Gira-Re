@@ -157,9 +157,9 @@ const allocateCode = async (deps: SocialDeps, sub: string) => {
 export const setProfile = async (deps: SocialDeps, sub: string, args: unknown) => {
   const input = isRecord(args) ? args : {};
   const current = await profileOf(deps, sub);
-  const name =
-    input.name === undefined && current ? current.name : text(input.name, MAX_NAME, 'name');
-  if (input.sharing !== undefined && typeof input.sharing !== 'boolean') {
+  const name = input.name == null && current ? current.name : text(input.name, MAX_NAME, 'name');
+  // AppSync passes an optional argument the client left out as null.
+  if (input.sharing != null && typeof input.sharing !== 'boolean') {
     fail('sharing must be true or false.');
   }
   const sharing = typeof input.sharing === 'boolean' ? input.sharing : (current?.sharing ?? false);
@@ -322,7 +322,8 @@ const range = (v: unknown, max: number, field: string) =>
 const toPlace = (v: unknown): Place => {
   if (!isRecord(v)) fail('A place must be an object.');
   return {
-    placeId: text(v.placeId, 200, 'placeId'),
+    // Places v2 ids are long opaque strings.
+    placeId: text(v.placeId, 500, 'placeId'),
     title: text(v.title, 120, 'title'),
     address:
       v.address === undefined || v.address === null || v.address === ''

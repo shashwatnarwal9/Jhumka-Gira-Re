@@ -1,4 +1,5 @@
 import 'package:jhumka_gira_re/application/departure_check_controller.dart';
+import 'package:jhumka_gira_re/application/friends_controller.dart';
 import 'package:jhumka_gira_re/application/providers.dart';
 import 'package:jhumka_gira_re/application/tracking_controller.dart';
 import 'package:jhumka_gira_re/application/trip_controller.dart';
@@ -30,7 +31,10 @@ class SessionController {
     _ref
       ..invalidate(tripControllerProvider)
       ..invalidate(trackingControllerProvider)
-      ..invalidate(departureCheckControllerProvider);
+      ..invalidate(departureCheckControllerProvider)
+      // Another account must not see this one's friends.
+      ..invalidate(friendsControllerProvider)
+      ..invalidate(presenceControllerProvider);
     return const Ok(null);
   }
 }

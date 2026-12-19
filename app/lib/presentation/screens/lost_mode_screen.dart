@@ -11,6 +11,7 @@ import 'package:jhumka_gira_re/domain/entities/check.dart';
 import 'package:jhumka_gira_re/domain/entities/lost_case.dart';
 import 'package:jhumka_gira_re/domain/entities/place_candidate.dart';
 import 'package:jhumka_gira_re/presentation/screens/checklist_screen.dart';
+import 'package:jhumka_gira_re/presentation/screens/friends_screen.dart';
 import 'package:jhumka_gira_re/presentation/widgets/error_text.dart';
 import 'package:jhumka_gira_re/presentation/widgets/item_thumbnail.dart';
 import 'package:jhumka_gira_re/presentation/widgets/open_url.dart';
@@ -28,7 +29,21 @@ class LostModeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final args = (tripId: tripId, itemId: itemId);
     return Scaffold(
-      appBar: AppBar(title: const Text('Lost Mode')),
+      appBar: AppBar(
+        title: const Text('Lost Mode'),
+        actions: [
+          // FR-9.5: a friend nearby can go and look.
+          IconButton(
+            tooltip: 'Ask a friend',
+            icon: const Icon(Icons.group_outlined),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (_) => AskFriendSheet(args: args),
+            ),
+          ),
+        ],
+      ),
       body: switch (ref.watch(lostModeControllerProvider(args))) {
         AsyncData(:final value) => _Body(state: value, args: args),
         AsyncError(:final error) => Center(
@@ -264,7 +279,7 @@ class _Places extends ConsumerWidget {
         for (final (i, c) in places.indexed)
           // FR-8.1: the top 5 carry their A4 estimate (none on
           // snapshots saved before A4, or with no time in the window).
-          _placeTile(context, ref, c, showEstimate: i < 5 && c.estimate > 0),
+          PlaceTile(candidate: c, showEstimate: i < 5 && c.estimate > 0),
       ],
     ),
     AsyncError(:final error) => ListTile(
@@ -286,13 +301,25 @@ class _Places extends ConsumerWidget {
       title: Text('Finding places along this part of your path...'),
     ),
   };
+}
 
-  Widget _placeTile(
-    BuildContext context,
-    WidgetRef ref,
-    PlaceCandidate c, {
-    required bool showEstimate,
-  }) {
+/// A place along a lost window with Call (FR-7.1, FR-7.2); also on a
+/// search shared with a friend, where the path is [whose] (FR-9.5).
+class PlaceTile extends ConsumerWidget {
+  const PlaceTile({
+    required this.candidate,
+    this.showEstimate = false,
+    this.whose = 'your',
+    super.key,
+  });
+
+  final PlaceCandidate candidate;
+  final bool showEstimate;
+  final String whose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = candidate;
     final tel = c.place.telUri;
     final near = c.nearby.inMinutes >= 1
         ? '${c.nearby.inMinutes} min nearby'
@@ -307,7 +334,7 @@ class _Places extends ConsumerWidget {
       subtitle: Text(
         [
           if (c.place.address.isNotEmpty) c.place.address,
-          '${c.distanceM.round()} m from your path · $near',
+          '${c.distanceM.round()} m from $whose path · $near',
           if (showEstimate) 'Estimate: ${percent(c.estimate)}',
         ].join('\n'),
       ),
