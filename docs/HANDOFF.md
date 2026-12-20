@@ -34,8 +34,11 @@ are gone: two accounts on two phones add each other by friend code (§10).
 
 ## 3. First real tagging call (after the sandbox deploy)
 
-Tagging now uses NVIDIA's hosted Nemotron 3 Nano Omni (DECISIONS #117). Before the next deploy, store
-the API key from build.nvidia.com as an Amplify secret (the deploy fails without it):
+Tagging now uses NVIDIA's hosted Nemotron 3 Nano Omni (DECISIONS #117). **Done on 2026-12-20:** the key
+is stored as the sandbox secret and the sandbox was redeployed from `main`; the tagging Lambda runs with
+`TAGGING_PROVIDER=nvidia`. Nothing else is needed once NVIDIA's API answers again (it returned 503
+"content safety screening is temporarily unavailable" all morning). On a new sandbox, store the key
+first (the deploy fails without it):
 
 ```sh
 npx ampx sandbox secret set NVIDIA_API_KEY   # paste the nvapi-... key at the prompt
