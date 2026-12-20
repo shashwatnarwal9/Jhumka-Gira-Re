@@ -15,3 +15,12 @@ docs/REPORT_OUTLINE.md
 app/README.md
 docs/screenshots/
 docs/adr/
+
+# uploaded source art and local folders (not published; the README uses docs/readme/ and app/assets/)
+logo/
+Architecture-Group-Icons_*/
+Architecture-Service-Icons_*/
+Category-Icons_*/
+Resource-Icons_*/
+__MACOSX/
+promptfolder/

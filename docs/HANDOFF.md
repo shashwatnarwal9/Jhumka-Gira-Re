@@ -17,10 +17,10 @@ tests, coverage gate, tsc, eslint, prettier, vitest and the offline synth.)
 ## 2. Bootstrap the AWS region once, then deploy the sandbox
 
 **Done on 2026-12-19** (bootstrap and first deploy; TEST_REPORT "Sandbox deployment"). Run
-`npm run sandbox` again after backend changes; `npx ampx sandbox delete` removes it all.
+`npm run sandbox` again after backend changes (last redeploy 2026-12-20, M12 record id fix);
+`npx ampx sandbox delete` removes it all.
 
-`ap-south-1` (and every other region checked) has no `CDKToolkit` stack, so `npx ampx sandbox` cannot
-deploy. As an admin of the account, either open the Amplify console when the sandbox prompts, or run:
+On a new account or region, bootstrap once as an admin, then deploy:
 
 ```sh
 npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ap-south-1
