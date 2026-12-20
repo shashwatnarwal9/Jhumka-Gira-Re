@@ -50,7 +50,7 @@ voice search, Hindi UI, payments, admin panel, Bluetooth tag hardware.
 ### 1.4 References
 - The product brief (kept outside the repository).
 - IEEE Std 830-1998, Recommended Practice for Software Requirements Specifications.
-- `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ERROR_CODES.md`, `docs/CONFIG.md`, `docs/adr/`.
+- `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ERROR_CODES.md`, `docs/CONFIG.md`; ADRs in `docs/adr/` (kept locally, not in git).
 
 ### 1.5 Overview
 Section 2 describes the product context, users and constraints. Section 3 lists the specific

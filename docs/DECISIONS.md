@@ -1,6 +1,6 @@
 # Decision log
 
-Small decisions, newest last. Big ones are promoted to ADRs (`docs/adr/`).
+Small decisions, newest last. Big ones are promoted to ADRs (`docs/adr/`, kept locally, not in git; cited as ADR-NNNN).
 Format: **decision** - options considered - reason.
 
 ## M0 (2026-12-18)
