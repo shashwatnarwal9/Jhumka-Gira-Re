@@ -4,7 +4,7 @@
 
 # Jhumka Gira Re
 
-**Lost a jhumka on the way home? Find out where it fell.**
+**Lost a jhumka on the way home? Find out exactly where it fell.**
 
 One fitcheck photo when you head out. The app remembers your walk, checks in each time you leave a
 place, and if something goes missing it shows you where on the path it was lost and who to call.
@@ -22,13 +22,72 @@ place, and if something goes missing it shows you where on the path it was lost 
 
 ---
 
-## The problem
+## Sound familiar?
 
-You come home and one earring is gone. It could be anywhere: the café, the shop, the auto-rickshaw,
-the market lane in between. You retrace the whole day, call places at random, and usually give up.
+> You get home, take off your earrings, and there is only one.
+>
+> Was it the café? The shop where you tried on three dupattas? The auto? The crowd near the metro gate?
+> You retrace the whole day in your head, call two places at random, and finally give up on it,
+> along with the story of the person who gave it to you.
 
-Small things (jhumkas, rings, watches, glasses, keys, wallets) get lost **on the move**, and nobody
-remembers exactly when they last had them.
+It isn't only jhumkas. A **nose pin** at a sangeet. **Reading glasses** on a park bench. **Car keys** after dinner
+in Hauz Khas. A **watch** taken off to wash your hands. Small things get lost **on the move**, and the hard part
+is never "what" but "**where, and when did I last have it?**"
+
+The app is named after the old Bollywood song in which a jhumka falls somewhere in Bareilly's bazaar and
+nobody knows where. This time, you find out.
+
+## A Saturday in Connaught Place
+
+Meet **Riya**. She's heading to Connaught Place with her grandmother's silver jhumkas on.
+
+**Before she leaves**, she opens the app and takes one mirror selfie. The AI looks at it and lists what she
+could lose: *silver jhumka, steel watch, black sunglasses, house keys*. It skips
+the clothes and the phone. She taps **Start trip** and goes.
+
+**25 minutes at Wenger's** for pastries. As she walks out, her phone buzzes: *"Still have everything?"*
+She glances at the list and taps **All good** right in the notification. She never has to open the app.
+
+**30 minutes bargaining at Janpath Market.** Leaving, the phone asks again. She touches her ears. **One jhumka is
+gone.** She ticks it as missing.
+
+**Lost Mode opens.** The app knows she still had it leaving Wenger's and didn't leaving Janpath, so it lost it on
+the walk between the two, and most likely at the stall where she stood the longest. It shows that stretch in red
+on the map and ranks the shops along it, each with a **Call** button.
+
+She calls the top one. Her friend **Asha**, who is two lanes away, gets the search on her phone through
+**Ask a friend**, walks over and checks the counter while they chat in the app.
+
+```mermaid
+journey
+    title Riya's Saturday in Connaught Place
+    section Leaving home
+      One fitcheck photo, 4 items listed: 5: Riya
+    section Wenger's, 25 min
+      Still have everything, All good: 5: Riya
+    section Janpath Market, 30 min
+      Bargaining at the stalls: 4: Riya
+      Leaving, one jhumka is missing: 1: Riya
+    section Lost Mode
+      Lost between Wenger's and Janpath: 3: Riya
+      Calls the top-ranked stall: 4: Riya
+      Asha checks the counter nearby: 4: Riya, Asha
+```
+
+*Riya is made up, but her Saturday isn't: it is the **sample account** on the live backend (three seeded trips
+around New Delhi, with the jhumka missing at Janpath Market) and the replayed walk in the demo.*
+
+## User stories
+
+| As a… | I want to… | So that… | Feature |
+|---|---|---|---|
+| person heading out | list what I'm wearing with one photo | I don't type a checklist every time | 📸 AI fitcheck |
+| person on the move | be asked only when I leave a place I stayed at | I'm reminded at the right moment, not every five minutes | ⏰ Departure checks |
+| busy person | answer from the notification | checking costs one tap | ⏰ *All good* action |
+| person who just lost something | see where on my path it fell | I search one stretch, not the whole day | 🔎 Lost Mode |
+| person who wants it back | see which places to call, best first | the first call is the one most likely to help | 🔎 Ranked places + Call |
+| friend nearby | get the search and chat with the owner | I can look on the spot | 👯 Ask a friend |
+| privacy-minded user | see and stop tracking at any time, delete a trip | my location is mine | 🔒 Tracking pill, Stop, delete |
 
 ## The idea, in three steps
 
@@ -71,7 +130,7 @@ flowchart LR
     J --> L([Ask a friend to look and chat])
 ```
 
-**Where did it fall?** Each answer is evidence. The item was last seen at check *L* and missed at check *M*,
+**Where did it fall?** Each answer is evidence, like Riya's two taps. The item was last seen at check *L* and missed at check *M*,
 so it was lost on the path between them (the *lost window*). Inside that window the app finds where you
 stopped, asks Amazon Location for places along the stretch, and scores each one by how long you spent
 near it. The longer you lingered close to a place, the higher it ranks.
