@@ -96,7 +96,8 @@ around New Delhi, with the jhumka missing at Janpath Market) and the replayed wa
 | Take one photo of your outfit. AI lists the small things you could lose and skips clothes and your phone. | The app records your path. When you leave a place where you stayed 10+ minutes it asks **"Still have everything?"** One tap answers. | If something is missing, **Lost Mode** narrows it to the stretch of path between "still had it" and "gone", ranks the places along it, and lets you call them or ask a nearby friend to look. |
 
 <p align="center">
-  <img src="docs/readme/screens.png" alt="App screens: the departure checklist, Lost Mode with ranked places, asking a friend, and friends on the map" width="100%">
+  <img src="docs/readme/stitch-screens.png" alt="Eight screen designs in rose and coral: sign in, Home with Active Trip and Lost Mode cards, Fitcheck with the detected items, the active trip map with a departure prompt, the Still have everything checklist, Lost Mode with ranked places to call, the Ask a friend sheet, and a shared search with chat" width="100%"><br>
+  <sub>Screen designs made in Google Stitch ("Jhumka Rose &amp; Coral"); the app is built from them, with small differences listed in DECISIONS #109-#114 and #120.</sub>
 </p>
 
 ## Features
