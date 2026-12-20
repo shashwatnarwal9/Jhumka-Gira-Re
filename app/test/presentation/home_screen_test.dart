@@ -199,6 +199,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('M12 the header names the app in plain text, no ringed letters', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.text('Jhumka Gira Re'), findsOneWidget);
+    expect(find.text('Jhumk'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('FR-5.8 settings open from the home screen', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();

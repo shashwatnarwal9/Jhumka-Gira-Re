@@ -8,6 +8,10 @@ import { tagFitcheck } from '../functions/tag-fitcheck/resource';
 const ownerField = () =>
   a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]);
 
+// Each model declares `id`: the app picks ids offline, and with field auth on `owner`
+// the create resolver allows only declared fields, so an implicit `id` was refused ("Unauthorized on
+// [id]").
+
 /**
  * Records are owner-scoped (BR-5): `allow.owner()` stores `<sub>::<username>` in `owner` and filters
  * every read and write by the caller's token. Path points are not here (Location Tracker, ADR-0003).
@@ -23,6 +27,7 @@ export const schema = a.schema({
 
   Trip: a
     .model({
+      id: a.id().required(), // declared on purpose, see the note above `schema`
       title: a.string(),
       status: a.ref('TripStatus').required(),
       startedAt: a.datetime().required(),
@@ -39,6 +44,7 @@ export const schema = a.schema({
 
   Item: a
     .model({
+      id: a.id().required(), // declared on purpose, see the note above `schema`
       tripId: a.id().required(),
       trip: a.belongsTo('Trip', 'tripId'),
       name: a.string().required(),
@@ -54,6 +60,7 @@ export const schema = a.schema({
 
   Check: a
     .model({
+      id: a.id().required(), // declared on purpose, see the note above `schema`
       tripId: a.id().required(),
       trip: a.belongsTo('Trip', 'tripId'),
       type: a.ref('CheckType').required(),
@@ -75,6 +82,7 @@ export const schema = a.schema({
 
   LostCase: a
     .model({
+      id: a.id().required(), // declared on purpose, see the note above `schema`
       tripId: a.id().required(),
       trip: a.belongsTo('Trip', 'tripId'),
       itemId: a.id().required(),

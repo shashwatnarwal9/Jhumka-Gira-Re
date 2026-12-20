@@ -113,3 +113,14 @@ These are the "Not executed" rows of `docs/TEST_REPORT.md` that only need the de
   while the screen is open). A third account C must never see the search: `getShare(shareId:
   "<id>")` as C returns FORBIDDEN. End the search, then check that its `SHARE#<id>` rows are gone from
   the social table.
+
+## 11. Sample account (M12)
+
+- Sign in with `demo@jhumkagirare.example`; the password was given to the owner in the session and is
+  not stored here (reset it with `aws cognito-idp admin-set-user-password --permanent`).
+- Three ended trips (Connaught Place shopping with a missing jhumka, Hauz Khas dinner, Lodhi Garden
+  walk). Their paths stay in the tracker for 30 days; to re-seed:
+  `pip install pycognito requests` then
+  `python scripts/seed_sample.py app/lib/amplify_outputs.dart demo@jhumkagirare.example <password>`.
+- The sandbox must include the M12 schema fix (models declare `id`): deploying from a branch without
+  it brings back "Unauthorized on [id]" for every record the app creates.

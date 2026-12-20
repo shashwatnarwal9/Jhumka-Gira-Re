@@ -2,6 +2,16 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M12 Sample account, record sync fix, logo on the map
+- Fix (backend): the deployed API refused every record the app created ("Unauthorized on [id]"): the
+  app picks ids offline, and with field auth on `owner` the create resolver allows only declared
+  fields. Trip, Item, Check and LostCase now declare `id`; planting another owner is still refused.
+- App: the Home header names the app in plain text ("Jhumka Gira Re", no ringed letters); on a live
+  trip the newest fix is drawn as the jhumka logo.
+- Sample account `demo@jhumkagirare.example` on the sandbox with three ended trips in New Delhi
+  (`scripts/seed_sample.py`).
+- Tests: 4 Vitest cases (each model declares `id`), 1 widget test (plain header).
+
 ## M10 Stitch UI
 - App: the whole UI follows the Stitch design system "Jhumka Rose & Coral" (rose `#C43B70`, coral
   `#E88D5E`, blush background, white cards, Plus Jakarta Sans / Lato / Spline Sans Mono bundled, pill
