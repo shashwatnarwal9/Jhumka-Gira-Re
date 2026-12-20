@@ -43,14 +43,3 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
-
-# generated backend config (`npm run sandbox` in backend/) and secrets
-amplify_outputs*
-amplifyconfiguration*
-.env*
-
-# test coverage and build outputs
-coverage/
-*.apk
-*.aab
-.kotlin/

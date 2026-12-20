@@ -1,0 +1,41 @@
+# amplify
+node_modules
+.amplify
+amplify_outputs*
+amplifyconfiguration*
+
+# secrets and local-only files
+.env*
+coverage/
+
+# documentation and diagrams (kept locally; the published ones are the report, architecture PDF and slides)
+docs/*
+!docs/readme/
+docs/readme/social-preview.png
+*.md
+!/README.md
+
+# uploaded source art and local folders (not published)
+logo/
+stitch_pastel_pink_theme_ui/
+Architecture-Group-Icons_*/
+Architecture-Service-Icons_*/
+Category-Icons_*/
+Resource-Icons_*/
+__MACOSX/
+promptfolder/
+
+# tool state, editors, OS files, build outputs
+.gstack/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+__pycache__/
+.venv/
+*.apk
+*.aab
+.kotlin/

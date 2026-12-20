@@ -1,0 +1,13 @@
+{
+  "name": "jhumka-gira-re",
+  "private": true,
+  "description": "Runs the backend's scripts from the repository root; dependencies live in backend/package.json",
+  "license": "ISC",
+  "scripts": {
+    "setup": "npm --prefix backend ci",
+    "check": "npm --prefix backend run check",
+    "test": "npm --prefix backend test",
+    "synth": "npm --prefix backend run synth",
+    "sandbox": "npm --prefix backend run sandbox"
+  }
+}
