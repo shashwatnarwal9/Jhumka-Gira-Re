@@ -35,8 +35,11 @@ Final list (M8, friends added in M9). Each item says where it comes from and, wh
   server copy only as a fallback, so an old trip on a new phone may have no path.
 
 ## AI tagging
-- One AI call per trip (BR-3) on Amazon Nova Lite; it can miss items or name them loosely, which is why
+- One AI call per trip (BR-3) on NVIDIA's hosted Nemotron 3 Nano Omni (Bedrock Nova Lite as a fallback); it can miss items or name them loosely, which is why
   the user confirms the list (BR-4) and can add items by hand.
+- With NVIDIA the photos leave AWS: the Lambda sends them to NVIDIA's API, a free trial service whose
+  data-retention terms are not published on the model page. Upgrade path: a self-hosted NIM or
+  Bedrock once its quota is raised (DECISIONS #117). Only JPEG and PNG photos are accepted there.
 - Only the allowed categories are tracked (BR-10); clothing, footwear, phones and self-tracked devices
   are skipped on purpose.
 - At most 20 taggings per user per day. The ledger listing sees the first 1000 entries of a user, and a

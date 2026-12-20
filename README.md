@@ -103,7 +103,7 @@ around New Delhi, with the jhumka missing at Janpath Market) and the replayed wa
 
 | | Feature | What it does |
 |---|---|---|
-| 📸 | **AI fitcheck** | One photo (plus up to 5 close-ups); Amazon Bedrock lists the losable items. You can edit, add or remove any of them. |
+| 📸 | **AI fitcheck** | One photo (plus up to 5 close-ups); an AI model (NVIDIA Nemotron 3 Nano Omni) lists the losable items. You can edit, add or remove any of them. |
 | 🛰️ | **Path recording** | GPS in a foreground service with the "Tracking on" pill and Stop always visible. Offline gaps are buffered and sent later. |
 | ⏰ | **Departure checks** | Stay detection (10 min within 40 m, then 75 m away twice) raises "Still have everything?" with *All good* right in the notification. |
 | 🔎 | **Lost Mode** | The lost window from your answers, the stops inside it, and every place along that stretch, each with an estimate and a call button. |
@@ -162,7 +162,7 @@ near it. The longer you lingered close to a place, the higher it ranks.
 | **Amazon DynamoDB** | Trips, items, checks and lost cases; a second table for friends, shares and chat (positions expire by TTL) |
 | **AWS Lambda** | `geo` (path, places, deletion), `tag-fitcheck` (AI tagging), `social` (friends and chat) |
 | **Amazon Location Service** | Tracker stores the path, Places finds what is along it, Maps draws the street map |
-| **Amazon Bedrock** | Nova Lite reads the fitcheck photo and returns the item list (one call per trip, capped per day) |
+| **Amazon Bedrock** | Fallback tagger (Nova Lite), switched off while the account's quota is 0; tagging uses NVIDIA's hosted Nemotron 3 Nano Omni from the `tag-fitcheck` Lambda (one call per trip, capped per day) |
 | **Amazon S3** | Fitcheck photos (compressed on the phone first) and the tagging ledger |
 | **Amazon CloudWatch** | Structured Lambda logs: never photo bytes or full coordinates |
 
@@ -248,8 +248,9 @@ cd app && flutter analyze && flutter test --coverage && dart run tool/coverage_g
 - **Working:** everything above on the sample data (emulator runs). On the deployed backend, sign-in,
   records and path storage were checked directly; places and friends are covered by tests with mocked
   AWS clients and a direct Lambda call.
-- **Waiting on the AWS account:** AI tagging. The account's Bedrock quota is currently 0 tokens a day, so
-  tagging falls back to adding items by hand until the limit is raised (HANDOFF §3).
+- **Waiting on a first live answer:** AI tagging now calls NVIDIA's Nemotron 3 Nano Omni (the account's Bedrock
+  quota is 0). NVIDIA's API was down when it was tried (2026-12-20), and the key still has to be stored as a
+  sandbox secret (HANDOFF §3). Until then tagging falls back to adding items by hand.
 - **Not measured yet:** battery over an hour, behaviour with the screen locked on a real phone, and a field
   walk. The full list is in [LIMITATIONS.md](docs/LIMITATIONS.md).
 

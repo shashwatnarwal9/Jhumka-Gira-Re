@@ -12,7 +12,7 @@ flowchart LR
   AppSync --> DDB[(DynamoDB<br/>Trip, Item, Check, LostCase<br/>owner rules)]
   AppSync --> TagFn[Lambda tag-fitcheck]
   AppSync --> GeoFn[Lambda geo<br/>pushPositions, getTripPath,<br/>findPlacesAlong, deleteTripData]
-  TagFn --> Bedrock[Amazon Bedrock<br/>Nova Lite Converse]
+  TagFn --> Bedrock[NVIDIA Nemotron Nano Omni API<br/>or Amazon Bedrock Nova Lite]
   TagFn -- photos read, tagging-ledger --> S3
   GeoFn --> Tracker[Amazon Location Tracker]
   GeoFn --> Places[Amazon Location Places<br/>SearchNearby]

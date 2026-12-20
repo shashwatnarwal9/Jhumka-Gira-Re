@@ -6,7 +6,7 @@ Decisions are in `docs/DECISIONS.md`; the ADRs it cites (ADR-NNNN) are kept loca
 ## 1. Overall architecture (three tiers)
 
 Flutter app → AppSync GraphQL (Cognito user-pool auth) → DynamoDB models plus Lambda custom operations
-→ Bedrock, Amazon Location (Tracker, Places), S3, and (M9) a DynamoDB table for friends and shared
+→ the tagging model (NVIDIA's hosted Nemotron Nano Omni; Bedrock Nova Lite as a fallback), Amazon Location (Tracker, Places), S3, and (M9) a DynamoDB table for friends and shared
 searches. Map tiles load straight from Amazon Location Maps
 with a restricted API key.
 
@@ -16,7 +16,7 @@ flowchart LR
   App -- identity creds --> S3[(S3 photos)]
   App -- API key --> Maps[Location Maps]
   AppSync --> DDB[(DynamoDB, owner rules)]
-  AppSync --> Tag[Lambda tag-fitcheck] --> Bedrock[Bedrock Nova Lite]
+  AppSync --> Tag[Lambda tag-fitcheck] --> NV[NVIDIA Nemotron Nano Omni<br/>or Bedrock Nova Lite]
   Tag --> S3
   AppSync --> Geo[Lambda geo] --> Tracker[Location Tracker]
   Geo --> Places[Location Places]
@@ -68,7 +68,7 @@ otherwise the in-memory fakes (demo/offline mode), and `GeolocatorLocationSource
   `s3:GetObject/PutObject/DeleteObject` on `tagging-ledger/*`, `s3:ListBucket` conditioned on the prefix
   `tagging-ledger/*`, `bedrock:InvokeModel` on the APAC Nova Lite inference profile, and on the
   foundation model only with `bedrock:InferenceProfileArn` equal to that profile. Environment variables `TRACKER_NAME`, `PHOTO_BUCKET`,
-  `BEDROCK_MODEL_ID`, `MAX_ITEMS`, `MAX_TAGGINGS_PER_DAY`, `PLACES_RADIUS_M`; geo → `geo-places:SearchNearby` on `provider/default`. Granting S3 here (not
+  `TAGGING_PROVIDER`, `NVIDIA_MODEL_ID`, `BEDROCK_MODEL_ID`, `MAX_ITEMS`, the `NVIDIA_API_KEY` secret, `MAX_TAGGINGS_PER_DAY`, `PLACES_RADIUS_M`; geo → `geo-places:SearchNearby` on `provider/default`. Granting S3 here (not
   via `defineStorage` `allow.resource`) avoids the known Gen 2 circular dependency between the data and
   function stacks.
 - `amplify/functions/social` (M9): friends, presence, shared searches and chat over one DynamoDB table

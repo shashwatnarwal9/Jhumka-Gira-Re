@@ -14,11 +14,21 @@ const count = (name: string, fallback?: string): number => {
   if (!Number.isInteger(value) || value < 1) throw new Error(`${name} is not a count`);
   return value;
 };
+// TAGGING_PROVIDER picks the model: 'nvidia' (hosted Nemotron Nano Omni) or 'bedrock' (Nova Lite).
+const useNvidia = env('TAGGING_PROVIDER') === 'nvidia';
 const deps = {
   s3: new S3Client(),
   bedrock: new BedrockRuntimeClient(),
+  ...(useNvidia && {
+    nvidia: {
+      apiKey: env('NVIDIA_API_KEY'), // an Amplify secret, resolved at cold start; never logged
+      model: env('NVIDIA_MODEL_ID'),
+      fetch,
+      sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    },
+  }),
   bucket: env('PHOTO_BUCKET'),
-  modelId: env('BEDROCK_MODEL_ID'),
+  modelId: useNvidia ? env('NVIDIA_MODEL_ID') : env('BEDROCK_MODEL_ID'),
   maxItems: count('MAX_ITEMS'),
   maxPerDay: count('MAX_TAGGINGS_PER_DAY', '20'),
   now: () => new Date(),

@@ -1002,3 +1002,142 @@ describe('tagFitcheck: logs', () => {
     expect(text).not.toContain('"0":255'); // a serialised Uint8Array
   });
 });
+
+// Tagging through NVIDIA's hosted Nemotron Nano Omni (OpenAI-style chat completions over HTTPS).
+describe('NVIDIA model', () => {
+  const API_KEY = 'nvapi-test-key-never-logged';
+  const NV_MODEL = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning';
+  type Call = { url: string; init: RequestInit };
+  let calls: Call[];
+  let replies: (Response | Error)[];
+  const fakeFetch = async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    const next = replies.shift() ?? new Error('no reply queued');
+    if (next instanceof Error) throw next;
+    return next;
+  };
+  const nvDeps = () => ({
+    ...deps,
+    modelId: NV_MODEL,
+    nvidia: { apiKey: API_KEY, model: NV_MODEL, fetch: fakeFetch, sleep: async () => {} },
+  });
+  const nvRun = (args: unknown = ARGS) => tagFitcheck(nvDeps(), SUB, args);
+  const chat = (content: string | null, finish = 'stop') =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { role: 'assistant', content }, finish_reason: finish }],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  const status = (code: number, headers: Record<string, string> = {}) =>
+    new Response(code === 202 ? null : '{"detail":"x"}', { status: code, headers });
+  const sent = (i = 0) => JSON.parse(String(calls[i]?.init.body)) as Record<string, unknown>;
+  const good = JSON.stringify({ items: [item()], skipped: [] });
+
+  beforeEach(() => {
+    calls = [];
+    replies = [];
+  });
+
+  it('TC-07 NVIDIA: one non-streamed chat request with the photos as data URLs, thinking off', async () => {
+    replies.push(chat(good));
+    const result = await nvRun();
+    expect(result).toMatchObject({
+      items: [{ name: 'silver jhumka, left ear' }],
+      modelId: NV_MODEL,
+    });
+    expect(bedrock.calls()).toHaveLength(0);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe('https://integrate.api.nvidia.com/v1/chat/completions');
+    expect(calls[0]?.init.method).toBe('POST');
+    expect((calls[0]?.init.headers as Record<string, string>).Authorization).toBe(
+      `Bearer ${API_KEY}`,
+    );
+    const body = sent();
+    expect(body).toMatchObject({
+      model: NV_MODEL,
+      stream: false,
+      temperature: 0,
+      chat_template_kwargs: { enable_thinking: false },
+    });
+    const [system, user] = body.messages as { role: string; content: unknown }[];
+    expect(system).toEqual({ role: 'system', content: expect.stringContaining('JSON') });
+    const parts = user?.content as { type: string; text?: string; image_url?: { url: string } }[];
+    expect(user?.role).toBe('user');
+    expect(parts.filter((p) => p.type === 'image_url').map((p) => p.image_url?.url)).toEqual([
+      `data:image/jpeg;base64,${Buffer.from(JPEG).toString('base64')}`,
+      `data:image/png;base64,${Buffer.from(PNG).toString('base64')}`,
+    ]);
+    expect(parts.at(-1)?.text).toContain('Allowed categories');
+    expect(ledgerEntry()).toMatchObject({ status: 'done', modelId: NV_MODEL });
+  });
+
+  it('TC-07 NVIDIA: a reasoning block before the answer is ignored', async () => {
+    replies.push(chat(`<think>Is {"items":[]} right? No.</think>${good}`));
+    expect(await nvRun()).toMatchObject({ items: [{ category: 'EARRINGS' }] });
+  });
+
+  it('TC-08 NVIDIA: an answer cut off at max_tokens is retried once with the cut-off text', async () => {
+    replies.push(chat('{"items":[{"name":"silver', 'length'), chat(good));
+    expect(await nvRun()).toMatchObject({ items: [{ name: 'silver jhumka, left ear' }] });
+    const retry = sent(1).messages as { role: string; content: unknown }[];
+    expect(retry.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(retry[2]?.content).toBe('{"items":[{"name":"silver');
+    expect(JSON.stringify(retry[3]?.content)).toContain('cut off');
+  });
+
+  it('TC-08 NVIDIA: invalid output twice is TAGGING_INVALID_OUTPUT and spends the trip', async () => {
+    replies.push(chat('I cannot see the photo.'), chat(null));
+    expectEnvelope(await nvRun(), 'TAGGING_INVALID_OUTPUT');
+    expect(ledgerEntry()).toMatchObject({ status: 'invalid', attempts: 2 });
+  });
+
+  it('NVIDIA: a 202 is polled on the status endpoint until the answer arrives', async () => {
+    replies.push(status(202, { 'NVCF-REQID': 'req-1' }), status(202, { 'NVCF-REQID': 'req-1' }));
+    replies.push(chat(good));
+    expect(await nvRun()).toMatchObject({ items: [{ name: 'silver jhumka, left ear' }] });
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://integrate.api.nvidia.com/v1/chat/completions',
+      'https://integrate.api.nvidia.com/v1/status/req-1',
+      'https://integrate.api.nvidia.com/v1/status/req-1',
+    ]);
+    expect((calls[1]?.init.headers as Record<string, string>).Authorization).toBe(
+      `Bearer ${API_KEY}`,
+    );
+  });
+
+  it.each([
+    ['429', 'RATE_LIMITED', () => status(429)],
+    ['503', 'NETWORK_OFFLINE', () => status(503)],
+    ['a network failure', 'NETWORK_OFFLINE', () => new TypeError('fetch failed')],
+    ['a timeout', 'NETWORK_OFFLINE', () => Object.assign(new Error('x'), { name: 'TimeoutError' })],
+    ['401 (bad key)', 'TAGGING_FAILED', () => status(401)],
+    ['422', 'TAGGING_FAILED', () => status(422)],
+    ['a 200 that is not JSON', 'TAGGING_FAILED', () => new Response('<html>', { status: 200 })],
+    ['a 202 without a request id', 'TAGGING_FAILED', () => status(202)],
+  ])('NVIDIA: %s before an answer is %s and frees the trip for a retry', async (_, code, reply) => {
+    replies.push(reply());
+    expectEnvelope(await nvRun(), code);
+    expect(ledger.has(LEDGER)).toBe(false);
+    expect(JSON.stringify(logged)).not.toContain(API_KEY);
+  });
+
+  it('NVIDIA: the failure log names the HTTP status, never the key or the photos', async () => {
+    replies.push(status(401));
+    await nvRun();
+    expect(logged).toContainEqual({ service: 'nvidia', httpStatus: 401 });
+    const text = JSON.stringify(logged);
+    expect(text).not.toContain(API_KEY);
+    expect(text).not.toContain(Buffer.from(JPEG).toString('base64'));
+  });
+
+  it.each([
+    ['WebP', WEBP],
+    ['GIF', GIF],
+  ])('NVIDIA: a %s photo is refused before the trip is reserved', async (_, data) => {
+    stored[ITEM] = photo(data);
+    expectEnvelope(await nvRun(), 'VALIDATION_ERROR');
+    expect(calls).toHaveLength(0);
+    expect(ledger.has(LEDGER)).toBe(false);
+  });
+});

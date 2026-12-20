@@ -6,7 +6,7 @@ sequenceDiagram
   participant API as AppSync tagFitcheck
   participant Fn as tag-fitcheck Lambda
   participant L as Ledger (S3 tagging-ledger/sub/)
-  participant BR as Bedrock Nova Lite
+  participant BR as NVIDIA Nemotron Nano Omni (or Bedrock Nova Lite)
   U->>FC: fitcheck photo + up to 5 item photos (1600 px, q75)
   FC->>PS: upload fitchecks/{identityId}/{tripId}/... with owner-sub metadata
   FC->>API: tagFitcheck(tripId, fitcheckPhotoKey, itemPhotoKeys)
@@ -21,8 +21,8 @@ sequenceDiagram
   else new trip
     Fn->>PS: GetObject each photo: owner-sub == sub? (else "not available")
     Fn->>L: PutObject pending (IfNoneMatch *); lost race: FITCHECK_ALREADY_TAKEN
-    Fn->>BR: Converse (all images, compact JSON only, temperature 0)
-    alt Bedrock fails before answering
+    Fn->>BR: one chat request (all images, compact JSON only, temperature 0)
+    alt the model fails before answering
       Fn->>L: DeleteObject (trip free again)
       Fn-->>API: RATE_LIMITED / NETWORK_OFFLINE / TAGGING_FAILED
     else answered

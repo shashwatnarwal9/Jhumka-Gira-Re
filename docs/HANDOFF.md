@@ -34,6 +34,21 @@ are gone: two accounts on two phones add each other by friend code (§10).
 
 ## 3. First real tagging call (after the sandbox deploy)
 
+Tagging now uses NVIDIA's hosted Nemotron 3 Nano Omni (DECISIONS #117). Before the next deploy, store
+the API key from build.nvidia.com as an Amplify secret (the deploy fails without it):
+
+```sh
+npx ampx sandbox secret set NVIDIA_API_KEY   # paste the nvapi-... key at the prompt
+npm run sandbox
+```
+
+The key is also in `.env.local` (git-ignored) for local checks. It was pasted into a chat session on
+2026-12-20; rotate it at build.nvidia.com if that matters. The free endpoint is a trial service under
+NVIDIA's API Trial Terms. To go back to Bedrock, set `TAGGING_PROVIDER` to `bedrock` in
+`amplify/backend.ts` once the quota below is raised.
+
+The Bedrock notes below apply only to that fallback.
+
 - **Blocker found on 2026-12-19: the account's Bedrock quotas are 0** in ap-south-1 (Nova Lite tokens
   per day, tokens per minute and requests per minute; every other model too), so every tagging call
   fails with ThrottlingException. In the console: Service Quotas → Amazon Bedrock → "Cross-region model

@@ -256,6 +256,19 @@ The NFR-3 window times in runs 4 and 5 (1712 ms, 1026 ms) are slower than the 39
 over the 1 s target; the second emulator was on the machine during both runs and the cause was not
 isolated (SRS footnote 15).
 
+### M11 NVIDIA tagging (2026-12-20)
+
+| Command (in) | Result |
+|---|---|
+| `TZ=UTC npx vitest run amplify/functions/tag-fitcheck/logic.test.ts` before the change (the new NVIDIA block written first) | 15 failed, 133 passed: the tests ran against the Bedrock path |
+| same after the change | 148 passed |
+| `npx tsc --noEmit -p amplify`, `npx prettier --check`, `npx eslint amplify` (root) | clean, except one `no-non-null-assertion` error in the owner's uncommitted edit of `amplify/data/resource.test.ts`, which is not part of this change |
+| `TZ=UTC npx vitest run` (root) | 350 passed in 11 files (16 new NVIDIA cases, plus the 4 `id` cases from the owner's working copy that M12 later committed); the contract test sets `TAGGING_PROVIDER=bedrock` for its Nova Lite fixture |
+| `npm run synth` (root) | synth ok, with the `NVIDIA_API_KEY` secret on tag-fitcheck |
+| Live: the real `tagFitcheck` (S3 faked) against `integrate.api.nvidia.com` with the app's portrait image | 503 after 837 ms, returned as NETWORK_OFFLINE with the log `{"service":"nvidia","httpStatus":503}` (no key, no photo data) |
+| Live: raw requests (NVIDIA's own sample with its example image URL; our base64 photo; ours with thinking off) | each 503 `content safety screening is temporarily unavailable`; the same for nemotron-3.5-super-vl, qwen4-35b-a3b and inkling-2-mini with the same key; the key itself lists 33 models |
+| Retry loop every 2 min, 10:27-11:06 | 20 tries, all 503 with the same message; NVIDIA's API did not recover, so no image was tagged |
+
 ### M12 (2026-12-20)
 
 - **Deployed API, before the fix:** as the sample user, `createTrip` with a client id returned
@@ -353,4 +366,5 @@ isolated (SRS footnote 15).
 | M10 motions not built: the dashed path, the Lost Mode "Breadcrumb Rewind", the curved-wave nav, the confirm-items carousel, the checkmark morph | Not built (DECISIONS #114), so nothing to run. |
 | Signing in on the new sign-in screen; the sign-up, confirm-code and reset steps on the device | The screen was seen once (M10 run 2); signing in needs a test account and Bedrock tagging is blocked by quota (HANDOFF §3). |
 | The M10 UI on a physical phone, other screen sizes, TalkBack | Only the API 35 emulator (1080 x 2400) was used. |
+| A tagging answer from NVIDIA (item names from a real photo, NFR-2 latency, whether `enable_thinking: false` is accepted) and tagging through the deployed Lambda | NVIDIA's hosted API answered 503 "content safety screening is temporarily unavailable" for every model from 10:27 to 11:06 on 2026-12-20; the secret is not set on the sandbox yet (HANDOFF §3). |
 | Rendering the Mermaid diagrams | No Mermaid renderer is installed here; the `.mmd` files were checked by reading only. GitHub renders them after the push. |

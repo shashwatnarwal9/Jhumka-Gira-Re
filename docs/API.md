@@ -115,8 +115,12 @@ request, prev }` (no `info`); the geo and social handlers route on `fieldName`.
 
 ## AI tagging contract (`amplify/functions/tag-fitcheck/logic.ts`)
 
-- Bedrock **Converse** API, model from `BEDROCK_MODEL_ID` (ap-south-1: `apac.amazon.nova-lite-v1:0`),
-  `temperature: 0`, one request per trip with the fitcheck image plus up to 5 item images labelled
+- Model chosen by `TAGGING_PROVIDER` (DECISIONS #117). `nvidia` (default): NVIDIA's hosted chat
+  completions API (`https://integrate.api.nvidia.com/v1/chat/completions`, model `NVIDIA_MODEL_ID` =
+  `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, key from the `NVIDIA_API_KEY` secret), not streamed,
+  thinking off, photos as base64 JPEG/PNG data URLs, a 202 polled on `/v1/status/<id>`, 11 s per call.
+  `bedrock`: the Converse API, model from `BEDROCK_MODEL_ID` (ap-south-1: `apac.amazon.nova-lite-v1:0`).
+  Both: `temperature: 0`, one request per trip with the fitcheck image plus up to 5 item images labelled
   "photo 0", "photo 1", ... and a text instruction.
 - The model must answer **JSON only**:
 
@@ -153,13 +157,15 @@ request, prev }` (no `info`); the geo and social handlers route on `fieldName`.
   photo is not available."), so the Lambda reveals nothing about other users' photos.
 - **One AI call per trip (BR-3, ADR-0010):** after the photos are checked, the Lambda reserves
   `tagging-ledger/<sub>/<tripId>.json` with a conditional write (`IfNoneMatch: '*'`) *before* calling
-  Bedrock, so concurrent calls make one Converse request. The slot is consumed once the model has
-  answered (valid or not); it is released only if Bedrock failed before answering. The final result is
+  the model, so concurrent calls make one model request. The slot is consumed once the model has
+  answered (valid or not); it is released only if the model failed before answering. The final result is
   stored in the ledger: a repeat call with the same photo keys returns it (recovery of a lost response);
   any other repeat returns FITCHECK_ALREADY_TAKEN. More than 5 item photos returns TOO_MANY_PHOTOS.
 - **Cost guard:** at most `MAX_TAGGINGS_PER_DAY` (20) taggings per user in 24 h, else RATE_LIMITED.
-- **Errors:** throttling → RATE_LIMITED; Bedrock unavailable/timeout → NETWORK_OFFLINE (retry, slot
-  released); access denied / invalid request → TAGGING_FAILED (manual entry); ledger storage
+- **Errors:** throttling (Bedrock ThrottlingException, NVIDIA 429) → RATE_LIMITED; model unavailable or
+  timed out (NVIDIA 5xx or no answer) → NETWORK_OFFLINE (retry, slot released); access denied / invalid
+  request (NVIDIA 401, 422) → TAGGING_FAILED (manual entry); with NVIDIA, a WebP or GIF photo →
+  VALIDATION_ERROR before the slot is reserved; ledger storage
   misconfigured → FORBIDDEN. The Lambda times out after 25 s, inside AppSync's 30 s resolver limit.
 - **Output budget:** `maxTokens` 4096 and compact JSON; an answer cut off at the limit counts as invalid
   and gets the one stricter retry. Malformed items are dropped individually (names truncated to 80
