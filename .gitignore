@@ -18,6 +18,7 @@ docs/adr/
 
 # uploaded source art and local folders (not published; the README uses docs/readme/ and app/assets/)
 logo/
+stitch_pastel_pink_theme_ui/
 Architecture-Group-Icons_*/
 Architecture-Service-Icons_*/
 Category-Icons_*/
