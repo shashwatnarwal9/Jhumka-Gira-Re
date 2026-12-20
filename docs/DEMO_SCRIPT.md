@@ -3,7 +3,7 @@
 The demo story from the product brief, run on the working build: fake backend (no AWS needed), replayed GPS trace
 `assets/demo_traces/bazaar_walk.json` (walk, 12 min at Cafe X, walk, 15 min at Shop Y, walk; 36 min of
 trace). Everything below was seen on the Android 15 emulator in the TC-36 and TC-38 runs
-(`docs/TEST_REPORT.md`); the screenshots are in `docs/screenshots/`.
+(`docs/TEST_REPORT.md`); the screenshots are in `docs/screenshots/` (kept locally, not in git).
 
 ## Setup (before the talk)
 
