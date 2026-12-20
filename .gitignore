@@ -24,3 +24,17 @@ Category-Icons_*/
 Resource-Icons_*/
 __MACOSX/
 promptfolder/
+
+# tool state, editors, OS files, build outputs
+.gstack/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+__pycache__/
+.venv/
+*.apk
+*.aab
