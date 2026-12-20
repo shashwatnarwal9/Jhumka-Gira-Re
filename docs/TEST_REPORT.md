@@ -1,7 +1,8 @@
 # Test report
 
 Only results from real runs in this repository are recorded here. Anything not run is listed under
-"Not executed" with the reason.
+"Not executed" with the reason. Screenshot paths (`docs/screenshots/...`) refer to the local copies;
+they are not published in git.
 
 ## Environment
 
