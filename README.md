@@ -57,5 +57,5 @@ npm test                 # vitest only
 npm run sandbox          # deploy your personal sandbox; writes app/lib/amplify_outputs.dart
 ```
 
-Status: milestones M0-M9 are done (`docs/PROGRESS.md`); what was tested and what was not is in
+Status: milestones M0-M10 are done (tags `m0-done` to `m10-done`, `CHANGELOG.md`); what was tested and what was not is in
 `docs/TEST_REPORT.md`; the 2-minute demo is `docs/DEMO_SCRIPT.md`.

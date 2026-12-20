@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Tokens of the Stitch design system "Jhumka Rose & Coral" (docs/plans/M10.md).
+/// Tokens of the Stitch design system "Jhumka Rose & Coral" (docs/DECISIONS.md #105).
 abstract final class AppColors {
   static const primary = Color(0xFFC43B70);
   static const primaryContainer = Color(0xFFE86A9A);

@@ -7,3 +7,9 @@ amplifyconfiguration*
 # secrets and local-only files
 .env*
 coverage/
+
+# internal working notes (kept locally, not published)
+docs/plans/
+docs/PROGRESS.md
+docs/REPORT_OUTLINE.md
+app/README.md
