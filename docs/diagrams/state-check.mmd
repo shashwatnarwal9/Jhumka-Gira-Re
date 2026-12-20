@@ -1,6 +1,0 @@
-%% Check state machine (enforced in domain/entities/check.dart)
-stateDiagram-v2
-  [*] --> ANSWERED: START_FITCHECK (all items present)
-  [*] --> PENDING: DEPARTURE raised (A6)
-  PENDING --> ANSWERED: All good / checklist saved
-  ANSWERED --> ANSWERED: answered again\n(newer answer wins, older kept in history)

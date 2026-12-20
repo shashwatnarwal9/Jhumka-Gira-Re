@@ -8,15 +8,11 @@ amplifyconfiguration*
 .env*
 coverage/
 
-# internal working notes (kept locally, not published)
-docs/plans/
-docs/PROGRESS.md
-docs/REPORT_OUTLINE.md
-app/README.md
-docs/screenshots/
-docs/adr/
+# documentation and diagrams (kept locally; the published ones are the report, architecture PDF and slides)
+docs/
+*.md
 
-# uploaded source art and local folders (not published; the README uses docs/readme/ and app/assets/)
+# uploaded source art and local folders (not published)
 logo/
 stitch_pastel_pink_theme_ui/
 Architecture-Group-Icons_*/

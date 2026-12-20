@@ -1,6 +1,0 @@
-%% Trip state machine (enforced in domain/entities/trip.dart)
-stateDiagram-v2
-  [*] --> ACTIVE: inventory confirmed (FR-2.1)\n[no other ACTIVE trip, BR-2]
-  ACTIVE --> ENDED: end trip (FR-2.3)
-  ENDED --> [*]: delete trip (FR-2.5, only from ENDED)
-  note right of ENDED: ENDED -> ACTIVE is illegal (TC-18)
