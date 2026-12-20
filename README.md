@@ -99,7 +99,7 @@ around New Delhi, with the jhumka missing at Janpath Market) and the replayed wa
 
 <p align="center">
   <img src="docs/readme/stitch-screens.png" alt="Four screen designs in rose and coral: Home with the Active Trip and Lost Mode cards, Fitcheck with the detected items, the active trip map asking Still have everything, and Lost Mode with ranked places to call" width="100%"><br>
-  <sub>Screen designs made in Google Stitch ("Jhumka Rose &amp; Coral"); the app is built from them, with small differences listed in DECISIONS #109-#114 and #120.</sub>
+  <sub>Screen designs made in Google Stitch ("Jhumka Rose &amp; Coral"); the app is built from them, with small differences.</sub>
 </p>
 
 ## Features
@@ -170,7 +170,7 @@ near it. The longer you lingered close to a place, the higher it ranks.
 | **Amazon CloudWatch** | Structured Lambda logs: never photo bytes or full coordinates |
 
 Everything is serverless and pay-per-use, in one region (Mumbai, `ap-south-1`). More detail:
-[ARCHITECTURE.md](docs/ARCHITECTURE.md), [API.md](docs/API.md), [deployment diagram](docs/diagrams/deployment.mmd).
+[System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf) and chapter 4 of the [project report](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf).
 
 ## Inside the app
 
@@ -201,20 +201,30 @@ flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 -
 ```
 
 Start a trip, take any photo, and watch the replayed walk through Connaught Place. "Still have everything?"
-comes up about a minute and a half in. Mark an item missing and open Lost Mode. The 2-minute stage
-demo is in [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+comes up about a minute and a half in. Mark an item missing and open Lost Mode.
 
 **With your own AWS backend.**
+
+Needs Node.js 20+ and AWS credentials for `ap-south-1`.
 
 ```sh
 cd backend
 npm ci
+npx aws-cdk@latest bootstrap aws://<ACCOUNT_ID>/ap-south-1   # once per AWS account
+npx ampx sandbox secret set NVIDIA_API_KEY                   # once; AI tagging key from build.nvidia.com
 npm run sandbox                        # deploys to your account, writes app/lib/amplify_outputs.dart
 cd ../app && flutter run --dart-define-from-file=../.env.local   # MAP_API_KEY for the street map
 ```
 
-First-time setup (CDK bootstrap, the map key, Bedrock access) is in [HANDOFF.md](docs/HANDOFF.md);
-every setting is in [CONFIG.md](docs/CONFIG.md). For judges, a sample account with three past trips is
+For the street map, create `.env.local` in the repository root (git-ignored) with an Amazon Location API key
+that allows map tiles and static maps:
+
+```
+MAP_API_KEY=<your key>
+AWS_REGION=ap-south-1
+```
+
+Every setting is in appendix B of the [project report](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf). For judges, a sample account with three past trips is
 ready on the project's backend; its login is shared with the submission, not in this repository.
 
 ## Quality
@@ -229,7 +239,7 @@ ready on the project's backend; its login is shared with the submission, not in 
 
 Test-first for every algorithm and every Lambda's `logic.ts`. At least half of the test cases check refusals
 and safe failure: denied permissions, offline, bad AI output, illegal state changes, and other users' data.
-What was run and what was not is in [TEST_REPORT.md](docs/TEST_REPORT.md).
+What was run and what was not is in chapter 6 of the [project report](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf).
 
 ```sh
 cd backend && npm run check                        # backend: typecheck, lint, format, tests, offline synth
@@ -255,18 +265,13 @@ cd ../app && flutter analyze && flutter test --coverage && dart run tool/coverag
 | [`backend/amplify/`](backend/amplify) | Amplify Gen 2 backend: auth, data, storage, three Lambdas |
 | [`backend/contracts/fixtures/`](backend/contracts/fixtures) | JSON samples shared by the Dart and TypeScript tests |
 | [`backend/scripts/`](backend/scripts) | Offline synth check and the sample-account seeder |
-| [`docs/`](docs) | Requirements, design, API, tests, decisions, diagrams |
+| [`docs/readme/`](docs/readme) | Images used on this page |
 
 | Document | Read it for |
 |---|---|
-| [SRS.md](docs/SRS.md) | Requirements and their status |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, algorithms, data flow, security |
-| [API.md](docs/API.md) · [ERROR_CODES.md](docs/ERROR_CODES.md) | Every GraphQL operation and error |
-| [TEST_PLAN.md](docs/TEST_PLAN.md) · [TEST_REPORT.md](docs/TEST_REPORT.md) · [TRACEABILITY.md](docs/TRACEABILITY.md) | What is tested, the results, requirement → code → test |
-| [DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are |
-| [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [HANDOFF.md](docs/HANDOFF.md) · [CONFIG.md](docs/CONFIG.md) | Demo, setup steps, settings |
-| [LIMITATIONS.md](docs/LIMITATIONS.md) · [CHANGELOG.md](CHANGELOG.md) | What it can't do yet, what changed |
-| [`docs/diagrams/`](docs/diagrams) | Use case, sequence, state, class, ER and deployment diagrams (Mermaid) |
+| [Project report (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf) | Requirements (ch. 3), design and diagrams (ch. 4), implementation (ch. 5), testing (ch. 6), results and limitations (ch. 7), API and error codes (app. A), configuration (app. B) |
+| [System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf) | The AWS diagram, what each service does, and who can access what (3 pages) |
+| [Presentation (PPT)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2Fshashwatnarwal9%2FJhumka-Gira-Re%2Fmain%2FAWS-WinterHacks_Presentation.pptx) | The AWS WinterHacks slides |
 
 <div align="center">
 <sub>AWS service icons from the official AWS Architecture Icons. Fonts: Plus Jakarta Sans, Lato and Spline Sans Mono (SIL Open Font License).</sub>
