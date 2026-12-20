@@ -297,7 +297,6 @@ class _Header extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                padding: const EdgeInsets.all(4),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
@@ -305,7 +304,7 @@ class _Header extends ConsumerWidget {
                 child: Sway(
                   trigger: sway,
                   child: Image.asset(
-                    'assets/images/jhumka.png',
+                    'assets/images/logo.png',
                     excludeFromSemantics: true,
                   ),
                 ),

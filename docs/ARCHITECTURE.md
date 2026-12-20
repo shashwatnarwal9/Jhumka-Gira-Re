@@ -125,7 +125,8 @@ cache) → exponential backoff on failure; a whole-call VALIDATION_ERROR drops t
 (NFR-4, NFR-5). Leftover points are flushed at app start. The
 Lambda chunks to the `BatchUpdateDevicePosition` limit and returns per-point errors. `getTripPath`
 de-duplicates by sample time, so a re-sent batch never shows twice. On the map the newest point carries
-the app's jhumka logo as the "you are here" marker, moved in place as points arrive (M12).
+the app's round portrait logo as the "you are here" marker, moved in place as points arrive (M12,
+portrait since M13).
 
 Trip records are offline-first: writes go to a local sqflite record cache marked dirty, then sync to
 AppSync (create on first sync, update afterwards). The app picks each record id offline, so every model

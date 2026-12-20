@@ -2,6 +2,15 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M13 Portrait logo
+- App: the logo is now the portrait (a smiling woman in golden jhumkas and a pink saree) in a round
+  badge: the launcher icon (an adaptive icon on Android 8+, round PNGs below it, replacing Flutter's
+  default), the Home header and the live-position marker on the map. The swinging jhumka stays in the
+  launch wipe and the "found it" sparkle.
+- GitHub: the README opens with the portrait logo; `docs/readme/social-preview.png` is ready for the
+  repository's social preview (HANDOFF §12).
+- Tests: 1 widget test (the header shows the portrait logo).
+
 ## M12 Sample account, record sync fix, logo on the map
 - Fix (backend): the deployed API refused every record the app created ("Unauthorized on [id]"): the
   app picks ids offline, and with field auth on `owner` the create resolver allows only declared
