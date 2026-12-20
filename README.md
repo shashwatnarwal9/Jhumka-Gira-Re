@@ -96,7 +96,7 @@ around New Delhi, with the jhumka missing at Janpath Market) and the replayed wa
 | Take one photo of your outfit. AI lists the small things you could lose and skips clothes and your phone. | The app records your path. When you leave a place where you stayed 10+ minutes it asks **"Still have everything?"** One tap answers. | If something is missing, **Lost Mode** narrows it to the stretch of path between "still had it" and "gone", ranks the places along it, and lets you call them or ask a nearby friend to look. |
 
 <p align="center">
-  <img src="docs/readme/stitch-screens.png" alt="Eight screen designs in rose and coral: sign in, Home with Active Trip and Lost Mode cards, Fitcheck with the detected items, the active trip map with a departure prompt, the Still have everything checklist, Lost Mode with ranked places to call, the Ask a friend sheet, and a shared search with chat" width="100%"><br>
+  <img src="docs/readme/stitch-screens.png" alt="Four screen designs in rose and coral: Home with the Active Trip and Lost Mode cards, Fitcheck with the detected items, the active trip map asking Still have everything, and Lost Mode with ranked places to call" width="100%"><br>
   <sub>Screen designs made in Google Stitch ("Jhumka Rose &amp; Coral"); the app is built from them, with small differences listed in DECISIONS #109-#114 and #120.</sub>
 </p>
 
@@ -243,17 +243,6 @@ cd app && flutter analyze && flutter test --coverage && dart run tool/coverage_g
   photos and path.
 - **No secrets in git**: the map key and the backend config stay local (`.env.local`,
   `amplify_outputs.dart`).
-
-## Honest status
-
-- **Working:** everything above on the sample data (emulator runs). On the deployed backend, sign-in,
-  records and path storage were checked directly; places and friends are covered by tests with mocked
-  AWS clients and a direct Lambda call.
-- **Waiting on a first live answer:** AI tagging now calls NVIDIA's Nemotron 3 Nano Omni (the account's Bedrock
-  quota is 0). NVIDIA's API was down when it was tried (2026-12-20), and the key still has to be stored as a
-  sandbox secret (HANDOFF §3). Until then tagging falls back to adding items by hand.
-- **Not measured yet:** battery over an hour, behaviour with the screen locked on a real phone, and a field
-  walk. The full list is in [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Repository
 
