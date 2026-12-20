@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/assets/images/jhumka.png" alt="Jhumka Gira Re logo: a golden jhumka earring" width="120">
+<img src="docs/readme/logo.png" alt="Jhumka Gira Re logo: a smiling woman in golden jhumkas and a pink saree" width="160">
 
 # Jhumka Gira Re
 
@@ -13,7 +13,7 @@ place, and if something goes missing it shows you where on the path it was lost 
 ![Flutter](https://img.shields.io/badge/Flutter-3.32-02569B?logo=flutter&logoColor=white)
 ![AWS Amplify Gen 2](https://img.shields.io/badge/AWS-Amplify%20Gen%202-FF9900?logo=awsamplify&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/backend-TypeScript-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-686%20passing-15803D)
+![Tests](https://img.shields.io/badge/tests-687%20passing-15803D)
 ![Coverage](https://img.shields.io/badge/domain%20coverage-97.5%25-15803D)
 
 *Built for AWS WinterHacks.*
@@ -217,7 +217,7 @@ ready on the project's backend; its login is shared with the submission, not in 
 
 | Check | Result |
 |---|---|
-| Flutter tests (unit, application, widget, contract, architecture) | 352 passing |
+| Flutter tests (unit, application, widget, contract, architecture) | 353 passing |
 | Backend tests (Vitest, mocked AWS clients) | 334 passing |
 | `domain/` line coverage | 97.5% (gate: 90%) |
 | Static checks | `flutter analyze`, `dart format`, `tsc --strict`, ESLint, Prettier: clean |

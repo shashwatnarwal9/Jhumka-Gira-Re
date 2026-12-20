@@ -256,6 +256,17 @@ The NFR-3 window times in runs 4 and 5 (1712 ms, 1026 ms) are slower than the 39
 over the 1 s target; the second emulator was on the machine during both runs and the cause was not
 isolated (SRS footnote 15).
 
+### M13 (2026-12-20)
+
+- **Portrait logo:** the round badge, launcher icons (legacy PNGs and an adaptive icon), README logo and
+  social preview were generated from the owner's portrait art and inspected as images.
+- **Suites (branch `m13-portrait-logo`):** Flutter 353 passed (1 new), analyze and format clean; the new
+  header test fails with the old header (jhumka image). Prettier clean on the docs.
+- **Build:** `flutter build apk --debug` succeeded, so the adaptive-icon XML, colour and foreground
+  resources compile.
+- **Not verified:** the icon on a launcher and the map marker on a device (no emulator run); the
+  GitHub social preview needs the manual upload in HANDOFF §12.
+
 ### M12 (2026-12-20)
 
 - **Deployed API, before the fix:** as the sample user, `createTrip` with a client id returned

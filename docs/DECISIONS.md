@@ -473,3 +473,9 @@ Format: **decision** - options considered - reason.
      reserved example domain, so no mail is sent) and seeded through the app's own GraphQL operations
      by `scripts/seed_sample.py`, so the records have exactly the app's shapes. The password is given
      to the owner, not stored in git. Paths live in the tracker for 30 days; re-run the script after.
+122. **Portrait logo (M13).** The owner chose the portrait as the app's logo. One round badge (the face
+     and jhumkas cropped from the source art, on blush `#FAE2EC`, white ring) is used for the launcher
+     icon, the Home header and the live-position marker (replacing #119's jhumka). The launcher uses an
+     adaptive icon (blush background, face foreground) because minSdk is 26; the legacy PNGs are the
+     same badge. The jhumka stays in the motion pieces, where it swings. The source art stays out of
+     git (`logo/` is ignored); only the generated sizes are committed.

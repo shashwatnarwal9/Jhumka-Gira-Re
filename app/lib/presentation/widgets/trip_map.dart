@@ -50,7 +50,7 @@ final lostMapBuilderProvider = Provider<LostMapBuilder>(
       ),
 );
 
-/// MapLibre map with the live path (FR-3.3), the live position as the jhumka
+/// MapLibre map with the live path (FR-3.3), the live position as the round
 /// logo, and stay pins (FR-5.7). New fixes extend the newest line; every 50
 /// points a new line starts, so an update never redraws the whole path. Pins
 /// are added, recoloured or removed one by one. The camera follows the latest
@@ -165,16 +165,16 @@ class _TripMapState extends State<TripMap> {
     );
   }
 
-  /// The live position (newest fix) is drawn as the app's jhumka logo.
+  /// The live position (newest fix) is drawn as the app's round portrait logo.
   Future<void> _syncHere(MapLibreMapController c, PathPoint last) async {
     final options = SymbolOptions(
       geometry: LatLng(last.lat, last.lng),
       iconImage: 'here',
-      iconSize: 0.35, // the 373x360 px logo at about 44 dp
+      iconSize: 0.35, // the 384 px round logo at about 44 dp
     );
     final here = _here;
     if (here == null) {
-      final logo = await rootBundle.load('assets/images/jhumka.png');
+      final logo = await rootBundle.load('assets/images/logo.png');
       await c.addImage('here', logo.buffer.asUint8List());
       await c.setSymbolIconAllowOverlap(true);
       _here = await c.addSymbol(options);

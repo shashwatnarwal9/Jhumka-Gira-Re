@@ -124,3 +124,9 @@ These are the "Not executed" rows of `docs/TEST_REPORT.md` that only need the de
   `python scripts/seed_sample.py app/lib/amplify_outputs.dart demo@jhumkagirare.example <password>`.
 - The sandbox must include the M12 schema fix (models declare `id`): deploying from a branch without
   it brings back "Unauthorized on [id]" for every record the app creates.
+
+## 12. GitHub social preview (M13)
+
+GitHub sets the image shown when the repository link is shared only in the web settings (there is no
+API for it): repository **Settings → General → Social preview → Edit → Upload an image**, and pick
+`docs/readme/social-preview.png` (1280×640). The README logo needs nothing: it shows after the push.

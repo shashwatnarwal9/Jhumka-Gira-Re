@@ -209,6 +209,26 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('M13 the header logo is the portrait, not the jhumka', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    bool asset(Widget w, String name) =>
+        w is Image &&
+        w.image is AssetImage &&
+        (w.image as AssetImage).assetName == name;
+    expect(
+      find.byWidgetPredicate((w) => asset(w, 'assets/images/logo.png')),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((w) => asset(w, 'assets/images/jhumka.png')),
+      findsNothing,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('FR-5.8 settings open from the home screen', (tester) async {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
