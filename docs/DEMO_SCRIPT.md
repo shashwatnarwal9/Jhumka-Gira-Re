@@ -56,6 +56,14 @@ Do it before the trip or after **Found it** (Lost Mode stays reachable from the 
 To fit 2 minutes on stage, start the trip about 1:40 before you speak and open with the Cafe X
 notification; the fitcheck can be shown on a second, already-started phone or from the screenshots.
 
+## Option: the sample account on the real backend
+
+A release build connected to the deployed sandbox (`--dart-define-from-file=../.env.local` for map tiles)
+can sign in as `demo@jhumkagirare.example`; the password is shared with the submission, not stored here.
+It holds three seeded trips around New Delhi (Connaught Place with a silver jhumka missing at Janpath
+Market, Hauz Khas, Lodhi Garden) for showing past trips and paths without walking a new one
+(HANDOFF §11, `scripts/seed_sample.py`).
+
 ## If something goes wrong
 
 - No notification: check that notifications are allowed; the pending check also shows as a banner on

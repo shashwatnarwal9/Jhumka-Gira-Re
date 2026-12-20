@@ -3,11 +3,11 @@
 Final list (M8, friends added in M9). Each item says where it comes from and, where there is one, the way out.
 
 ## Not verified in this build
-- **No deployed backend.** The sandbox could not be deployed (the account has no CDK bootstrap stack;
-  HANDOFF §2), so no request reached AWS. The Lambdas are verified with Vitest and mocked AWS clients,
-  the IAM and schema with an offline CDK synth, the app with fakes and an Android 15 emulator. Real
-  sign-in, S3 uploads, Bedrock tagging, Amazon Location search, tracker history and trip deletion all
-  still need a first run against the sandbox (TEST_REPORT "Not executed").
+- **Backend checked only in part.** The sandbox has been deployed in ap-south-1 since 2026-12-19
+  (redeployed 2026-12-20). Checked directly against it: sign-in, record creates and reads, ownership
+  refusal and path storage (M12, TEST_REPORT). Not yet run end to end from the app: S3 uploads, Amazon
+  Location search, trip deletion and friends; these are covered by Vitest with mocked AWS clients.
+  Bedrock tagging is blocked by the account's daily token quota (HANDOFF §3), so items are added by hand.
 - **No physical phone and no field test.** Battery drain over 60 min (NFR-4), the departure notification
   with the screen locked (NFR-2), airplane-mode gaps (NFR-5) and app-kill recovery were not measured.
   The emulator listed the tracking notice as active but did not draw it in the shade.

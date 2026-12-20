@@ -1,61 +1,220 @@
+<div align="center">
+
+<img src="app/assets/images/jhumka.png" alt="Jhumka Gira Re logo: a golden jhumka earring" width="120">
+
 # Jhumka Gira Re
 
-*"My jhumka fell!"* - an Android app that works out where on your trip you lost a small item.
+**Lost a jhumka on the way home? Find out where it fell.**
 
-Take one fitcheck photo when you head out. AI picks out the small things you could lose (jhumkas,
-rings, watches, glasses, keys, wallet, bag). The app records your path; whenever you leave a place you
-stayed at for 10+ minutes it asks "Still have everything?". If something goes missing, Lost Mode shows the
-stretch of path between the last check where you still had it and the one where you didn't, ranks the
-places along it, and lets you call them in one tap. Friends see each other on a map (only if they
-choose to share), and you can ask a nearby friend to go and look at those places and chat about it.
+One fitcheck photo when you head out. The app remembers your walk, checks in each time you leave a
+place, and if something goes missing it shows you where on the path it was lost and who to call.
 
-Built for AWS WinterHacks: Flutter (Android) + AWS Amplify Gen 2 (Cognito, AppSync/DynamoDB, S3, Lambda,
-Amazon Location Tracker/Places/Maps, Amazon Bedrock Nova Lite).
+![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.32-02569B?logo=flutter&logoColor=white)
+![AWS Amplify Gen 2](https://img.shields.io/badge/AWS-Amplify%20Gen%202-FF9900?logo=awsamplify&logoColor=white)
+![TypeScript](https://img.shields.io/badge/backend-TypeScript-3178C6?logo=typescript&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-686%20passing-15803D)
+![Coverage](https://img.shields.io/badge/domain%20coverage-97.5%25-15803D)
+
+*Built for AWS WinterHacks.*
+
+</div>
+
+---
+
+## The problem
+
+You come home and one earring is gone. It could be anywhere: the café, the shop, the auto-rickshaw,
+the market lane in between. You retrace the whole day, call places at random, and usually give up.
+
+Small things (jhumkas, rings, watches, glasses, keys, wallets) get lost **on the move**, and nobody
+remembers exactly when they last had them.
+
+## The idea, in three steps
+
+| 1. Fitcheck | 2. Walk | 3. Find |
+|---|---|---|
+| Take one photo of your outfit. AI lists the small things you could lose and skips clothes and your phone. | The app records your path. When you leave a place where you stayed 10+ minutes it asks **"Still have everything?"** One tap answers. | If something is missing, **Lost Mode** narrows it to the stretch of path between "still had it" and "gone", ranks the places along it, and lets you call them or ask a nearby friend to look. |
+
+<p align="center">
+  <img src="docs/readme/screens.png" alt="App screens: the departure checklist, Lost Mode with ranked places, asking a friend, and friends on the map" width="100%">
+</p>
+
+## Features
+
+| | Feature | What it does |
+|---|---|---|
+| 📸 | **AI fitcheck** | One photo (plus up to 5 close-ups); Amazon Bedrock lists the losable items. You can edit, add or remove any of them. |
+| 🛰️ | **Path recording** | GPS in a foreground service with the "Tracking on" pill and Stop always visible. Offline gaps are buffered and sent later. |
+| ⏰ | **Departure checks** | Stay detection (10 min within 40 m, then 75 m away twice) raises "Still have everything?" with *All good* right in the notification. |
+| 🔎 | **Lost Mode** | The lost window from your answers, the stops inside it, and every place along that stretch, each with an estimate and a call button. |
+| 👯 | **Friends** | Add friends by code. If you both choose to, you see each other on the map (rounded to about 100 m, gone after 24 h). |
+| 💬 | **Ask a friend** | Share one search (path and places) with a friend nearby, and chat while they look. |
+| 🗂️ | **History** | Past trips with their path, stops and items; search them; delete a trip and everything about it. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A([Start trip]) --> B[Fitcheck photo]
+    B --> C{{AI lists the items}}
+    C --> D[Confirm the list]
+    D --> E[Walk: path recorded]
+    E --> F{Stayed 10+ min,<br/>now leaving?}
+    F -- yes --> G["Still have everything?"]
+    G -- All good --> E
+    G -- Something missing --> H[Lost Mode]
+    F -- no --> E
+    H --> I[Lost window from your answers]
+    I --> J[Places along that stretch, ranked]
+    J --> K([Call a place])
+    J --> L([Ask a friend to look and chat])
+```
+
+**Where did it fall?** Each answer is evidence. The item was last seen at check *L* and missed at check *M*,
+so it was lost on the path between them (the *lost window*). Inside that window the app finds where you
+stopped, asks Amazon Location for places along the stretch, and scores each one by how long you spent
+near it. The longer you lingered close to a place, the higher it ranks.
+
+| Step | Algorithm (all pure Dart in `app/lib/domain/algorithms/`) |
+|---|---|
+| Stay and leave | `departure_detector.dart`: dwell-weighted medoid, 40 m stay radius, two fixes beyond 75 m to leave |
+| Lost window | `lost_window.dart`: last check with the item → first check without it |
+| Stops | `stop_detector.dart`: stay points inside the window |
+| Places to search | `place_sampler.dart`: stop centres plus a sample every 100 m, at most 10 searches |
+| Ranking | `place_candidates.dart`: score = Σ time near the place × e^(−distance / λ) |
+
+<p align="center">
+  <img src="docs/readme/map.jpg" alt="Amazon Location street map of Connaught Place, New Delhi" width="80%"><br>
+  <sub>The street map the app draws on: Amazon Location Service, "Standard" style, Connaught Place (where the demo walk happens).</sub>
+</p>
+
+## AWS architecture
+
+<p align="center">
+  <img src="docs/readme/architecture.png" alt="AWS architecture: the Android app talks to Cognito, AppSync and S3; AppSync uses DynamoDB and three Lambdas that call Amazon Location, Bedrock and a social DynamoDB table; all in ap-south-1, deployed with Amplify Gen 2" width="100%">
+</p>
+
+| Service | Role in the app |
+|---|---|
+| **AWS Amplify Gen 2** | The whole backend as TypeScript in `amplify/`, deployed with CloudFormation |
+| **Amazon Cognito** | Email sign-in; the identity pool scopes photo uploads to the user's own S3 prefix |
+| **AWS AppSync** | GraphQL API; every record is owner-only, identity comes from the token |
+| **Amazon DynamoDB** | Trips, items, checks and lost cases; a second table for friends, shares and chat (positions expire by TTL) |
+| **AWS Lambda** | `geo` (path, places, deletion), `tag-fitcheck` (AI tagging), `social` (friends and chat) |
+| **Amazon Location Service** | Tracker stores the path, Places finds what is along it, Maps draws the street map |
+| **Amazon Bedrock** | Nova Lite reads the fitcheck photo and returns the item list (one call per trip, capped per day) |
+| **Amazon S3** | Fitcheck photos (compressed on the phone first) and the tagging ledger |
+| **Amazon CloudWatch** | Structured Lambda logs: never photo bytes or full coordinates |
+
+Everything is serverless and pay-per-use, in one region (Mumbai, `ap-south-1`). More detail:
+[ARCHITECTURE.md](docs/ARCHITECTURE.md), [API.md](docs/API.md), [deployment diagram](docs/diagrams/deployment.mmd).
+
+## Inside the app
+
+```mermaid
+flowchart LR
+    P[presentation<br/>widgets, screens] --> A[application<br/>Riverpod controllers]
+    A --> D[domain<br/>entities, algorithms, ports]
+    DA[data<br/>Amplify, GPS, sqflite, notifications] --> D
+    C[core<br/>pure Dart helpers] -.-> P & A & D & DA
+```
+
+- **One-way layers**, enforced by `app/test/architecture_test.dart`: `domain/` is pure Dart with no
+  Flutter or AWS imports, so every algorithm is unit-tested on its own.
+- **Offline first**: records are saved on the phone and synced to AppSync later; the path is buffered
+  through dead zones.
+- **Ports and fakes**: every outside service (GPS, AI, places, storage, notifications) sits behind an
+  interface with an in-memory fake, so the whole app runs and is tested without AWS.
+
+## Try it
+
+**Without AWS (sample data and a replayed walk).** Needs Flutter 3.32 and an Android emulator or phone.
+
+```sh
+cd app
+flutter pub get
+dart run tool/ensure_outputs.dart     # no backend yet: the app uses in-memory fakes
+flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
+```
+
+Start a trip, take any photo, and watch the replayed walk through Connaught Place. "Still have everything?"
+comes up about a minute and a half in. Mark an item missing and open Lost Mode. The 2-minute stage
+demo is in [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+**With your own AWS backend.**
+
+```sh
+npm ci
+npm run sandbox                        # deploys to your account, writes app/lib/amplify_outputs.dart
+cd app && flutter run --dart-define-from-file=../.env.local   # MAP_API_KEY for the street map
+```
+
+First-time setup (CDK bootstrap, the map key, Bedrock access) is in [HANDOFF.md](docs/HANDOFF.md);
+every setting is in [CONFIG.md](docs/CONFIG.md). For judges, a sample account with three past trips is
+ready on the project's backend; its login is shared with the submission, not in this repository.
+
+## Quality
+
+| Check | Result |
+|---|---|
+| Flutter tests (unit, application, widget, contract, architecture) | 352 passing |
+| Backend tests (Vitest, mocked AWS clients) | 334 passing |
+| `domain/` line coverage | 97.5% (gate: 90%) |
+| Static checks | `flutter analyze`, `dart format`, `tsc --strict`, ESLint, Prettier: clean |
+| Device runs | Full trip → departure check → Lost Mode on an Android 15 emulator |
+
+Test-first for every algorithm and every Lambda's `logic.ts`. At least half of the test cases check refusals
+and safe failure: denied permissions, offline, bad AI output, illegal state changes, and other users' data.
+What was run and what was not is in [TEST_REPORT.md](docs/TEST_REPORT.md).
+
+```sh
+npm run check                                      # backend: typecheck, lint, format, tests, offline synth
+cd app && flutter analyze && flutter test --coverage && dart run tool/coverage_gate.dart
+```
+
+## Privacy and security
+
+- **You are in control**: the "Tracking on" pill and Stop are always on screen; location sharing with
+  friends is off by default and coarse when on.
+- **Your data is yours**: every record is owner-only in AppSync, photos sit under your own S3 prefix,
+  and your path's tracker device is derived from your account, never from anything the phone sends.
+- **Least privilege**: each Lambda can touch only what it needs. Deleting a trip removes its records,
+  photos and path.
+- **No secrets in git**: the map key and the backend config stay local (`.env.local`,
+  `amplify_outputs.dart`).
+
+## Honest status
+
+- **Working:** everything above on the sample data (emulator runs). On the deployed backend, sign-in,
+  records and path storage were checked directly; places and friends are covered by tests with mocked
+  AWS clients and a direct Lambda call.
+- **Waiting on the AWS account:** AI tagging. The account's Bedrock quota is currently 0 tokens a day, so
+  tagging falls back to adding items by hand until the limit is raised (HANDOFF §3).
+- **Not measured yet:** battery over an hour, behaviour with the screen locked on a real phone, and a field
+  walk. The full list is in [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Repository
 
 | Path | What |
 |---|---|
-| `app/` | Flutter app (`lib/{core,domain,application,data,presentation}`) |
-| `amplify/` | Amplify Gen 2 backend (auth, data, storage, Lambda functions) |
-| `contracts/fixtures/` | Request/response samples shared by Dart and TypeScript tests |
-| `docs/` | SRS, architecture, API, tests, traceability, ADRs, diagrams, progress log |
+| [`app/`](app) | Flutter app: `lib/{core,domain,application,data,presentation}`, tests, replay traces |
+| [`amplify/`](amplify) | Amplify Gen 2 backend: auth, data, storage, three Lambdas |
+| [`contracts/fixtures/`](contracts/fixtures) | JSON samples shared by the Dart and TypeScript tests |
+| [`scripts/`](scripts) | Offline synth check and the sample-account seeder |
+| [`docs/`](docs) | Requirements, design, API, tests, decisions, diagrams |
 
-## Quick start
+| Document | Read it for |
+|---|---|
+| [SRS.md](docs/SRS.md) | Requirements and their status |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, algorithms, data flow, security |
+| [API.md](docs/API.md) · [ERROR_CODES.md](docs/ERROR_CODES.md) | Every GraphQL operation and error |
+| [TEST_PLAN.md](docs/TEST_PLAN.md) · [TEST_REPORT.md](docs/TEST_REPORT.md) · [TRACEABILITY.md](docs/TRACEABILITY.md) | What is tested, the results, requirement → code → test |
+| [DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are |
+| [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [HANDOFF.md](docs/HANDOFF.md) · [CONFIG.md](docs/CONFIG.md) | Demo, setup steps, settings |
+| [LIMITATIONS.md](docs/LIMITATIONS.md) · [CHANGELOG.md](CHANGELOG.md) | What it can't do yet, what changed |
+| [`docs/diagrams/`](docs/diagrams) | Use case, sequence, state, class, ER and deployment diagrams (Mermaid) |
 
-```sh
-npm ci && npm run check                  # backend: typecheck, lint, format, tests, offline synth
-cd app && flutter pub get && dart run tool/ensure_outputs.dart
-flutter test && flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
-```
-
-Without a deployed backend the app runs on in-memory fakes. To deploy your own sandbox see
-`docs/HANDOFF.md`; configuration is in `docs/CONFIG.md`.
-
-## Commands
-
-Flutter (in `app/`):
-
-```sh
-dart run tool/ensure_outputs.dart          # stub lib/amplify_outputs.dart if missing (fake backend)
-flutter pub get
-dart format --output=none --set-exit-if-changed lib test tool integration_test
-flutter analyze                            # must report "No issues found!"
-flutter test --coverage                    # unit, application, widget and contract tests
-dart run tool/coverage_gate.dart           # domain/ line coverage >= 90%
-flutter build apk --debug
-flutter run --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
-flutter test integration_test/lost_mode_test.dart -d <device> --dart-define=BACKEND=fake --dart-define=LOCATION_SOURCE=replay --dart-define=REPLAY_SPEED=10 --dart-define=DWELL_MINUTES=1
-```
-
-Backend (repository root):
-
-```sh
-npm ci
-npm run check            # typecheck, eslint, prettier --check, vitest, offline synth
-npm test                 # vitest only
-npm run sandbox          # deploy your personal sandbox; writes app/lib/amplify_outputs.dart
-```
-
-Status: milestones M0-M10 are done (tags `m0-done` to `m10-done`, `CHANGELOG.md`); what was tested and what was not is in
-`docs/TEST_REPORT.md`; the 2-minute demo is `docs/DEMO_SCRIPT.md`.
+<div align="center">
+<sub>AWS service icons from the official AWS Architecture Icons. Fonts: Plus Jakarta Sans, Lato and Spline Sans Mono (SIL Open Font License).</sub>
+</div>

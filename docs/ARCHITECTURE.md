@@ -124,10 +124,13 @@ draw immediately (NFR-1) → append to the sqflite buffer → flush every 15 s o
 cache) → exponential backoff on failure; a whole-call VALIDATION_ERROR drops the batch from the queue
 (NFR-4, NFR-5). Leftover points are flushed at app start. The
 Lambda chunks to the `BatchUpdateDevicePosition` limit and returns per-point errors. `getTripPath`
-de-duplicates by sample time, so a re-sent batch never shows twice.
+de-duplicates by sample time, so a re-sent batch never shows twice. On the map the newest point carries
+the app's jhumka logo as the "you are here" marker, moved in place as points arrive (M12).
 
 Trip records are offline-first: writes go to a local sqflite record cache marked dirty, then sync to
-AppSync (create on first sync, update afterwards). Reads come from the cache. The "All good" notification
+AppSync (create on first sync, update afterwards). The app picks each record id offline, so every model
+declares `id` in the schema: with field rules on `owner`, the create resolver accepts only declared fields
+(M12, DECISIONS #118). Reads come from the cache. The "All good" notification
 action runs in a background isolate and only writes to a sqflite inbox; the main isolate applies it
 (UC-05). Sign-out clears all local tables (FR-1.2).
 
