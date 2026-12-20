@@ -17,11 +17,12 @@ flowchart TB
     TRK[Location Tracker]
   end
   subgraph Managed[AWS managed services]
-    BRK[Bedrock apac.amazon.nova-lite-v1:0]
+    BRK[Bedrock apac.amazon.nova-lite-v1:0, fallback]
     PLC[Location Places v2]
     MAP[Location Maps v2]
   end
+  NVC[NVIDIA API, integrate.api.nvidia.com<br/>Nemotron 3 Nano Omni, default tagger]
   APK -->|HTTPS| COG & APS & S3B & MAP
   APS --> DDB & L1 & L2
-  L1 --> BRK & S3B
+  L1 --> NVC & BRK & S3B
   L2 --> TRK & PLC & S3B

@@ -457,3 +457,19 @@ Format: **decision** - options considered - reason.
      `--dart-define=BACKEND=fake` (README, TEST_REPORT). The test helper resumes a trip through the
      "Active Trip" card, and the Lost Mode test waits 1 s after the departure banner appears, because
      a tap during its 260 ms slide lands outside the banner's parent.
+
+## M11 NVIDIA tagging (2026-12-20)
+
+117. **Tagging moves to NVIDIA's hosted Nemotron 3 Nano Omni; Bedrock stays as a switch.** Every
+     Bedrock quota in the account is 0 (HANDOFF §3), so tagging could not run. The owner chose NVIDIA's
+     free endpoint (`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, OpenAI-style chat completions,
+     image input). `logic.ts` gains `nvidiaChat` beside the Converse call and picks it when
+     `deps.nvidia` is set; the handler sets it when `TAGGING_PROVIDER` is `nvidia` (the default in
+     `backend.ts`). Everything around the call is unchanged: the one-call-per-trip ledger, the
+     stricter retry, the JSON parsing and the category filter. Choices: not streamed; thinking off
+     (`chat_template_kwargs.enable_thinking: false`, as in NVIDIA's example; a `<think>` block is
+     stripped anyway); `temperature: 0`; 11 s per call so a call and its retry fit the 25 s Lambda;
+     a 202 is polled on `/v1/status/<id>`; 429 → RATE_LIMITED, 5xx / network / timeout →
+     NETWORK_OFFLINE, other errors → TAGGING_FAILED; only JPEG and PNG (NVIDIA's listed formats),
+     refused before the trip is reserved. The key is an Amplify secret (`NVIDIA_API_KEY`), never in
+     git or logs. Costs: the photos leave AWS for a trial service (LIMITATIONS).

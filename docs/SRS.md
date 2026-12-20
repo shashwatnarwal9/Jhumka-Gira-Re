@@ -63,7 +63,7 @@ roles and permissions, and use cases.
 A new, self-contained system: a Flutter Android client (layered: presentation, application, domain,
 data) talking to an AWS Amplify Gen 2 backend (Cognito, AppSync GraphQL with DynamoDB models, Lambda
 custom operations, a DynamoDB table for friends and shared searches, S3, Amazon Location Tracker and
-Places, Amazon Bedrock). Map tiles come straight
+Places; photo tagging through NVIDIA's hosted Nemotron 3 Nano Omni, Amazon Bedrock as a fallback). Map tiles come straight
 from Amazon Location Maps with a restricted API key.
 
 ### 2.2 Product functions
@@ -81,8 +81,9 @@ Record: Android only; GPS accuracy in dense markets can be 20 to 50 m, which can
 ### 2.5 Assumptions and dependencies
 - The user carries the phone for the whole trip and keeps location services on.
 - Amazon Location Places has entries (ideally with phone numbers) for the places visited.
-- Bedrock Amazon Nova Lite is reachable in the deployment region (ap-south-1 uses the
-  `apac.amazon.nova-lite-v1:0` inference profile).
+- NVIDIA's hosted chat completions API is reachable with a valid key (revised 2026-12-20: the account's
+  Bedrock quotas are 0). For the fallback, Bedrock Nova Lite is reachable in the deployment region
+  (ap-south-1 uses the `apac.amazon.nova-lite-v1:0` inference profile).
 - A personal AWS account or hackathon credits covers the free-tier-sized usage (NFR-11).
 
 ## 3. Specific requirements

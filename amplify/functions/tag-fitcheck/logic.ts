@@ -82,6 +82,10 @@ const BEDROCK_TRANSIENT = [
   'ModelNotReadyException',
   'ModelTimeoutException',
 ];
+const NVIDIA_API = 'https://integrate.api.nvidia.com/v1';
+/** One model call, polls included; two calls stay inside the Lambda's 25 s. */
+const NVIDIA_TIMEOUT_MS = 11_000;
+const NVIDIA_POLL_MS = 500;
 
 export type TaggedItem = {
   name: string;
@@ -93,9 +97,17 @@ export type TaggedItem = {
 };
 export type SkippedItem = { name: string; category: string };
 export type TagResult = { items: TaggedItem[]; skipped: SkippedItem[]; modelId: string };
+/** NVIDIA's hosted API (build.nvidia.com); when set it is used instead of Bedrock. */
+export type NvidiaConfig = {
+  apiKey: string;
+  model: string;
+  fetch: typeof fetch;
+  sleep: (ms: number) => Promise<void>;
+};
 export type TagDeps = {
   s3: S3Client;
   bedrock: BedrockRuntimeClient;
+  nvidia?: NvidiaConfig;
   bucket: string;
   modelId: string;
   maxItems: number;
@@ -233,11 +245,99 @@ const loadPhoto = async (deps: TagDeps, sub: string, key: string): Promise<Photo
   const head = Buffer.from(bytes.subarray(0, 12)).toString('hex');
   const format = MAGIC.find(([magic]) => magic.test(head))?.[1];
   if (!format) throw new AppError('VALIDATION_ERROR', 'Photos must be JPEG, PNG, WebP or GIF.');
+  if (deps.nvidia && format !== 'jpeg' && format !== 'png') {
+    throw new AppError('VALIDATION_ERROR', 'Photos must be JPEG or PNG.');
+  }
   return { format, bytes };
 };
 
-/** One Converse call: its text, and whether it stopped at the token limit. */
+/** Converse messages as OpenAI-style chat messages (images as base64 data URLs). */
+const toChat = (messages: Message[]) => [
+  { role: 'system', content: SYSTEM_PROMPT },
+  ...messages.map(({ role, content = [] }) => ({
+    role,
+    content:
+      role === 'user'
+        ? content.map((block) => {
+            const bytes = block.image?.source?.bytes;
+            return block.image && bytes
+              ? {
+                  type: 'image_url',
+                  image_url: {
+                    url: `data:image/${block.image.format};base64,${Buffer.from(bytes).toString('base64')}`,
+                  },
+                }
+              : { type: 'text', text: block.text ?? '' };
+          })
+        : content.map((block) => block.text ?? '').join(''),
+  })),
+];
+
+/**
+ * One chat completion on NVIDIA's hosted API, thinking off. A 202 is polled on the status endpoint.
+ * ponytail: the hosted endpoint's image size and count limits are not published; the app sends
+ * 1600 px JPEGs of a few hundred KB, and a refusal surfaces as TAGGING_FAILED.
+ */
+const nvidiaChat = async (deps: TagDeps, nv: NvidiaConfig, messages: Message[]): Promise<Reply> => {
+  const failed = (httpStatus?: number) => {
+    deps.log?.({ service: 'nvidia', ...(httpStatus === undefined ? {} : { httpStatus }) });
+    if (httpStatus === 429) {
+      return new AppError('RATE_LIMITED', 'Too many tagging requests. Try again in a minute.');
+    }
+    if (httpStatus === undefined || httpStatus >= 500) {
+      return new AppError(
+        'NETWORK_OFFLINE',
+        'Tagging is unavailable right now. Try again shortly.',
+      );
+    }
+    return new AppError('TAGGING_FAILED', 'Tagging failed.');
+  };
+  const signal = AbortSignal.timeout(NVIDIA_TIMEOUT_MS);
+  const headers = {
+    Authorization: `Bearer ${nv.apiKey}`,
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  let res: Response;
+  try {
+    res = await nv.fetch(`${NVIDIA_API}/chat/completions`, {
+      method: 'POST',
+      headers,
+      signal,
+      body: JSON.stringify({
+        model: nv.model,
+        messages: toChat(messages),
+        max_tokens: MAX_TOKENS,
+        temperature: 0,
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    });
+    while (res.status === 202) {
+      const id = res.headers.get('NVCF-REQID');
+      if (!id) throw failed(202);
+      await nv.sleep(NVIDIA_POLL_MS);
+      res = await nv.fetch(`${NVIDIA_API}/status/${encodeURIComponent(id)}`, { headers, signal });
+    }
+  } catch (e) {
+    throw e instanceof AppError ? e : failed(); // network failure or timeout
+  }
+  if (!res.ok) throw failed(res.status);
+  const out: unknown = await res.json().catch(() => undefined);
+  const choice: unknown = isRecord(out) && Array.isArray(out.choices) ? out.choices[0] : undefined;
+  if (!isRecord(choice)) throw failed(res.status);
+  const message = isRecord(choice.message) ? choice.message : {};
+  const text = typeof message.content === 'string' ? message.content : '';
+  // With thinking on, the reasoning comes first in a <think> block; only the answer is parsed.
+  return {
+    text: text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(),
+    cutOff: choice.finish_reason === 'length',
+  };
+};
+
+/** One model call (NVIDIA when configured, else Converse): its text, and whether it was cut off. */
 const converse = async (deps: TagDeps, messages: Message[]): Promise<Reply> => {
+  if (deps.nvidia) return nvidiaChat(deps, deps.nvidia, messages);
   try {
     const out = await deps.bedrock.send(
       new ConverseCommand({

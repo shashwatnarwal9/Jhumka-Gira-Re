@@ -68,12 +68,19 @@ backend.geo.resources.lambda.addToRolePolicy(
   }),
 );
 
-// Fitcheck tagging (BR-3, BR-10). In ap-south-1 Nova Lite is served only through the APAC
-// cross-region inference profile, which may route to the foundation model in any APAC region.
+// Fitcheck tagging (BR-3, BR-10). The default model is NVIDIA's hosted Nemotron Nano Omni
+// (DECISIONS #117): the account's Bedrock quotas are 0. Set TAGGING_PROVIDER to 'bedrock' to go
+// back to Nova Lite, which in ap-south-1 is served only through the APAC cross-region inference
+// profile (it may route to the foundation model in any APAC region).
 const MODEL_PROFILE = 'apac.amazon.nova-lite-v1:0';
 const tagger = backend.tagFitcheck.resources.lambda;
 const { region, account } = Stack.of(tagger);
 backend.tagFitcheck.addEnvironment('PHOTO_BUCKET', bucket.bucketName);
+backend.tagFitcheck.addEnvironment('TAGGING_PROVIDER', 'nvidia');
+backend.tagFitcheck.addEnvironment(
+  'NVIDIA_MODEL_ID',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+);
 backend.tagFitcheck.addEnvironment('BEDROCK_MODEL_ID', MODEL_PROFILE);
 backend.tagFitcheck.addEnvironment('MAX_ITEMS', '25');
 backend.tagFitcheck.addEnvironment('MAX_TAGGINGS_PER_DAY', '20');

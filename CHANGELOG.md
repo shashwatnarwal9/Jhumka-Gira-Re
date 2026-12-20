@@ -2,6 +2,14 @@
 
 All notable changes, newest first. One entry per milestone (tags `m<N>-done`).
 
+## M11 NVIDIA tagging
+- Backend: photo tagging calls NVIDIA's hosted Nemotron 3 Nano Omni by default
+  (`TAGGING_PROVIDER=nvidia`, key in the `NVIDIA_API_KEY` Amplify secret); Bedrock Nova Lite stays one
+  setting away. Same one-call-per-trip ledger, retry, parsing and category filter.
+- Tests: 20 new Vitest cases (request shape, reasoning stripped, cut-off retry, invalid output, 202
+  polling, eight failure mappings, logs without the key, WebP/GIF refused).
+- Docs: DECISIONS #117, API, ARCHITECTURE, CONFIG, HANDOFF §3, LIMITATIONS, SRS assumptions, diagrams.
+
 ## M10 Stitch UI
 - App: the whole UI follows the Stitch design system "Jhumka Rose & Coral" (rose `#C43B70`, coral
   `#E88D5E`, blush background, white cards, Plus Jakarta Sans / Lato / Spline Sans Mono bundled, pill

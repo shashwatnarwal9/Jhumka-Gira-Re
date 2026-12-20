@@ -35,6 +35,9 @@ flutter run --dart-define-from-file=../.env.local --dart-define=LOCATION_SOURCE=
 
 | Name | Function | Value |
 |---|---|---|
+| `TAGGING_PROVIDER` | tag-fitcheck | `nvidia` (default) or `bedrock` |
+| `NVIDIA_MODEL_ID` | tag-fitcheck | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` |
+| `NVIDIA_API_KEY` | tag-fitcheck | Amplify secret (`npx ampx sandbox secret set NVIDIA_API_KEY`); never in git, never logged |
 | `BEDROCK_MODEL_ID` | tag-fitcheck | `apac.amazon.nova-lite-v1:0` (ap-south-1 inference profile) |
 | `PHOTO_BUCKET` | tag-fitcheck, geo | Storage bucket name |
 | `MAX_ITEMS` | tag-fitcheck | `25` |

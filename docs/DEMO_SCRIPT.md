@@ -61,6 +61,6 @@ notification; the fitcheck can be shown on a second, already-started phone or fr
 - No notification: check that notifications are allowed; the pending check also shows as a banner on
   the trip screen with **Answer**.
 - The map is blank: no `MAP_API_KEY` means the key-less demo style; the path and pins still draw.
-- A real backend (after HANDOFF §2) tags your real photos with Amazon Nova Lite and searches real
+- A real backend (after HANDOFF §2) tags your real photos with NVIDIA's Nemotron 3 Nano Omni and searches real
   places around the trace (Connaught Place, New Delhi), so names and percentages will differ from the
   demo places Cafe X and Shop Y.

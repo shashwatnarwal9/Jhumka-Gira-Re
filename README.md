@@ -10,7 +10,8 @@ places along it, and lets you call them in one tap. Friends see each other on a 
 choose to share), and you can ask a nearby friend to go and look at those places and chat about it.
 
 Built for AWS WinterHacks: Flutter (Android) + AWS Amplify Gen 2 (Cognito, AppSync/DynamoDB, S3, Lambda,
-Amazon Location Tracker/Places/Maps, Amazon Bedrock Nova Lite).
+Amazon Location Tracker/Places/Maps). Photo tagging uses NVIDIA's hosted Nemotron 3 Nano Omni
+(Amazon Bedrock Nova Lite stays as a switchable fallback).
 
 ## Repository
 

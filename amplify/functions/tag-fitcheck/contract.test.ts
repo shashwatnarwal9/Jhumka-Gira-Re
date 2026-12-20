@@ -16,6 +16,7 @@ import { handler } from './handler';
 
 vi.hoisted(() => {
   process.env.PHOTO_BUCKET = 'contract-bucket';
+  process.env.TAGGING_PROVIDER = 'bedrock'; // the fixture's modelId is Nova Lite's
   process.env.BEDROCK_MODEL_ID = 'apac.amazon.nova-lite-v1:0';
   process.env.MAX_ITEMS = '25';
   process.env.MAX_TAGGINGS_PER_DAY = '2';
