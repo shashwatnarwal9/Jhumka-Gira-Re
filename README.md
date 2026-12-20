@@ -24,6 +24,16 @@ place, and if something goes missing it shows you where on the path it was lost 
 
 ---
 
+## Watch the demo
+
+<div align="center">
+
+[![Play the Jhumka Gira Re demo video](docs/readme/demo-poster.jpg)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Demo-Video.mp4)
+
+<sub>3 min 15 s, with sound. Click to play.</sub>
+
+</div>
+
 ## Sound familiar?
 
 > You get home, take off your earrings, and there is only one.
@@ -269,6 +279,7 @@ cd ../app && flutter analyze && flutter test --coverage && dart run tool/coverag
 
 | Document | Read it for |
 |---|---|
+| [Demo video (MP4)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Demo-Video.mp4) | The app and its AWS backend in 3 min 15 s, with sound |
 | [Project report (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf) | Requirements (ch. 3), design and diagrams (ch. 4), implementation (ch. 5), testing (ch. 6), results and limitations (ch. 7), API and error codes (app. A), configuration (app. B) |
 | [System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf) | The AWS diagram, what each service does, and who can access what (3 pages) |
 | [Presentation (PPT)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2Fshashwatnarwal9%2FJhumka-Gira-Re%2Fmain%2FAWS-WinterHacks_Presentation.pptx) | The AWS WinterHacks slides |
