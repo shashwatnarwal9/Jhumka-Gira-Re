@@ -1,7 +1,7 @@
 # Architecture
 
 Design of Jhumka Gira Re. Diagrams live in `docs/diagrams/*.mmd` (Mermaid); the index is at the end.
-Decisions are in `docs/adr/` and `docs/DECISIONS.md`.
+Decisions are in `docs/DECISIONS.md`; the ADRs it cites (ADR-NNNN) are kept locally in `docs/adr/`, not in git.
 
 ## 1. Overall architecture (three tiers)
 
