@@ -256,6 +256,21 @@ The NFR-3 window times in runs 4 and 5 (1712 ms, 1026 ms) are slower than the 39
 over the 1 s target; the second emulator was on the machine during both runs and the cause was not
 isolated (SRS footnote 15).
 
+### Release build and tagging check (2026-12-20, after M13)
+
+- **Secret and deploy:** `NVIDIA_API_KEY` stored as the sandbox secret (SSM SecureString at the path
+  `ampx` uses; the interactive `ampx sandbox secret set` would not take piped input). `npm run sandbox`
+  from `main` (c36f35d): deployment completed in 109 s. The tagging Lambda now reports
+  `TAGGING_PROVIDER=nvidia` and the secret reference; `amplify_outputs.dart` did not change.
+- **Tagging today:** a direct request to NVIDIA with the app's portrait image returned 503 "content
+  safety screening is temporarily unavailable" three times (11:20-11:33). Bedrock Nova Lite returned
+  ThrottlingException "Too many tokens per day". So no photo was tagged; the app falls back to adding
+  items by hand until one of them answers.
+- **Release APK** (`flutter build apk --release`, map key only as a define): built, 113 MB; `aapt`
+  shows label "Jhumka Gira Re", minSdk 26, target 35 and the adaptive icon; the compiled code holds
+  the live user pool id and the map key, and no NVIDIA key.
+- **Not verified:** the APK on a device or emulator; a tagged photo end to end.
+
 ### M13 (2026-12-20)
 
 - **Portrait logo:** the round badge, launcher icons (legacy PNGs and an adaptive icon), README logo and
