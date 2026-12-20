@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:jhumka_gira_re/presentation/theme.dart';
 
-// Motion from the Stitch design (docs/plans/M10.md). Every animation here is
+// Motion from the Stitch design (docs/DECISIONS.md #107). Every animation here is
 // finite or tied to a state that ends: a repeating one would keep
 // `pumpAndSettle` and the battery busy forever. All of them are skipped when
 // the system asks for reduced motion.

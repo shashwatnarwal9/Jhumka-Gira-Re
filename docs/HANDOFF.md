@@ -84,7 +84,7 @@ then raise `compileSdk`/`targetSdk` and the plugin pins (ADR-0008).
 
 ## 9. Before you submit the report
 
-- `docs/REPORT_OUTLINE.md` chapter 2 cites five sources (Apple Find My, Samsung SmartTag2, Tile/Life360,
+- The report outline (`docs/REPORT_OUTLINE.md`, kept locally, not in git) chapter 2 cites five sources (Apple Find My, Samsung SmartTag2, Tile/Life360,
   Google Maps Timeline, Delhi Police Lost Report). They were found by web search; the build did not open
   the pages. Open each link and check the sentence that cites it before you use it.
 - Screenshots that were not captured (only the emulator was available): the fitcheck capture and the
