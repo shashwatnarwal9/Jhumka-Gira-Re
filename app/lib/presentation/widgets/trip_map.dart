@@ -50,10 +50,11 @@ final lostMapBuilderProvider = Provider<LostMapBuilder>(
       ),
 );
 
-/// MapLibre map with the live path (FR-3.3) and stay pins (FR-5.7). New fixes
-/// extend the newest line; every 50 points a new line starts, so an update
-/// never redraws the whole path. Pins are added, recoloured or removed one by
-/// one. The camera follows the latest fix, except in Lost Mode.
+/// MapLibre map with the live path (FR-3.3), the live position as the jhumka
+/// logo, and stay pins (FR-5.7). New fixes extend the newest line; every 50
+/// points a new line starts, so an update never redraws the whole path. Pins
+/// are added, recoloured or removed one by one. The camera follows the latest
+/// fix, except in Lost Mode.
 class TripMap extends StatefulWidget {
   const TripMap({
     required this.path,
@@ -97,6 +98,7 @@ class _TripMapState extends State<TripMap> {
   var _again = false;
   Line? _highlightLine;
   List<PathPoint>? _drawnHighlight;
+  Symbol? _here;
 
   @override
   void didUpdateWidget(TripMap oldWidget) {
@@ -157,9 +159,28 @@ class _TripMapState extends State<TripMap> {
       }
     }
     if (widget.highlight != null) return;
+    await _syncHere(c, path.last);
     await c.animateCamera(
       CameraUpdate.newLatLng(LatLng(path.last.lat, path.last.lng)),
     );
+  }
+
+  /// The live position (newest fix) is drawn as the app's jhumka logo.
+  Future<void> _syncHere(MapLibreMapController c, PathPoint last) async {
+    final options = SymbolOptions(
+      geometry: LatLng(last.lat, last.lng),
+      iconImage: 'here',
+      iconSize: 0.35, // the 373x360 px logo at about 44 dp
+    );
+    final here = _here;
+    if (here == null) {
+      final logo = await rootBundle.load('assets/images/jhumka.png');
+      await c.addImage('here', logo.buffer.asUint8List());
+      await c.setSymbolIconAllowOverlap(true);
+      _here = await c.addSymbol(options);
+    } else {
+      await c.updateSymbol(here, options);
+    }
   }
 
   /// Draws the lost window's segment once per new segment and fits the

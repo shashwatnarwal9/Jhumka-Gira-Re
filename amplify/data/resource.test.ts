@@ -18,6 +18,18 @@ describe('TC-20 records are owner-only (BR-5)', () => {
     },
   );
 
+  // The app picks record ids (offline first). With field auth on `owner`, create checks every input
+  // field against the owner's allowed fields, and an implicit `id` is not among them: "Unauthorized
+  // on [id]" on the deployed API (2026-12-20). A declared `id` is.
+  it.each(['Trip', 'Item', 'Check', 'LostCase'])(
+    '%s declares `id`, so a client id is allowed',
+    (model) => {
+      const start = lines.findIndex((l) => l.startsWith(`type ${model} `));
+      const body = lines.slice(start, lines.indexOf('}', start));
+      expect(body.filter((l) => l.startsWith('id: ID!'))).toHaveLength(1);
+    },
+  );
+
   it('no record can be handed to another account: `owner` is read and delete only', () => {
     const owners = lines.filter((l) => l.startsWith('owner:'));
     expect(owners).toHaveLength(4);

@@ -256,6 +256,24 @@ The NFR-3 window times in runs 4 and 5 (1712 ms, 1026 ms) are slower than the 39
 over the 1 s target; the second emulator was on the machine during both runs and the cause was not
 isolated (SRS footnote 15).
 
+### M12 (2026-12-20)
+
+- **Deployed API, before the fix:** as the sample user, `createTrip` with a client id returned
+  "Unauthorized on [id]" whatever the selection set; without an id it succeeded. The generated
+  `Mutation.createTrip` auth resolver listed the owner's allowed fields without `id`.
+- **Fix deployed** (`npm run sandbox`, 121 s; the deploy ran from the shared working folder, which then
+  also held the unfinished `m11-nvidia-tagging` work). After it: `createTrip` with a client id
+  succeeded for every selection set; a create that sets `owner` to another value returned "Not
+  Authorized to access createTrip on type Mutation".
+- **Sample data:** `scripts/seed_sample.py` wrote 3 trips, 9 items, 7 checks; `pushPositions` accepted
+  30, 32 and 42 points with none rejected; read back through `listTrips` / `listItems` / `listChecks`
+  / `getTripPath` with the same counts.
+- **Suites (branch `m12-sample-data`):** Vitest 334 passed (4 new), synth OK, typecheck, ESLint and
+  Prettier clean; Flutter 352 passed (1 new), analyze and format clean; the new header test fails on
+  the old wordmark.
+- **Not verified:** the logo marker on a device (the symbol size of 0.35 is a guess) and the app syncing
+  records to the deployed API end to end (the seed used the same GraphQL operations as the app).
+
 ## Test case table
 
 `TC-ID | Module | Scenario | Requirement(s) | Expected | Actual | Status`
@@ -300,7 +318,7 @@ isolated (SRS footnote 15).
 | TC-16 (revised M9) | place_candidates_test, lost_mode_screen_test | Phone `+91 (11) 2345-6789`; a local `011 2345 6789`; no phone; a phone without digits | FR-7.2, FR-7.3 (withdrawn) | `tel:` with the digits (and `+` only when dialled with one); no Call without a phone; no WhatsApp button | `tel:+911123456789`, `tel:01123456789`; no link for none / `n/a`; the widget shows Call only on the row with a phone, opens `tel:+911123456789`, and finds no WhatsApp button | Pass |
 | TC-14 | place_candidates_test | A café 30 m off the path where the user stayed 25 min vs a shop 5 m off the path walked past; the worked example (25 min at a café, then 1 min at a shop 80 m away) | FR-8.1 | café first; 85.15 % / 14.85 % by hand | café first with an estimate above 0.8 although the shop is nearer; worked example within 0.05 points of the hand calculation; estimates sum to 1; zero-time window gives 0 | Pass |
 | TC-19 | geo delete.test.ts, trip_controller_test, record_trip_repository_test | Delete an ENDED trip; ACTIVE; offline; a photo that cannot be deleted; a Lambda call with client ids, bad trip ids, throttling, access denied | FR-2.5, BR-8 | everything of that trip gone and nothing of another; refusals delete nothing more | Lambda: history of `<sub>_<tripId>` deleted, ledger overwritten with `{status: "deleted"}`, no entry → no write, no history → not an error, 6 bad ids refused with zero AWS calls, throttled → RATE_LIMITED with the ledger untouched, no AWS message leaks; app: server history, both photos, server and local records, points and the pending check's notification gone, the other trip kept; ACTIVE → ILLEGAL_STATE_TRANSITION, nothing touched; offline → NETWORK_OFFLINE, server copy kept, unsent points never uploaded, retry works; failed photo → records kept | Pass |
-| TC-20 (offline part) | amplify/data/resource.test.ts | Generated schema | BR-5, NFR-7 | every model owner-only; `owner` read/delete only; custom operations signed-in only | all 6 cases pass (4 models, owner fields, 16 custom operations since M9) | Pass (two-user check: not executed) |
+| TC-20 (offline part) | amplify/data/resource.test.ts | Generated schema | BR-5, NFR-7 | every model owner-only; `owner` read/delete only; custom operations signed-in only; every model declares `id` (M12) | all 10 cases pass (4 models, owner fields, 16 custom operations since M9, 4 declared ids) | Pass (two-user check: not executed) |
 | TC-39 | home_screen_test | Past trip of 42 min, 1234 m, two stays | FR-2.4 | "· 42 min · 1.2 km · 2 stays" | shown | Pass |
 | TC-40 | home_screen_test, trip_screen_test | Delete trip: Cancel; Delete; offline; sheet swiped away during the deletion; ACTIVE trip's sheet | FR-2.5, NFR-6 | asks first; Cancel keeps; Delete removes; offline keeps and says retry; home stays; no Delete for ACTIVE | as expected in all five cases | Pass |
 | TC-41 | social logic.test.ts, friends_test, friends_controller_test, friends_screen_test | Pick a name; a taken code; codes in another case or spacing; unknown, own and malformed codes; adding before a name | FR-9.1, FR-9.2 | a 6-character code kept on rename; codes unique; refusals | code K7Q2MX kept on rename; a taken code skipped; ` b3n r8t ` finds B3NR8T; FRIEND_CODE_UNKNOWN, VALIDATION_ERROR for own/malformed/no name; the app refuses a malformed code without a call | Pass |

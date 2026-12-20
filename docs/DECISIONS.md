@@ -457,3 +457,19 @@ Format: **decision** - options considered - reason.
      `--dart-define=BACKEND=fake` (README, TEST_REPORT). The test helper resumes a trip through the
      "Active Trip" card, and the Lost Mode test waits 1 s after the departure banner appears, because
      a tap during its 260 ms slide lands outside the banner's parent.
+
+118. **Models declare `id`.** The app creates records with its own ids (offline first). With
+     field auth on `owner`, Amplify's create resolver checks every input field against the owner's
+     allowed fields, which list only declared fields, so the implicit `id` was refused: no record
+     ever reached the deployed API (found on 2026-12-20 while seeding). Declaring `id: a.id().required()`
+     puts it on the list; `owner` stays read and delete only, and a create that sets another owner is
+     still refused (checked on the deployed API).
+119. **Live position = the jhumka logo.** On a live trip (no Lost Mode highlight) the newest fix is a
+     MapLibre symbol with `assets/images/jhumka.png`, moved with `updateSymbol` on each fix. Lost Mode,
+     the friends map and shared searches keep their pins only.
+120. **Plain header text.** The owner asked for the name written normally: "Jhumka Gira Re" in Plus
+     Jakarta Sans ExtraBold, replacing the ringed "Jhumk(a) / Gira (R)e" wordmark (DECISIONS #108).
+121. **Sample account.** Created with `admin-create-user` (email `demo@jhumkagirare.example`, a
+     reserved example domain, so no mail is sent) and seeded through the app's own GraphQL operations
+     by `scripts/seed_sample.py`, so the records have exactly the app's shapes. The password is given
+     to the owner, not stored in git. Paths live in the tracker for 30 days; re-run the script after.

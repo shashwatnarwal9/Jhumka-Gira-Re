@@ -311,7 +311,18 @@ class _Header extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _Wordmark(sway: sway),
+              Semantics(
+                header: true,
+                child: const Text(
+                  'Jhumka Gira Re',
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 20,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
               const Spacer(),
               Material(
                 color: Colors.white,
@@ -359,61 +370,6 @@ class _Header extends ConsumerWidget {
               ),
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Jhumk(a) / Gira (R)e": the ringed letters hang and sway like jhumkas.
-class _Wordmark extends StatelessWidget {
-  const _Wordmark({required this.sway});
-
-  final int sway;
-
-  @override
-  Widget build(BuildContext context) {
-    const style = TextStyle(
-      fontFamily: 'PlusJakartaSans',
-      fontWeight: FontWeight.w800,
-      fontSize: 18,
-      height: 1.1,
-      color: Colors.white,
-    );
-    Widget ring(String letter) => Sway(
-      trigger: sway,
-      child: Container(
-        width: 20,
-        height: 20,
-        margin: const EdgeInsets.symmetric(horizontal: 1),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-        ),
-        child: Text(letter, style: style.copyWith(fontSize: 11)),
-      ),
-    );
-    return Semantics(
-      label: 'Jhumka Gira Re',
-      header: true,
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text('Jhumk', style: style),
-              ring('a'),
-            ],
-          ),
-          Row(
-            children: [
-              const Text('Gira ', style: style),
-              ring('R'),
-              const Text('e', style: style),
-            ],
           ),
         ],
       ),
