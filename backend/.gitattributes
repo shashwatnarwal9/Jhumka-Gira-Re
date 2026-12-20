@@ -1,0 +1,9 @@
+# Normalize to LF everywhere (Prettier/dart format and Linux CI expect LF).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.pptx binary

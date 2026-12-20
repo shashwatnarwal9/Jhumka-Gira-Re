@@ -1,7 +1,7 @@
 import 'package:jhumka_gira_re/core/enum_wire.dart';
 
 /// BR-10 allowlist of small, losable item categories (mirrors
-/// `amplify/shared/categories.ts`). Excluded categories (clothing,
+/// `backend/amplify/shared/categories.ts`). Excluded categories (clothing,
 /// footwear, phone, self-tracked devices) are never items; they only appear
 /// as raw strings in the "Skipped" list.
 enum ItemCategory {

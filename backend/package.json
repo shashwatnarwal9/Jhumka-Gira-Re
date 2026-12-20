@@ -2,7 +2,7 @@
   "name": "jhumka-gira-re",
   "version": "1.0.0",
   "private": true,
-  "description": "Jhumka Gira Re - Amplify Gen 2 backend (TypeScript) for the Flutter app in app/",
+  "description": "Jhumka Gira Re - Amplify Gen 2 backend (TypeScript) for the Flutter app in ../app",
   "license": "ISC",
   "type": "commonjs",
   "engines": {
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run synth",
-    "sandbox": "ampx sandbox --once --outputs-format dart --outputs-out-dir app/lib",
+    "sandbox": "ampx sandbox --once --outputs-format dart --outputs-out-dir ../app/lib",
     "synth": "node scripts/synth.mjs"
   },
   "repository": {

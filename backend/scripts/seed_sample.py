@@ -1,7 +1,7 @@
 """Seeds a sample account with three ended trips through the app's own API (M12, HANDOFF §11).
 
 Usage: pip install pycognito requests
-       python scripts/seed_sample.py app/lib/amplify_outputs.dart <email> <password>
+       python backend/scripts/seed_sample.py app/lib/amplify_outputs.dart <email> <password>
 Writes Trip/Item/Check records with the same fields as the app's toJson() and pushes each
 trip's path through pushPositions (Amazon Location tracker, which keeps 30 days of history).
 """

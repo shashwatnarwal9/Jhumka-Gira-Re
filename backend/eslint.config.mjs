@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['node_modules/', '.amplify/', 'app/', 'coverage/', '**/*.d.ts'] },
+  { ignores: ['node_modules/', '.amplify/', 'coverage/', '**/*.d.ts'] },
   js.configs.recommended,
   tseslint.configs.strict,
   {

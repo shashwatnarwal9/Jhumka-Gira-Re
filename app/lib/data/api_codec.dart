@@ -34,7 +34,7 @@ ErrorCode graphQLErrorCode(String? errorType) {
 
 /// Decodes a custom operation's AWSJSON result, which may arrive as a JSON
 /// string or as an object, and turns an `{error: {code, message}}` envelope
-/// into an [AppError] (docs/API.md, contracts/fixtures).
+/// into an [AppError] (docs/API.md, backend/contracts/fixtures).
 Json decodeOperationResult(Object? value) {
   final decoded = value is String ? jsonDecode(value) : value;
   if (decoded is! Map<String, Object?>) {

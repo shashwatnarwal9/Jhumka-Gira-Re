@@ -1,7 +1,5 @@
 node_modules/
 .amplify/
-app/
-docs/
 coverage/
 package-lock.json
 *.md

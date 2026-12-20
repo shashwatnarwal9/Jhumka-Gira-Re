@@ -10,7 +10,9 @@ import 'package:jhumka_gira_re/data/api_codec.dart';
 import 'package:jhumka_gira_re/domain/entities/social.dart';
 
 Json fixture(String name) =>
-    jsonDecode(File('../contracts/fixtures/$name.json').readAsStringSync())
+    jsonDecode(
+          File('../backend/contracts/fixtures/$name.json').readAsStringSync(),
+        )
         as Json;
 
 Object? graphqlField(Json f) =>
@@ -155,7 +157,9 @@ void main() {
   });
 
   test('every Lambda error code is known to the app', () {
-    final lambda = File('../amplify/shared/lambda.ts').readAsStringSync();
+    final lambda = File(
+      '../backend/amplify/shared/lambda.ts',
+    ).readAsStringSync();
     final union = lambda.substring(
       lambda.indexOf('export type ErrorCode'),
       lambda.indexOf(';', lambda.indexOf('export type ErrorCode')),
