@@ -24,7 +24,7 @@ place, and if something goes missing it shows you where on the path it was lost 
 
 ---
 
-## Watch the demo
+## See it, try it
 
 <div align="center">
 
@@ -33,6 +33,12 @@ place, and if something goes missing it shows you where on the path it was lost 
 <sub>3 min 15 s, with sound. Click to play on YouTube.</sub>
 
 </div>
+
+| | |
+|---|---|
+| ✨ **[Try it in your browser](https://main.dwieicd8y5ore.amplifyapp.com/demo/)** | The whole journey in about two minutes, nothing to install: add a photo of your outfit, start a trip, answer *"Still have everything?"*, lose a jhumka and find it in Lost Mode. Your photo stays in your browser. |
+| 📱 **[Get the Android app](https://main.dwieicd8y5ore.amplifyapp.com)** | Download the APK from the project website and install it (Android 8.0 or newer). |
+| ▶️ **[Watch the video](https://youtu.be/3qwhkATu34k)** | The app and its AWS backend, 3 min 15 s with sound. |
 
 ## Sound familiar?
 
@@ -178,6 +184,7 @@ near it. The longer you lingered close to a place, the higher it ranks.
 | **Amazon Bedrock** | Fallback tagger (Nova Lite), switched off while the account's quota is 0; tagging uses NVIDIA's hosted Nemotron 3 Nano Omni from the `tag-fitcheck` Lambda (one call per trip, capped per day) |
 | **Amazon S3** | Fitcheck photos (compressed on the phone first) and the tagging ledger |
 | **Amazon CloudWatch** | Structured Lambda logs: never photo bytes or full coordinates |
+| **AWS Amplify Hosting** | The [project website](https://main.dwieicd8y5ore.amplifyapp.com): the APK download and the interactive demo, served over HTTPS from Amplify's CDN |
 
 Everything is serverless and pay-per-use, in one region (Mumbai, `ap-south-1`). More detail:
 [System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf) and chapter 4 of the [project report](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf).
@@ -200,6 +207,8 @@ flowchart LR
   interface with an in-memory fake, so the whole app runs and is tested without AWS.
 
 ## Try it
+
+**In a browser:** the [interactive demo](https://main.dwieicd8y5ore.amplifyapp.com/demo/) walks through the app with a sample photo or yours.
 
 **On an Android phone:** download the APK from the [project website](https://main.dwieicd8y5ore.amplifyapp.com) and install it (Android 8.0+).
 
@@ -248,6 +257,7 @@ ready on the project's backend; its login is shared with the submission, not in 
 | `domain/` line coverage | 97.5% (gate: 90%) |
 | Static checks | `flutter analyze`, `dart format`, `tsc --strict`, ESLint, Prettier: clean |
 | Device runs | Full trip → departure check → Lost Mode on an Android 15 emulator |
+| Web demo | End-to-end browser runs (phone and desktop size) on the live site; its place ranking matches the app's Dart code |
 
 Test-first for every algorithm and every Lambda's `logic.ts`. At least half of the test cases check refusals
 and safe failure: denied permissions, offline, bad AI output, illegal state changes, and other users' data.
@@ -266,6 +276,8 @@ cd ../app && flutter analyze && flutter test --coverage && dart run tool/coverag
   and your path's tracker device is derived from your account, never from anything the phone sends.
 - **Least privilege**: each Lambda can touch only what it needs. Deleting a trip removes its records,
   photos and path.
+- **Web demo**: runs in your browser. The photo you add is never uploaded, and it uses sample items and a
+  recorded walk.
 - **No secrets in git**: the map key and the backend config stay local (`.env.local`,
   `amplify_outputs.dart`).
 
@@ -281,6 +293,8 @@ cd ../app && flutter analyze && flutter test --coverage && dart run tool/coverag
 
 | Document | Read it for |
 |---|---|
+| [Project website](https://main.dwieicd8y5ore.amplifyapp.com) | The Android download, install steps, screens and the architecture at a glance |
+| [Interactive demo](https://main.dwieicd8y5ore.amplifyapp.com/demo/) | The app's journey in your browser, step by step, with the AWS service behind each step |
 | [Demo video (YouTube)](https://youtu.be/3qwhkATu34k) · [MP4](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Demo-Video.mp4) | The app and its AWS backend in 3 min 15 s, with sound |
 | [Project report (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf) | Requirements (ch. 3), design and diagrams (ch. 4), implementation (ch. 5), testing (ch. 6), results and limitations (ch. 7), API and error codes (app. A), configuration (app. B) |
 | [System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf) | The AWS diagram, what each service does, and who can access what (3 pages) |
