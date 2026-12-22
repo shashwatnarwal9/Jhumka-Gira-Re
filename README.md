@@ -18,7 +18,7 @@ place, and if something goes missing it shows you where on the path it was lost 
 
 *Built for AWS WinterHacks.*
 
-**[🌐 Website and APK download](https://main.dwieicd8y5ore.amplifyapp.com)** · **[▶️ Demo video](https://youtu.be/3qwhkATu34k)** · **[📄 Project report (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf)** · **[🏗️ System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf)** · **[📊 Presentation (PPT)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2Fshashwatnarwal9%2FJhumka-Gira-Re%2Fmain%2FAWS-WinterHacks_Presentation.pptx)**
+**[🌐 Website and APK download](https://main.dwieicd8y5ore.amplifyapp.com)** · **[✨ Try it in your browser](https://main.dwieicd8y5ore.amplifyapp.com/demo.html)** · **[▶️ Demo video](https://youtu.be/3qwhkATu34k)** · **[📄 Project report (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-WinterHacks_Project-Report.pdf)** · **[🏗️ System architecture (PDF)](https://cdn.jsdelivr.net/gh/shashwatnarwal9/Jhumka-Gira-Re@main/AWS-System-Architecture.pdf)** · **[📊 Presentation (PPT)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2Fshashwatnarwal9%2FJhumka-Gira-Re%2Fmain%2FAWS-WinterHacks_Presentation.pptx)**
 
 </div>
 
